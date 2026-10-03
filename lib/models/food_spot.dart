@@ -3,11 +3,11 @@ import 'package:flutter/painting.dart';
 import '../theme.dart';
 
 const allCategory = '전체';
-const foodCategories = ['과일', '채소', '수산물', '축산물'];
+const foodCategories = ['과일', '채소', '수산물', '축산물', '곡물', '버섯', '기타'];
 
-/// 지도 위 핀 하나 = 특정 지역에서 나는 제철 음식 하나.
+/// 특정 지역에서 나는 제철 음식 하나. 지도에서는 같은 지역끼리 핀 하나로 묶입니다.
 ///
-/// Supabase의 `food_spots` 행과 연결된 `foods` 행을 합친 형태입니다.
+/// Supabase `foods` 행과 그 음식이 나는 지역(`regions`) 하나를 합친 형태입니다.
 class FoodSpot {
   const FoodSpot({
     required this.id,
@@ -20,21 +20,6 @@ class FoodSpot {
     required this.longitude,
     required this.months,
   });
-
-  factory FoodSpot.fromJson(Map<String, dynamic> json) {
-    final food = json['foods'] as Map<String, dynamic>;
-    return FoodSpot(
-      id: (json['id'] as num).toInt(),
-      name: food['name'] as String,
-      category: food['category'] as String,
-      emoji: food['emoji'] as String? ?? '🍽️',
-      description: food['description'] as String? ?? '',
-      region: json['region'] as String,
-      latitude: (json['latitude'] as num).toDouble(),
-      longitude: (json['longitude'] as num).toDouble(),
-      months: (json['months'] as List).map((m) => (m as num).toInt()).toList(),
-    );
-  }
 
   final int id;
   final String name;
@@ -50,7 +35,9 @@ class FoodSpot {
 
   bool isInSeason(int month) => months.contains(month);
 
-  String get monthsLabel => months.map((m) => '$m월').join(' · ');
+  String get monthsLabel => months.length == 12
+      ? '연중'
+      : months.map((m) => '$m월').join(' · ');
 }
 
 List<FoodSpot> filterSpots(

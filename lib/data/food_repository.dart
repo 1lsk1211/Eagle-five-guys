@@ -1,5 +1,6 @@
 import '../models/food_spot.dart';
 import '../supabase_service.dart';
+import 'food_rows.dart';
 import 'local_foods.dart';
 
 enum FoodDataSource { supabase, local }
@@ -29,15 +30,25 @@ class FoodRepository {
   final FoodRowsLoader? _loadRows;
 
   static const _columns =
-      'id, region, latitude, longitude, months, '
-      'foods(name, category, emoji, description)';
+      'id, name, category, description, '
+      'food_seasons(month, is_peak), food_regions(regions(id, name))';
+
+  /// PostgREST는 한 번에 최대 1000행만 돌려주므로 나눠서 받아옵니다.
+  static const _pageSize = 1000;
 
   static Future<List<Map<String, dynamic>>> _loadFromSupabase() async {
-    return await SupabaseService.client
-        .from('food_spots')
-        .select(_columns)
-        .order('id')
-        .timeout(const Duration(seconds: 10));
+    final rows = <Map<String, dynamic>>[];
+    while (true) {
+      final page = await SupabaseService.client
+          .from('foods')
+          .select(_columns)
+          .eq('is_visible', true)
+          .order('id')
+          .range(rows.length, rows.length + _pageSize - 1)
+          .timeout(const Duration(seconds: 10));
+      rows.addAll(page);
+      if (page.length < _pageSize) return rows;
+    }
   }
 
   Future<FoodData> load() async {
@@ -48,7 +59,7 @@ class FoodRepository {
 
     try {
       final rows = await loadRows();
-      final spots = rows.map(FoodSpot.fromJson).toList();
+      final spots = rows.expand(spotsFromFoodRow).toList();
       if (spots.isEmpty) {
         return const FoodData(
           localFoodSpots,

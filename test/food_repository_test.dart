@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seasonal_table_seasonal_food/data/food_repository.dart';
+import 'package:seasonal_table_seasonal_food/data/food_rows.dart';
 import 'package:seasonal_table_seasonal_food/data/local_foods.dart';
 import 'package:seasonal_table_seasonal_food/models/food_spot.dart';
 import 'package:seasonal_table_seasonal_food/utils/dates.dart';
@@ -7,16 +8,18 @@ import 'package:seasonal_table_seasonal_food/utils/dates.dart';
 void main() {
   final row = {
     'id': 42,
-    'region': '여수',
-    'latitude': 34.76,
-    'longitude': 127.66,
-    'months': [9, 10],
-    'foods': {
-      'name': '고등어',
-      'category': '수산물',
-      'emoji': '🐟',
-      'description': '고소한 고등어',
-    },
+    'name': '사과',
+    'category': 'fruit',
+    'description': null,
+    'food_seasons': [
+      {'month': 10, 'is_peak': true},
+      {'month': 9, 'is_peak': false},
+    ],
+    'food_regions': [
+      {
+        'regions': {'id': 120, 'name': '경상북도 > 영양군'},
+      },
+    ],
   };
 
   group('FoodRepository', () {
@@ -29,9 +32,33 @@ void main() {
     test('parses rows from Supabase', () async {
       final data = await FoodRepository(loadRows: () async => [row]).load();
       expect(data.source, FoodDataSource.supabase);
-      expect(data.spots.single.id, 42);
-      expect(data.spots.single.name, '고등어');
-      expect(data.spots.single.months, [9, 10]);
+      final spot = data.spots.single;
+      expect(spot.id, 42120);
+      expect(spot.name, '사과');
+      expect(spot.category, '과일');
+      expect(spot.emoji, '🍎');
+      expect(spot.region, '영양');
+      expect(spot.months, [9, 10]);
+      expect(spot.description, '10월에 가장 맛있는 경상북도 영양군의 과일');
+    });
+
+    test('skips foods without seasons or known regions', () async {
+      final data = await FoodRepository(
+        loadRows: () async => [
+          row,
+          {...row, 'id': 1, 'food_seasons': []},
+          {
+            ...row,
+            'id': 2,
+            'food_regions': [
+              {
+                'regions': {'id': 999, 'name': '없는도 > 없는군'},
+              },
+            ],
+          },
+        ],
+      ).load();
+      expect(data.spots.map((s) => s.id), [42120]);
     });
 
     test('falls back to local data when loading fails', () async {
@@ -53,12 +80,21 @@ void main() {
     final october = filterSpots(localFoodSpots, month: 10);
     expect(october.every((s) => s.months.contains(10)), isTrue);
 
-    final octoberFruit = filterSpots(
-      localFoodSpots,
-      month: 10,
-      category: '과일',
-    );
+    final octoberFruit = filterSpots(localFoodSpots, month: 10, category: '과일');
     expect(octoberFruit.map((s) => s.name), ['대추']);
+  });
+
+  test('foodEmoji does not confuse 배추 with 배', () {
+    expect(foodEmoji('고랭지배추', '채소'), '🥬');
+    expect(foodEmoji('나주배', '과일'), '🍐');
+    expect(foodEmoji('송이주', '기타'), '🍶');
+    expect(foodEmoji('양난', '기타'), '🍽️');
+  });
+
+  test('shortRegionName trims province and suffix', () {
+    expect(shortRegionName('경상북도 > 영양군'), '영양');
+    expect(shortRegionName('대구광역시'), '대구');
+    expect(shortRegionName('전남광주통합특별시 > 여수시'), '여수');
   });
 
   test('addMonths clamps to the last day of the month', () {

@@ -41,12 +41,33 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   static final _koreaCenter = LatLng(36.35, 127.75);
   static const _koreaLevel = 13;
+  static const _spotLevel = 9;
 
   KakaoMapController? _mapController;
   bool _refreshing = false;
   bool _refreshPending = false;
 
   bool get _useLiveMap => KakaoConfig.useLiveMap;
+
+  /// 같은 지역(좌표)의 음식을 묶습니다. 지도에는 지역마다 핀 하나만 그립니다.
+  /// 한 지역에 음식이 수십 개라 하나씩 그리면 핀이 겹치고 지도가 느려집니다.
+  List<List<FoodSpot>> get _regionGroups {
+    final groups = <(double, double), List<FoodSpot>>{};
+    for (final spot in widget.spots) {
+      groups.putIfAbsent((spot.latitude, spot.longitude), () => []).add(spot);
+    }
+    return groups.values.toList();
+  }
+
+  List<FoodSpot> _sameRegion(FoodSpot spot) => widget.spots
+      .where(
+        (s) => s.latitude == spot.latitude && s.longitude == spot.longitude,
+      )
+      .toList();
+
+  static String _pinLabel(List<FoodSpot> group) => group.length == 1
+      ? group.first.name
+      : '${group.first.region} ${group.length}가지';
 
   @override
   void didUpdateWidget(covariant MapScreen oldWidget) {
@@ -152,9 +173,10 @@ class _MapScreenState extends State<MapScreen> {
         return Stack(
           children: [
             Positioned.fill(child: CustomPaint(painter: KoreaMapPainter())),
-            for (final spot in widget.spots)
+            for (final group in _regionGroups)
               Builder(
                 builder: (context) {
+                  final spot = group.first;
                   final position = KoreaMapPainter.project(
                     spot.latitude,
                     spot.longitude,
@@ -169,7 +191,10 @@ class _MapScreenState extends State<MapScreen> {
                         onTap: () => widget.onSpotSelected(spot.id),
                         child: FoodMarkerPin(
                           spot: spot,
-                          selected: spot.id == widget.selectedSpot?.id,
+                          label: _pinLabel(group),
+                          selected: group.any(
+                            (s) => s.id == widget.selectedSpot?.id,
+                          ),
                         ),
                       ),
                     ),
@@ -197,12 +222,12 @@ class _MapScreenState extends State<MapScreen> {
       while (_refreshPending && mounted) {
         _refreshPending = false;
         await controller.addCustomOverlay(
-          customOverlays: widget.spots
+          customOverlays: _regionGroups
               .map(
-                (spot) => CustomOverlay(
-                  customOverlayId: 'food-${spot.id}',
-                  latLng: LatLng(spot.latitude, spot.longitude),
-                  content: _kakaoPinHtml(spot),
+                (group) => CustomOverlay(
+                  customOverlayId: 'food-${group.first.id}',
+                  latLng: LatLng(group.first.latitude, group.first.longitude),
+                  content: _kakaoPinHtml(group.first, _pinLabel(group)),
                 ),
               )
               .toList(),
@@ -219,11 +244,11 @@ class _MapScreenState extends State<MapScreen> {
   ///
   /// content는 JS의 작은따옴표 문자열에 그대로 들어가므로 DB에서 온 문자열은
   /// 반드시 [_escape]를 거쳐야 합니다.
-  String _kakaoPinHtml(FoodSpot spot) {
+  String _kakaoPinHtml(FoodSpot spot, String label) {
     final color =
         '#${spot.color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
     final emoji = _escape(spot.emoji);
-    final name = _escape(spot.name);
+    final name = _escape(label);
     return ' style="display:flex;flex-direction:column;align-items:center;transform:translateY(8px);font-family:sans-serif;cursor:pointer;"><div style="width:52px;height:52px;border:3px solid #2E7D32;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#FFFFFF;box-shadow:0 4px 10px rgba(24,61,37,.28);display:flex;align-items:center;justify-content:center;"><div style="width:40px;height:40px;border-radius:50%;background:$color;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;font-size:24px;">$emoji</div></div><div style="margin-top:6px;padding:4px 8px;border-radius:9px;background:rgba(255,255,255,.96);color:#1F3D2B;font-size:11px;font-weight:700;box-shadow:0 2px 6px rgba(24,61,37,.2);white-space:nowrap;">$name</div>';
   }
 
@@ -253,7 +278,7 @@ class _MapScreenState extends State<MapScreen> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 width: 58,
-                height: 38,
+                height: 32,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: category == widget.category
@@ -312,11 +337,11 @@ class _MapScreenState extends State<MapScreen> {
   Widget _buildSelectedCard() {
     final spot = widget.selectedSpot;
     final size = MediaQuery.sizeOf(context);
+    const padding = EdgeInsets.fromLTRB(14, 12, 10, 12);
     return Container(
       constraints: BoxConstraints(
         maxWidth: math.max(0, math.min(size.width - 32, 480)),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -328,8 +353,24 @@ class _MapScreenState extends State<MapScreen> {
           ),
         ],
       ),
-      child: spot == null ? _buildEmptyCard() : _buildSpotCard(spot),
+      child: spot == null
+          ? Padding(padding: padding, child: _buildEmptyCard())
+          : Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: _useLiveMap ? () => _focusSpot(spot) : null,
+                child: Padding(padding: padding, child: _buildSpotCard(spot)),
+              ),
+            ),
     );
+  }
+
+  /// 카드를 누르면 해당 음식이 나는 지역으로 지도를 확대해 이동합니다.
+  void _focusSpot(FoodSpot spot) {
+    _mapController
+      ?..setLevel(_spotLevel)
+      ..panTo(LatLng(spot.latitude, spot.longitude));
   }
 
   Widget _buildEmptyCard() {
@@ -354,6 +395,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Widget _buildSpotCard(FoodSpot spot) {
+    final region = _sameRegion(spot);
     return Row(
       children: [
         Container(
@@ -373,6 +415,8 @@ class _MapScreenState extends State<MapScreen> {
             children: [
               Text(
                 '${spot.region} ${spot.name}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.textStrong,
                   fontSize: 16,
@@ -384,7 +428,10 @@ class _MapScreenState extends State<MapScreen> {
                 spot.description,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                ),
               ),
               const SizedBox(height: 7),
               Row(
@@ -412,21 +459,65 @@ class _MapScreenState extends State<MapScreen> {
           ),
         ),
         const SizedBox(width: 5),
-        TextButton(
-          onPressed: () => widget.onShowDetails(spot),
-          style: TextButton.styleFrom(
-            backgroundColor: AppColors.surfaceSoft,
-            foregroundColor: AppColors.primary,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextButton(
+              onPressed: () => widget.onShowDetails(spot),
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.surfaceSoft,
+                foregroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                '상세보기',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+              ),
             ),
-          ),
-          child: const Text(
-            '상세보기',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+            if (region.length > 1) _buildRegionPager(spot, region),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// 한 지역에 음식이 여러 개면 카드에서 좌우로 넘겨 봅니다.
+  Widget _buildRegionPager(FoodSpot spot, List<FoodSpot> region) {
+    final index = region.indexWhere((s) => s.id == spot.id);
+    void go(int delta) {
+      final next = region[(index + delta) % region.length];
+      widget.onSpotSelected(next.id);
+    }
+
+    Widget arrow(IconData icon, String tooltip, int delta) => IconButton(
+      tooltip: tooltip,
+      onPressed: () => go(delta),
+      icon: Icon(icon, size: 18),
+      color: AppColors.primary,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 26, minHeight: 30),
+    );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        arrow(Icons.chevron_left_rounded, '이전 음식', -1),
+        Text(
+          '${index + 1}/${region.length}',
+          style: const TextStyle(
+            color: AppColors.textMuted,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
           ),
         ),
+        arrow(Icons.chevron_right_rounded, '다음 음식', 1),
       ],
     );
   }
