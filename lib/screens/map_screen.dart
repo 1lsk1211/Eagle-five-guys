@@ -43,6 +43,8 @@ class _MapScreenState extends State<MapScreen> {
   static const _koreaLevel = 13;
 
   KakaoMapController? _mapController;
+  bool _refreshing = false;
+  bool _refreshPending = false;
 
   bool get _useLiveMap => KakaoConfig.useLiveMap;
 
@@ -180,21 +182,35 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  /// 핀을 한 번에 하나씩만 다시 그립니다.
+  ///
+  /// addCustomOverlay는 기존 오버레이를 지운 뒤 핀을 하나씩 추가하므로,
+  /// 날짜를 빠르게 바꿔 두 번이 겹치면 핀이 중복으로 쌓여 지도가 느려집니다.
+  /// 그리는 중에 다시 요청되면 끝난 뒤 최신 목록으로 한 번 더 그립니다.
   Future<void> _refreshKakaoPins() async {
     final controller = _mapController;
     if (controller == null) return;
-    // addCustomOverlay는 기존 오버레이를 지운 뒤 새로 그립니다.
-    await controller.addCustomOverlay(
-      customOverlays: widget.spots
-          .map(
-            (spot) => CustomOverlay(
-              customOverlayId: 'food-${spot.id}',
-              latLng: LatLng(spot.latitude, spot.longitude),
-              content: _kakaoPinHtml(spot),
-            ),
-          )
-          .toList(),
-    );
+    _refreshPending = true;
+    if (_refreshing) return;
+    _refreshing = true;
+    try {
+      while (_refreshPending && mounted) {
+        _refreshPending = false;
+        await controller.addCustomOverlay(
+          customOverlays: widget.spots
+              .map(
+                (spot) => CustomOverlay(
+                  customOverlayId: 'food-${spot.id}',
+                  latLng: LatLng(spot.latitude, spot.longitude),
+                  content: _kakaoPinHtml(spot),
+                ),
+              )
+              .toList(),
+        );
+      }
+    } finally {
+      _refreshing = false;
+    }
   }
 
   /// kakao_map_plugin 0.1.9는 content 앞에 `<div id="food-1"`를 직접 붙이고
