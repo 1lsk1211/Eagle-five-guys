@@ -1,0 +1,262 @@
+import 'package:flutter/material.dart';
+
+import '../data/food_repository.dart';
+import '../models/food_spot.dart';
+import '../theme.dart';
+import '../utils/dates.dart';
+import '../widgets/common.dart';
+import '../widgets/food_detail_sheet.dart';
+import 'calendar_screen.dart';
+import 'home_screen.dart';
+import 'map_screen.dart';
+import 'my_screen.dart';
+
+/// 앱 전체가 공유하는 상태(선택 날짜, 카테고리, 선택한 핀, 데이터)를 들고
+/// 하단 탭 4개를 보여줍니다.
+class HomeShell extends StatefulWidget {
+  const HomeShell({
+    super.key,
+    required this.repository,
+    required this.initialDate,
+  });
+
+  final FoodRepository repository;
+  final DateTime initialDate;
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  static const _calendarTab = 1;
+  static const _mapTab = 2;
+
+  int _tabIndex = _mapTab;
+  late final DateTime _today = dateOnly(widget.initialDate);
+  late DateTime _selectedDate = _today;
+  String _category = allCategory;
+  int? _selectedSpotId;
+  late Future<FoodData> _dataFuture = widget.repository.load();
+
+  void _reload() => setState(() => _dataFuture = widget.repository.load());
+
+  void _setDate(DateTime date) => setState(() => _selectedDate = date);
+
+  void _setCategory(String category) => setState(() => _category = category);
+
+  void _openMapWithCategory(String category) => setState(() {
+    _category = category;
+    _tabIndex = _mapTab;
+  });
+
+  void _showDetails(FoodSpot spot) => showFoodDetails(context, spot);
+
+  /// 선택한 핀이 지금 필터에 없으면 첫 번째 핀을 대신 보여줍니다.
+  FoodSpot? _resolveSelected(List<FoodSpot> visible) {
+    if (visible.isEmpty) return null;
+    return visible.firstWhere(
+      (spot) => spot.id == _selectedSpotId,
+      orElse: () => visible.first,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            const _Header(),
+            Expanded(
+              child: FutureBuilder<FoodData>(
+                future: _dataFuture,
+                builder: (context, snapshot) {
+                  final data = snapshot.data;
+                  if (data == null) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  return _buildTabs(data);
+                },
+              ),
+            ),
+            _BottomNavigation(
+              currentIndex: _tabIndex,
+              onTap: (index) => setState(() => _tabIndex = index),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabs(FoodData data) {
+    final month = _selectedDate.month;
+    final seasonal = filterSpots(data.spots, month: month);
+    final visibleOnMap = filterSpots(
+      data.spots,
+      month: month,
+      category: _category,
+    );
+
+    // IndexedStack은 탭을 바꿔도 화면을 유지하므로 카카오 지도(WebView)가
+    // 매번 다시 로드되지 않습니다.
+    return IndexedStack(
+      index: _tabIndex,
+      children: [
+        HomeScreen(
+          selectedDate: _selectedDate,
+          onDateChanged: _setDate,
+          seasonalSpots: seasonal,
+          onCategoryTap: _openMapWithCategory,
+          onShowDetails: _showDetails,
+          onOpenCalendar: () => setState(() => _tabIndex = _calendarTab),
+          onOpenMap: () => setState(() => _tabIndex = _mapTab),
+        ),
+        CalendarScreen(
+          selectedDate: _selectedDate,
+          today: _today,
+          onDateChanged: _setDate,
+          seasonalSpots: seasonal,
+          onShowDetails: _showDetails,
+        ),
+        MapScreen(
+          selectedDate: _selectedDate,
+          onDateChanged: _setDate,
+          category: _category,
+          onCategoryChanged: _setCategory,
+          spots: visibleOnMap,
+          selectedSpot: _resolveSelected(visibleOnMap),
+          onSpotSelected: (id) => setState(() => _selectedSpotId = id),
+          onShowDetails: _showDetails,
+        ),
+        MyScreen(data: data, onReload: _reload),
+      ],
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.background,
+      padding: const EdgeInsets.fromLTRB(20, 14, 18, 12),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.eco_rounded,
+              color: AppColors.primary,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Text(
+            '제철밥상',
+            style: TextStyle(
+              color: AppColors.textStrong,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1,
+            ),
+          ),
+          const Spacer(),
+          _headerButton(context, Icons.search_rounded, '검색'),
+          const SizedBox(width: 8),
+          _headerButton(context, Icons.notifications_none_rounded, '알림'),
+        ],
+      ),
+    );
+  }
+
+  Widget _headerButton(BuildContext context, IconData icon, String tooltip) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => showComingSoon(context),
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Icon(icon, color: AppColors.textStrong, size: 21),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavigation extends StatelessWidget {
+  const _BottomNavigation({required this.currentIndex, required this.onTap});
+
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  static const _items = [
+    (Icons.home_rounded, '홈'),
+    (Icons.calendar_month_rounded, '캘린더'),
+    (Icons.map_rounded, '지도'),
+    (Icons.person_outline_rounded, 'MY'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 72,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          for (final (index, (icon, label)) in _items.indexed)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onTap(index),
+              child: SizedBox(
+                width: 64,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 23,
+                      color: index == currentIndex
+                          ? AppColors.primary
+                          : AppColors.inactive,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: index == currentIndex
+                            ? AppColors.primary
+                            : AppColors.textSubtle,
+                        fontSize: 11,
+                        fontWeight: index == currentIndex
+                            ? FontWeight.w800
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

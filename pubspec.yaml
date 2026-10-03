@@ -1,5 +1,5 @@
 name: seasonal_table_seasonal_food
-description: "A new Flutter project."
+description: "지역별 제철 음식을 지도와 달력으로 보여주는 앱 (제철밥상)"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -35,6 +35,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   kakao_map_plugin: ^0.1.1
+  supabase_flutter: ^2.17.2
 
 dev_dependencies:
   flutter_test:
@@ -47,6 +48,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
 
+# kakao_map_plugin 0.1.9와 함께 쓰려고 고정한 버전입니다. 올리기 전에 실기기에서 지도 동작을 확인하세요.
 dependency_overrides:
   webview_flutter: 4.2.2
   webview_flutter_android: 3.16.9

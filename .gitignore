@@ -1,3 +1,6 @@
+# API 키 (env.example.json을 복사해서 각자 만듭니다)
+env.json
+
 # Miscellaneous
 *.class
 *.log

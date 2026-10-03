@@ -7,26 +7,64 @@ import 'package:seasonal_table_seasonal_food/main.dart';
 void main() {
   setUp(() => KakaoConfig.useLiveMap = false);
 
-  testWidgets('seasonal map shows the map experience', (
+  // 2026-10-03(토) 기준. 그 주는 9/27(일) ~ 10/3(토).
+  final fixedDate = DateTime(2026, 10, 3);
+
+  testWidgets('map shows foods in season for the selected date', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const SeasonalTableApp());
+    await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
+    await tester.pumpAndSettle();
 
     expect(find.text('제철밥상'), findsOneWidget);
-    expect(find.text('여수 고등어'), findsOneWidget);
-    expect(find.text('2025년 9월'), findsOneWidget);
+    expect(find.text('2026년 10월'), findsOneWidget);
+    // 10월 제철 중 첫 번째 데이터
+    expect(find.text('평창 송어'), findsOneWidget);
+    expect(find.text('고랭지 배추'), findsNothing);
 
-    await tester.tap(find.text('16'));
-    await tester.pump();
-    expect(find.text('16'), findsOneWidget);
+    // 9월로 이동하면 9월 제철인 고랭지 배추가 지도에 나타남
+    await tester.tap(find.text('28'));
+    await tester.pumpAndSettle();
+    expect(find.text('2026년 9월'), findsOneWidget);
+    expect(find.text('태백 고랭지 배추'), findsOneWidget);
+
+    // 카테고리 필터가 간이 지도에도 적용됨
+    await tester.tap(find.text('과일'));
+    await tester.pumpAndSettle();
+    expect(find.text('괴산 대추'), findsOneWidget);
+    expect(find.text('고랭지 배추'), findsNothing);
+  });
+
+  testWidgets('calendar moves months and lists seasonal foods', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('캘린더'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('제철 캘린더'), findsOneWidget);
-    expect(find.text('2025년 9월'), findsOneWidget);
+    expect(find.text('2026년 10월'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.chevron_right_rounded).first);
-    await tester.pump();
-    expect(find.text('2025년 10월'), findsOneWidget);
+    await tester.tap(find.byTooltip('다음 달'));
+    await tester.pumpAndSettle();
+    expect(find.text('2026년 11월'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('감귤'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    expect(find.text('감귤'), findsOneWidget);
+  });
+
+  testWidgets('MY shows data source status', (WidgetTester tester) async {
+    await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('MY'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Supabase'), findsWidgets);
+    expect(find.textContaining('앱 기본 데이터'), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_outlined), findsOneWidget);
   });
 }
