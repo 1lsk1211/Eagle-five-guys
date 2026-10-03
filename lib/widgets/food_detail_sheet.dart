@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+
+import '../models/food_spot.dart';
+import '../theme.dart';
+
+void showFoodDetails(BuildContext context, FoodSpot spot) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.white,
+    showDragHandle: true,
+    builder: (context) => Padding(
+      padding: const EdgeInsets.fromLTRB(24, 4, 24, 30),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${spot.emoji}  ${spot.name}',
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textStrong,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${spot.region} · ${spot.category}',
+            style: const TextStyle(color: AppColors.icon),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '제철 · ${spot.monthsLabel}',
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            spot.description,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.5,
+              color: AppColors.textBody,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
