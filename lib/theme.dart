@@ -30,6 +30,8 @@ abstract final class AppColors {
     '채소' => secondary,
     '수산물' => const Color(0xFF8EC5E6),
     '축산물' => const Color(0xFFF2A7A0),
+    '곡물' => const Color(0xFFE3C98A),
+    '버섯' => const Color(0xFFC9A98C),
     _ => const Color(0xFFCCD5C8),
   };
 
@@ -38,6 +40,8 @@ abstract final class AppColors {
     '채소' => const Color(0xFFEEF6E0),
     '수산물' => const Color(0xFFE6F3FA),
     '축산물' => const Color(0xFFFCEBE8),
+    '곡물' => const Color(0xFFFAF3E0),
+    '버섯' => const Color(0xFFF5EDE6),
     _ => const Color(0xFFF2F2EC),
   };
 }

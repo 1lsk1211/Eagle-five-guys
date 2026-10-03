@@ -4,9 +4,16 @@ import '../models/food_spot.dart';
 import '../theme.dart';
 
 class FoodMarkerPin extends StatelessWidget {
-  const FoodMarkerPin({super.key, required this.spot, required this.selected});
+  const FoodMarkerPin({
+    super.key,
+    required this.spot,
+    required this.label,
+    required this.selected,
+  });
 
+  /// 핀에 그릴 대표 음식(이모지·색).
   final FoodSpot spot;
+  final String label;
   final bool selected;
 
   @override
@@ -73,11 +80,9 @@ class FoodMarkerPin extends StatelessWidget {
             ],
           ),
           child: Text(
-            spot.name,
+            label,
             style: TextStyle(
-              color: selected
-                  ? AppColors.textStrong
-                  : AppColors.textMuted,
+              color: selected ? AppColors.textStrong : AppColors.textMuted,
               fontSize: 10,
               fontWeight: FontWeight.w800,
             ),
