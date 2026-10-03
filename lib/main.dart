@@ -10,7 +10,10 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // 실패해도 예외를 던지지 않고 기본 데이터로 동작합니다.
-  await SupabaseService.initialize();
+  await SupabaseService.initialize().timeout(
+    const Duration(seconds: 5),
+    onTimeout: () => debugPrint('Supabase initialization timed out'),
+  );
   if (KakaoConfig.isConfigured) {
     AuthRepository.initialize(appKey: KakaoConfig.javascriptKey);
   }
