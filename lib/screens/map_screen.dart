@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:kakao_map_plugin/kakao_map_plugin.dart';
 
+import '../data/region_coords.dart';
 import '../kakao_config.dart';
 import '../models/food_spot.dart';
 import '../theme.dart';
@@ -43,11 +45,36 @@ class _MapScreenState extends State<MapScreen> {
   static const _koreaLevel = 13;
   static const _spotLevel = 9;
 
+  /// 이 레벨 이상(더 넓게 볼 때)에서는 시·도별 핀 하나로 묶어 보여줍니다.
+  static const _provinceLevelMin = 12;
+
+  /// 시·도 핀을 누르면 이 레벨로 확대해 시·군 핀이 보이게 합니다.
+  static const _provinceFocusLevel = 11;
+
   KakaoMapController? _mapController;
   bool _refreshing = false;
   bool _refreshPending = false;
+  int _zoomLevel = _koreaLevel;
 
   bool get _useLiveMap => KakaoConfig.useLiveMap;
+
+  bool get _byProvince => _zoomLevel >= _provinceLevelMin;
+
+  /// 같은 시·도의 음식을 묶습니다. 전국 화면에서는 시·군 핀이 너무 많아 겹치므로
+  /// 시·도마다 핀 하나만 그립니다.
+  List<List<FoodSpot>> get _provinceGroups {
+    final groups = <String, List<FoodSpot>>{};
+    for (final spot in widget.spots) {
+      groups.putIfAbsent(spot.province, () => []).add(spot);
+    }
+    return groups.values.toList();
+  }
+
+  static LatLng _provinceLatLng(FoodSpot spot) {
+    final (lat, lng) =
+        provinceCoords[spot.province] ?? (spot.latitude, spot.longitude);
+    return LatLng(lat, lng);
+  }
 
   /// 같은 지역(좌표)의 음식을 묶습니다. 지도에는 지역마다 핀 하나만 그립니다.
   /// 한 지역에 음식이 수십 개라 하나씩 그리면 핀이 겹치고 지도가 느려집니다.
@@ -159,11 +186,31 @@ class _MapScreenState extends State<MapScreen> {
         _mapController = controller;
         _refreshKakaoPins();
       },
+      onZoomChangeCallback: (level, type) {
+        if (type != ZoomType.end) return;
+        final wasByProvince = _byProvince;
+        _zoomLevel = level;
+        if (_byProvince != wasByProvince) _refreshKakaoPins();
+      },
       onCustomOverlayTap: (overlayId, latLng) {
-        final id = int.tryParse(overlayId.replaceFirst('food-', ''));
-        if (id != null) widget.onSpotSelected(id);
+        final isProvince = overlayId.startsWith('prov-');
+        final id = int.tryParse(
+          overlayId.replaceFirst(RegExp('^(prov|food)-'), ''),
+        );
+        if (id == null) return;
+        widget.onSpotSelected(id);
+        if (isProvince) _focusProvince(id);
       },
     );
+  }
+
+  /// 시·도 핀을 누르면 그 지역으로 확대합니다. 확대되면 시·군 핀으로 바뀝니다.
+  void _focusProvince(int spotId) {
+    final spot = widget.spots.where((s) => s.id == spotId).firstOrNull;
+    if (spot == null) return;
+    _mapController
+      ?..setLevel(_provinceFocusLevel)
+      ..panTo(_provinceLatLng(spot));
   }
 
   Widget _buildPrototypeMap() {
@@ -209,8 +256,7 @@ class _MapScreenState extends State<MapScreen> {
 
   /// 핀을 한 번에 하나씩만 다시 그립니다.
   ///
-  /// addCustomOverlay는 기존 오버레이를 지운 뒤 핀을 하나씩 추가하므로,
-  /// 날짜를 빠르게 바꿔 두 번이 겹치면 핀이 중복으로 쌓여 지도가 느려집니다.
+  /// 날짜를 빠르게 바꿔 두 번이 겹치면 핀이 중복으로 쌓여 지도가 느려지므로,
   /// 그리는 중에 다시 요청되면 끝난 뒤 최신 목록으로 한 번 더 그립니다.
   Future<void> _refreshKakaoPins() async {
     final controller = _mapController;
@@ -221,16 +267,42 @@ class _MapScreenState extends State<MapScreen> {
     try {
       while (_refreshPending && mounted) {
         _refreshPending = false;
-        await controller.addCustomOverlay(
-          customOverlays: _regionGroups
-              .map(
-                (group) => CustomOverlay(
-                  customOverlayId: 'food-${group.first.id}',
-                  latLng: LatLng(group.first.latitude, group.first.longitude),
-                  content: _kakaoPinHtml(group.first, _pinLabel(group)),
-                ),
-              )
-              .toList(),
+        final pins = _byProvince
+            ? [
+                for (final group in _provinceGroups)
+                  (
+                    id: 'prov-${group.first.id}',
+                    position: _provinceLatLng(group.first),
+                    html: _kakaoPinHtml(
+                      group.first,
+                      '${group.first.province} ${group.length}가지',
+                    ),
+                  ),
+              ]
+            : [
+                for (final group in _regionGroups)
+                  (
+                    id: 'food-${group.first.id}',
+                    position: LatLng(
+                      group.first.latitude,
+                      group.first.longitude,
+                    ),
+                    html: _kakaoPinHtml(group.first, _pinLabel(group)),
+                  ),
+              ];
+        await controller.webViewController.runJavaScript(
+          _setPinsScript.replaceFirst(
+            '__PINS__',
+            jsonEncode([
+              for (final pin in pins)
+                {
+                  'id': pin.id,
+                  'lat': pin.position.latitude,
+                  'lng': pin.position.longitude,
+                  'html': pin.html,
+                },
+            ]),
+          ),
         );
       }
     } finally {
@@ -238,18 +310,48 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  /// kakao_map_plugin 0.1.9는 content 앞에 `<div id="food-1"`를 직접 붙이고
-  /// 뒤에 `</div>`를 닫아줍니다. 그래서 여기서는 여는 태그의 나머지인
-  /// ` style="...">`부터 시작합니다. 플러그인 버전을 올리면 이 부분을 확인하세요.
+  /// 플러그인의 addCustomOverlay 대신 쓰는 스크립트입니다.
   ///
-  /// content는 JS의 작은따옴표 문자열에 그대로 들어가므로 DB에서 온 문자열은
-  /// 반드시 [_escape]를 거쳐야 합니다.
+  /// kakao_map_plugin 0.1.9의 addCustomOverlay는 핀을 추가한 직후
+  /// `document.getElementById`로 클릭 이벤트를 다는데, 화면 밖 핀은 아직 DOM에
+  /// 없어서 예외가 납니다. 그러면 그 핀은 지도에는 남지만 목록에서 빠져
+  /// 다시 그려도 지워지지 않습니다. 여기서는 DOM 노드를 직접 만들어 넘기고
+  /// 모든 핀을 한 번의 호출로 그립니다. `map`과 `onCustomOverlayTap`은
+  /// 플러그인 페이지에 있는 전역 변수·채널입니다.
+  static const _setPinsScript = '''
+(function () {
+  (window.foodPins || []).forEach(function (o) { o.setMap(null); });
+  window.foodPins = [];
+  __PINS__.forEach(function (pin) {
+    var wrapper = document.createElement('div');
+    wrapper.innerHTML = pin.html;
+    var node = wrapper.firstChild;
+    node.addEventListener('click', function () {
+      onCustomOverlayTap.postMessage(JSON.stringify({
+        customOverlayId: pin.id, latitude: pin.lat, longitude: pin.lng,
+      }));
+    });
+    window.foodPins.push(new kakao.maps.CustomOverlay({
+      map: map,
+      clickable: true,
+      content: node,
+      position: new kakao.maps.LatLng(pin.lat, pin.lng),
+      xAnchor: 0.5,
+      yAnchor: 1,
+      zIndex: 3,
+    }));
+  });
+})();
+''';
+
+  /// 핀 하나의 HTML. innerHTML로 들어가므로 DB에서 온 문자열은 반드시
+  /// [_escape]를 거쳐야 합니다.
   String _kakaoPinHtml(FoodSpot spot, String label) {
     final color =
         '#${spot.color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
     final emoji = _escape(spot.emoji);
     final name = _escape(label);
-    return ' style="display:flex;flex-direction:column;align-items:center;transform:translateY(8px);font-family:sans-serif;cursor:pointer;"><div style="width:52px;height:52px;border:3px solid #2E7D32;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#FFFFFF;box-shadow:0 4px 10px rgba(24,61,37,.28);display:flex;align-items:center;justify-content:center;"><div style="width:40px;height:40px;border-radius:50%;background:$color;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;font-size:24px;">$emoji</div></div><div style="margin-top:6px;padding:4px 8px;border-radius:9px;background:rgba(255,255,255,.96);color:#1F3D2B;font-size:11px;font-weight:700;box-shadow:0 2px 6px rgba(24,61,37,.2);white-space:nowrap;">$name</div>';
+    return '<div style="display:flex;flex-direction:column;align-items:center;transform:translateY(8px);font-family:sans-serif;cursor:pointer;"><div style="width:52px;height:52px;border:3px solid #2E7D32;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#FFFFFF;box-shadow:0 4px 10px rgba(24,61,37,.28);display:flex;align-items:center;justify-content:center;"><div style="width:40px;height:40px;border-radius:50%;background:$color;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;font-size:24px;">$emoji</div></div><div style="margin-top:6px;padding:4px 8px;border-radius:9px;background:rgba(255,255,255,.96);color:#1F3D2B;font-size:11px;font-weight:700;box-shadow:0 2px 6px rgba(24,61,37,.2);white-space:nowrap;">$name</div></div>';
   }
 
   static String _escape(String value) => value

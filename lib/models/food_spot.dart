@@ -16,6 +16,7 @@ class FoodSpot {
     required this.emoji,
     required this.description,
     required this.region,
+    required this.province,
     required this.latitude,
     required this.longitude,
     required this.months,
@@ -27,6 +28,9 @@ class FoodSpot {
   final String emoji;
   final String description;
   final String region;
+
+  /// 시·도 짧은 이름(`경북`, `부산`). 전국 지도에서는 이 단위로 핀을 묶습니다.
+  final String province;
   final double latitude;
   final double longitude;
   final List<int> months;

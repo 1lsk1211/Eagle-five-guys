@@ -45,6 +45,7 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
             ? _defaultDescription(regionName, category, peakMonths)
             : description,
         region: shortRegionName(regionName),
+        province: shortProvinceName(regionName),
         latitude: coords.$1,
         longitude: coords.$2,
         months: months,
@@ -72,6 +73,33 @@ String shortRegionName(String name) {
   if (last.length > 2) last = last.replaceFirst(RegExp(r'[시군구]$'), '');
   return last;
 }
+
+/// `경상북도 > 영양군` → `경북`, `대구광역시` → `대구`.
+/// 목록에 없는 시·도는 접미사만 떼어 씁니다.
+String shortProvinceName(String name) {
+  final first = name.split('>').first.trim();
+  return _provinceNames[first] ??
+      first.replaceFirst(RegExp(r'(광역시|통합특별시|특별자치도|특별자치시|특별시|도)$'), '');
+}
+
+const _provinceNames = {
+  '서울특별시': '서울',
+  '부산광역시': '부산',
+  '대구광역시': '대구',
+  '인천광역시': '인천',
+  '대전광역시': '대전',
+  '울산광역시': '울산',
+  '세종특별자치시': '세종',
+  '경기도': '경기',
+  '강원특별자치도': '강원',
+  '충청북도': '충북',
+  '충청남도': '충남',
+  '전북특별자치도': '전북',
+  '전남광주통합특별시': '전남',
+  '경상북도': '경북',
+  '경상남도': '경남',
+  '제주특별자치도': '제주',
+};
 
 String _defaultDescription(
   String regionName,
