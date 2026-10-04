@@ -38,7 +38,10 @@ class _HomeShellState extends State<HomeShell> {
   int? _selectedSpotId;
   late Future<FoodData> _dataFuture = widget.repository.load();
 
-  void _reload() => setState(() => _dataFuture = widget.repository.load());
+  // setState 콜백이 Future를 반환하면 예외가 나므로 화살표 대신 블록으로 씁니다.
+  void _reload() => setState(() {
+    _dataFuture = widget.repository.load();
+  });
 
   void _setDate(DateTime date) => setState(() => _selectedDate = date);
 
