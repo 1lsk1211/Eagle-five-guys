@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:seasonal_table_seasonal_food/data/food_repository.dart';
 import 'package:seasonal_table_seasonal_food/data/food_rows.dart';
 import 'package:seasonal_table_seasonal_food/data/local_foods.dart';
+import 'package:seasonal_table_seasonal_food/data/region_coords.dart';
 import 'package:seasonal_table_seasonal_food/models/food_spot.dart';
 import 'package:seasonal_table_seasonal_food/utils/dates.dart';
 
@@ -38,6 +39,7 @@ void main() {
       expect(spot.category, '과일');
       expect(spot.emoji, '🍎');
       expect(spot.region, '영양');
+      expect(spot.province, '경북');
       expect(spot.months, [9, 10]);
       expect(spot.description, '10월에 가장 맛있는 경상북도 영양군의 과일');
     });
@@ -95,6 +97,22 @@ void main() {
     expect(shortRegionName('경상북도 > 영양군'), '영양');
     expect(shortRegionName('대구광역시'), '대구');
     expect(shortRegionName('전남광주통합특별시 > 여수시'), '여수');
+  });
+
+  test('shortProvinceName shortens the province part', () {
+    expect(shortProvinceName('경상북도 > 영양군'), '경북');
+    expect(shortProvinceName('대구광역시'), '대구');
+    expect(shortProvinceName('강원특별자치도 > 홍천군'), '강원');
+    expect(shortProvinceName('전남광주통합특별시 > 여수시'), '전남');
+  });
+
+  test('every province with coordinates has a pin position', () {
+    for (final name in regionCoords.keys) {
+      expect(provinceCoords, contains(shortProvinceName(name)), reason: name);
+    }
+    for (final spot in localFoodSpots) {
+      expect(provinceCoords, contains(spot.province), reason: spot.name);
+    }
   });
 
   test('addMonths clamps to the last day of the month', () {
