@@ -25,6 +25,27 @@ void main() {
       expect(names('없는음식'), isEmpty);
     });
 
+    test('keeps matching while Korean is still being typed', () {
+      // `사과`의 대체 데이터로 `참외`를 씀: ㅊ → 차 → 참 → 참오 → 참외
+      for (final typing in ['차', '참', '참오', '참외']) {
+        expect(names(typing), contains('참외'), reason: typing);
+      }
+      expect(names('대ㄱ'), ['대게']);
+    });
+
+    test('matches Korean initials', () {
+      // 이름이 초성으로 시작하는 전복이 먼저, 고랭지 배추는 `지 배`가 걸림
+      expect(names('ㅈㅂ'), ['전복', '고랭지 배추']);
+      expect(names('ㄱㄹㅈㅂㅊ'), ['고랭지 배추']);
+      expect(names('ㅈ'), containsAll(['전복', '주꾸미']));
+    });
+
+    test('matches Korean typed on an English keyboard', () {
+      expect(names('ckadhl'), ['참외']); // 참외
+      expect(names('wjsqhr'), ['전복']); // 전복
+      expect(names('wnRnal'), ['주꾸미']); // 주꾸미 (Shift+R = ㄲ)
+    });
+
     test('puts foods in season first', () {
       // 10월 기준 대추는 제철, 딸기·참외는 아님
       expect(names('과일').first, '대추');

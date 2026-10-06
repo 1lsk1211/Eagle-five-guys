@@ -1,6 +1,7 @@
 import 'package:flutter/painting.dart';
 
 import '../theme.dart';
+import '../utils/hangul.dart';
 
 const allCategory = '전체';
 const foodCategories = ['과일', '채소', '수산물', '축산물', '곡물', '버섯', '기타'];
@@ -69,17 +70,15 @@ List<FoodSpot> filterSpots(
 
 /// 음식 이름·지역·시도·카테고리에 [query]가 들어간 음식을 찾습니다.
 ///
-/// 띄어쓰기는 무시하고(`고랭지배추` → `고랭지 배추`), [month]에 제철인 음식이
-/// 먼저, 그다음 이름이 검색어로 시작하는 음식이 먼저 오도록 정렬합니다.
+/// 비교 규칙(입력 중인 한글, 초성, 영타, 띄어쓰기)은 [HangulQuery]를 따릅니다.
+/// [month]에 제철인 음식이 먼저, 그다음 이름이 검색어로 시작하는 음식이 먼저
+/// 오도록 정렬합니다.
 List<FoodSpot> searchSpots(
   List<FoodSpot> spots,
   String query, {
   required int month,
 }) {
-  String normalize(String value) =>
-      value.replaceAll(RegExp(r'\s+'), '').toLowerCase();
-
-  final needle = normalize(query);
+  final needle = HangulQuery(query);
   if (needle.isEmpty) return const [];
 
   final results = spots
@@ -89,13 +88,13 @@ List<FoodSpot> searchSpots(
           spot.region,
           spot.province,
           spot.category,
-        ].any((field) => normalize(field).contains(needle)),
+        ].any(needle.matches),
       )
       .toList();
 
   int rank(FoodSpot spot) =>
       (spot.isInSeason(month) ? 0 : 2) +
-      (normalize(spot.name).startsWith(needle) ? 0 : 1);
+      (needle.isPrefixOf(spot.name) ? 0 : 1);
 
   results.sort((a, b) {
     final byRank = rank(a).compareTo(rank(b));
