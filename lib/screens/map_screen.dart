@@ -23,6 +23,7 @@ class MapScreen extends StatefulWidget {
     required this.selectedSpot,
     required this.onSpotSelected,
     required this.onShowDetails,
+    this.focusRequest = 0,
   });
 
   final DateTime selectedDate;
@@ -35,6 +36,9 @@ class MapScreen extends StatefulWidget {
   final FoodSpot? selectedSpot;
   final ValueChanged<int> onSpotSelected;
   final ValueChanged<FoodSpot> onShowDetails;
+
+  /// 값이 바뀌면 [selectedSpot]으로 지도를 확대해 이동합니다(검색 결과 선택 등).
+  final int focusRequest;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -103,6 +107,10 @@ class _MapScreenState extends State<MapScreen> {
     final newIds = widget.spots.map((s) => s.id).toList();
     if (oldIds.join(',') != newIds.join(',')) {
       _refreshKakaoPins();
+    }
+    final spot = widget.selectedSpot;
+    if (widget.focusRequest != oldWidget.focusRequest && spot != null) {
+      _focusSpot(spot);
     }
   }
 

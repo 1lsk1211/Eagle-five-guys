@@ -10,6 +10,7 @@ import 'calendar_screen.dart';
 import 'home_screen.dart';
 import 'map_screen.dart';
 import 'my_screen.dart';
+import 'search_screen.dart';
 
 /// 앱 전체가 공유하는 상태(선택 날짜, 카테고리, 선택한 핀, 데이터)를 들고
 /// 하단 탭 4개를 보여줍니다.
@@ -38,6 +39,9 @@ class _HomeShellState extends State<HomeShell> {
   int? _selectedSpotId;
   late Future<FoodData> _dataFuture = widget.repository.load();
 
+  /// 검색에서 음식을 고를 때마다 1씩 올려 지도가 그 핀으로 이동하게 합니다.
+  int _mapFocusRequest = 0;
+
   // setState 콜백이 Future를 반환하면 예외가 나므로 화살표 대신 블록으로 씁니다.
   void _reload() => setState(() {
     _dataFuture = widget.repository.load();
@@ -54,6 +58,35 @@ class _HomeShellState extends State<HomeShell> {
 
   void _showDetails(FoodSpot spot) => showFoodDetails(context, spot);
 
+  Future<void> _openSearch() async {
+    final data = await _dataFuture;
+    if (!mounted) return;
+    final spot = await Navigator.of(context).push<FoodSpot>(
+      MaterialPageRoute(
+        builder: (_) =>
+            SearchScreen(spots: data.spots, month: _selectedDate.month),
+      ),
+    );
+    if (spot != null) _showOnMap(spot);
+  }
+
+  /// 고른 음식을 지도에서 보여줍니다. 지금 제철이 아니면 지도에 핀이 없으므로
+  /// 다음 제철 달의 1일로 날짜를 옮깁니다.
+  void _showOnMap(FoodSpot spot) => setState(() {
+    final current = _selectedDate.month;
+    if (!spot.isInSeason(current)) {
+      final month = spot.nextSeasonMonth(current);
+      _selectedDate = DateTime(
+        _selectedDate.year + (month < current ? 1 : 0),
+        month,
+      );
+    }
+    _category = allCategory;
+    _selectedSpotId = spot.id;
+    _tabIndex = _mapTab;
+    _mapFocusRequest++;
+  });
+
   /// 선택한 핀이 지금 필터에 없으면 첫 번째 핀을 대신 보여줍니다.
   FoodSpot? _resolveSelected(List<FoodSpot> visible) {
     if (visible.isEmpty) return null;
@@ -69,7 +102,7 @@ class _HomeShellState extends State<HomeShell> {
       body: SafeArea(
         child: Column(
           children: [
-            const _Header(),
+            _Header(onSearch: _openSearch),
             Expanded(
               child: FutureBuilder<FoodData>(
                 future: _dataFuture,
@@ -131,6 +164,7 @@ class _HomeShellState extends State<HomeShell> {
           selectedSpot: _resolveSelected(visibleOnMap),
           onSpotSelected: (id) => setState(() => _selectedSpotId = id),
           onShowDetails: _showDetails,
+          focusRequest: _mapFocusRequest,
         ),
         MyScreen(data: data, onReload: _reload),
       ],
@@ -139,7 +173,9 @@ class _HomeShellState extends State<HomeShell> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header();
+  const _Header({required this.onSearch});
+
+  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -172,20 +208,24 @@ class _Header extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          _headerButton(context, Icons.search_rounded, '검색'),
+          _headerButton(Icons.search_rounded, '검색', onSearch),
           const SizedBox(width: 8),
-          _headerButton(context, Icons.notifications_none_rounded, '알림'),
+          _headerButton(
+            Icons.notifications_none_rounded,
+            '알림',
+            () => showComingSoon(context),
+          ),
         ],
       ),
     );
   }
 
-  Widget _headerButton(BuildContext context, IconData icon, String tooltip) {
+  Widget _headerButton(IconData icon, String tooltip, VoidCallback onTap) {
     return Tooltip(
       message: tooltip,
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: () => showComingSoon(context),
+        onTap: onTap,
         child: Container(
           width: 38,
           height: 38,
