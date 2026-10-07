@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/food_repository.dart';
+import '../data/saved_foods.dart';
 import '../models/food_spot.dart';
 import '../theme.dart';
 import '../utils/dates.dart';
@@ -10,6 +11,7 @@ import 'calendar_screen.dart';
 import 'home_screen.dart';
 import 'map_screen.dart';
 import 'my_screen.dart';
+import 'saved_screen.dart';
 import 'search_screen.dart';
 
 /// 앱 전체가 공유하는 상태(선택 날짜, 카테고리, 선택한 핀, 데이터)를 들고
@@ -38,6 +40,7 @@ class _HomeShellState extends State<HomeShell> {
   String _category = allCategory;
   int? _selectedSpotId;
   late Future<FoodData> _dataFuture = widget.repository.load();
+  final _savedFoods = SavedFoods()..load();
 
   /// 검색에서 음식을 고를 때마다 1씩 올려 지도가 그 핀으로 이동하게 합니다.
   int _mapFocusRequest = 0;
@@ -56,7 +59,14 @@ class _HomeShellState extends State<HomeShell> {
     _tabIndex = _mapTab;
   });
 
-  void _showDetails(FoodSpot spot) => showFoodDetails(context, spot);
+  @override
+  void dispose() {
+    _savedFoods.dispose();
+    super.dispose();
+  }
+
+  void _showDetails(FoodSpot spot) =>
+      showFoodDetails(context, spot, _savedFoods);
 
   Future<void> _openSearch() async {
     final data = await _dataFuture;
@@ -65,6 +75,19 @@ class _HomeShellState extends State<HomeShell> {
       MaterialPageRoute(
         builder: (_) =>
             SearchScreen(spots: data.spots, month: _selectedDate.month),
+      ),
+    );
+    if (spot != null) _showOnMap(spot);
+  }
+
+  Future<void> _openSaved(FoodData data) async {
+    final spot = await Navigator.of(context).push<FoodSpot>(
+      MaterialPageRoute(
+        builder: (_) => SavedScreen(
+          spots: data.spots,
+          savedFoods: _savedFoods,
+          month: _selectedDate.month,
+        ),
       ),
     );
     if (spot != null) _showOnMap(spot);
@@ -166,7 +189,12 @@ class _HomeShellState extends State<HomeShell> {
           onShowDetails: _showDetails,
           focusRequest: _mapFocusRequest,
         ),
-        MyScreen(data: data, onReload: _reload),
+        MyScreen(
+          data: data,
+          onReload: _reload,
+          savedFoods: _savedFoods,
+          onOpenSaved: () => _openSaved(data),
+        ),
       ],
     );
   }

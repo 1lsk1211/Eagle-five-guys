@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../data/food_repository.dart';
+import '../data/saved_foods.dart';
 import '../supabase_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
 class MyScreen extends StatelessWidget {
-  const MyScreen({super.key, required this.data, required this.onReload});
+  const MyScreen({
+    super.key,
+    required this.data,
+    required this.onReload,
+    required this.savedFoods,
+    required this.onOpenSaved,
+  });
 
   final FoodData data;
   final VoidCallback onReload;
+  final SavedFoods savedFoods;
+  final VoidCallback onOpenSaved;
 
   @override
   Widget build(BuildContext context) {
@@ -20,8 +29,22 @@ class MyScreen extends StatelessWidget {
         const SizedBox(height: 18),
         const _ProfileCard(),
         const SizedBox(height: 20),
+        ListenableBuilder(
+          listenable: savedFoods,
+          builder: (context, _) {
+            final count = savedFoods.savedIn(data.spots).length;
+            return InfoRow(
+              leading: const Icon(
+                Icons.bookmark_border_rounded,
+                color: AppColors.primary,
+              ),
+              title: '저장한 제철 음식',
+              subtitle: count == 0 ? '아직 저장한 음식이 없어요' : '$count개 저장됨',
+              onTap: onOpenSaved,
+            );
+          },
+        ),
         for (final (icon, title, subtitle) in const [
-          (Icons.bookmark_border_rounded, '저장한 제철 음식', '아직 저장한 음식이 없어요'),
           (Icons.notifications_none_rounded, '알림 설정', '제철 알림을 받아보세요'),
           (Icons.info_outline_rounded, '앱 이용 안내', '제철밥상 서비스 소개'),
         ])
