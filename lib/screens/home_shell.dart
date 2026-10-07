@@ -54,11 +54,6 @@ class _HomeShellState extends State<HomeShell> {
 
   void _setCategory(String category) => setState(() => _category = category);
 
-  void _openMapWithCategory(String category) => setState(() {
-    _category = category;
-    _tabIndex = _mapTab;
-  });
-
   @override
   void dispose() {
     _savedFoods.dispose();
@@ -166,10 +161,8 @@ class _HomeShellState extends State<HomeShell> {
           selectedDate: _selectedDate,
           onDateChanged: _setDate,
           seasonalSpots: seasonal,
-          onCategoryTap: _openMapWithCategory,
           onShowDetails: _showDetails,
           onOpenCalendar: () => setState(() => _tabIndex = _calendarTab),
-          onOpenMap: () => setState(() => _tabIndex = _mapTab),
         ),
         CalendarScreen(
           selectedDate: _selectedDate,
