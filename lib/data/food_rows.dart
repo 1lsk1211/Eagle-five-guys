@@ -6,13 +6,14 @@ import 'region_coords.dart';
 /// Supabase `foods` 행 하나(`food_seasons`, `food_regions(regions)` 포함)를
 /// 지도용 [FoodSpot] 목록으로 바꿉니다. 지역마다 하나씩 만들어집니다.
 ///
+/// 제철 월은 가장 맛있는 달(`is_peak`)만 씁니다. peak 달이 없으면 등록된 달 전체를 씁니다.
 /// 제철 월이 없거나 좌표를 모르는 지역은 지도에 올릴 수 없어 건너뜁니다.
 List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
   final seasons = (row['food_seasons'] as List? ?? const [])
       .cast<Map<String, dynamic>>();
   if (seasons.isEmpty) return const [];
 
-  final months = seasons.map((s) => (s['month'] as num).toInt()).toList()
+  final allMonths = seasons.map((s) => (s['month'] as num).toInt()).toList()
     ..sort();
   final peakMonths = [
     for (final s in seasons)
@@ -48,7 +49,7 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
         province: shortProvinceName(regionName),
         latitude: coords.$1,
         longitude: coords.$2,
-        months: months,
+        months: peakMonths.isEmpty ? allMonths : peakMonths,
       ),
     );
   }

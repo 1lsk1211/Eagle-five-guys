@@ -40,8 +40,24 @@ void main() {
       expect(spot.emoji, '🍎');
       expect(spot.region, '영양');
       expect(spot.province, '경북');
-      expect(spot.months, [9, 10]);
+      // 9월은 peak가 아니라 제철에서 빠집니다.
+      expect(spot.months, [10]);
       expect(spot.description, '10월에 가장 맛있는 경상북도 영양군의 과일');
+    });
+
+    test('uses every season month when no month is a peak', () async {
+      final data = await FoodRepository(
+        loadRows: () async => [
+          {
+            ...row,
+            'food_seasons': [
+              {'month': 10, 'is_peak': false},
+              {'month': 9, 'is_peak': false},
+            ],
+          },
+        ],
+      ).load();
+      expect(data.spots.single.months, [9, 10]);
     });
 
     test('skips foods without seasons or known regions', () async {

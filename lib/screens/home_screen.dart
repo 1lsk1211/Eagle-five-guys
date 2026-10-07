@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/recipes.dart';
 import '../models/food_spot.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -11,10 +12,8 @@ class HomeScreen extends StatelessWidget {
     required this.selectedDate,
     required this.onDateChanged,
     required this.seasonalSpots,
-    required this.onCategoryTap,
     required this.onShowDetails,
     required this.onOpenCalendar,
-    required this.onOpenMap,
   });
 
   final DateTime selectedDate;
@@ -22,22 +21,26 @@ class HomeScreen extends StatelessWidget {
 
   /// 선택한 달의 제철 음식(카테고리 필터 없음).
   final List<FoodSpot> seasonalSpots;
-  final ValueChanged<String> onCategoryTap;
   final ValueChanged<FoodSpot> onShowDetails;
   final VoidCallback onOpenCalendar;
-  final VoidCallback onOpenMap;
 
   @override
   Widget build(BuildContext context) {
+    final month = selectedDate.month;
+    final recipes = recipesFor(month);
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 22),
       children: [
-        const _HeroBanner(),
+        _AiChefCard(
+          month: month,
+          featuredName: seasonalSpots.isEmpty ? null : seasonalSpots.first.name,
+        ),
         const SizedBox(height: 14),
         WeekStrip(selectedDate: selectedDate, onChanged: onDateChanged),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
         SectionTitle(
-          title: '${selectedDate.month}월의 제철 음식',
+          title: '$month월의 제철 음식',
           action: '더보기',
           onAction: onOpenCalendar,
         ),
@@ -52,74 +55,272 @@ class HomeScreen extends StatelessWidget {
             spot: seasonalSpots.first,
             onTap: () => onShowDetails(seasonalSpots.first),
           ),
-        const SizedBox(height: 20),
-        SectionTitle(
-          title: '지도로 보는 제철 식재료',
-          action: '지도 보기',
-          onAction: onOpenMap,
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            _CategoryTile('🍊', '과일', onCategoryTap),
-            _CategoryTile('🥬', '채소', onCategoryTap),
-            _CategoryTile('🐟', '수산물', onCategoryTap),
-            _CategoryTile('🥩', '축산물', onCategoryTap),
-          ],
-        ),
+        if (recipes.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          SectionTitle(
+            icon: Icons.auto_awesome,
+            title: 'AI가 고른 오늘의 제철 레시피',
+            action: '전체',
+            onAction: () => showComingSoon(context),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 150,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              // 카드가 화면 오른쪽 끝까지 이어져 보이도록 바깥 여백에서 잘리지 않게 합니다.
+              clipBehavior: Clip.none,
+              itemCount: recipes.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, index) => _RecipeCard(
+                recipe: recipes[index],
+                onTap: () => showComingSoon(context),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
-class _HeroBanner extends StatelessWidget {
-  const _HeroBanner();
+/// "AI 제철 셰프" 입력 카드. AI 추천은 아직 없어 보내면 준비 중 안내를 띄웁니다.
+class _AiChefCard extends StatefulWidget {
+  const _AiChefCard({required this.month, required this.featuredName});
+
+  final int month;
+
+  /// 이 달의 대표 제철 음식. 추천 칩 하나에 씁니다.
+  final String? featuredName;
+
+  @override
+  State<_AiChefCard> createState() => _AiChefCardState();
+}
+
+class _AiChefCardState extends State<_AiChefCard> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    FocusScope.of(context).unfocus();
+    showComingSoon(context);
+  }
+
+  void _fill(String text) {
+    _controller.text = text;
+    _controller.selection = TextSelection.collapsed(offset: text.length);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final featured = widget.featuredName;
+    final suggestions = [
+      '${_seasonOf(widget.month)} 보양식 추천',
+      if (featured != null) '${featured + _withParticle(featured)} 만드는 디저트',
+      '10분 집밥',
+    ];
+
     return Container(
-      height: 150,
-      padding: const EdgeInsets.fromLTRB(18, 18, 12, 12),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
-          colors: [Color(0xFFDFF1F7), Color(0xFFEAF5DA)],
+          colors: [Color(0xFF2F7A3E), Color(0xFF5A9E52)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-      ),
-      child: const Stack(
-        children: [
-          Positioned(
-            right: 8,
-            top: 2,
-            child: Text('🍊  🍃', style: TextStyle(fontSize: 34)),
-          ),
-          Positioned(
-            right: 20,
-            bottom: 8,
-            child: Text('🌊  ⛰️', style: TextStyle(fontSize: 44)),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '지금이 가장 맛있는 계절',
-                style: TextStyle(color: AppColors.primary, fontSize: 12),
-              ),
-              SizedBox(height: 8),
-              Text(
-                '제철 음식으로\n더 특별한 하루를.',
-                style: TextStyle(
-                  color: AppColors.textStrong,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  height: 1.25,
-                ),
-              ),
-            ],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x332E7D32),
+            blurRadius: 16,
+            offset: Offset(0, 6),
           ),
         ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(right: -50, top: -40, child: _circle(180, 0.08)),
+          Positioned(right: 20, top: 0, child: _circle(80, 0.06)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.auto_awesome, color: Colors.white, size: 13),
+                      SizedBox(width: 5),
+                      Text(
+                        'AI 제철 셰프',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  '오늘 뭐 먹을지 고민될 땐,\n제철 AI에게 물어보세요',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${widget.month}월 제철 식재료로 메뉴와 레시피를 추천해드려요',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _buildInput(),
+                const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  child: Row(
+                    children: [
+                      for (final text in suggestions)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 7),
+                          child: _SuggestionChip(
+                            text: text,
+                            onTap: () => _fill(text),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInput() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 5, 5, 5),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _submit(),
+              style: const TextStyle(color: AppColors.text, fontSize: 14),
+              decoration: const InputDecoration(
+                hintText: '예) 냉장고에 사과랑 고구마가 있어요',
+                hintStyle: TextStyle(color: AppColors.textSubtle, fontSize: 13),
+                border: InputBorder.none,
+                isDense: true,
+              ),
+            ),
+          ),
+          Material(
+            color: const Color(0xFF2B6A35),
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: _submit,
+              child: const SizedBox(
+                width: 38,
+                height: 38,
+                child: Tooltip(
+                  message: '보내기',
+                  child: Icon(
+                    Icons.arrow_upward_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _circle(double size, double alpha) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: alpha),
+      shape: BoxShape.circle,
+    ),
+  );
+}
+
+String _seasonOf(int month) => switch (month) {
+  3 || 4 || 5 => '봄',
+  6 || 7 || 8 => '여름',
+  9 || 10 || 11 => '가을',
+  _ => '겨울',
+};
+
+/// `사과` → `로`, `감귤` → `로`, `밤` → `으로`.
+String _withParticle(String word) {
+  final code = word.codeUnitAt(word.length - 1) - 0xAC00;
+  if (code < 0 || code > 11171) return '로';
+  final jong = code % 28;
+  return jong == 0 || jong == 8 ? '로' : '으로';
+}
+
+class _SuggestionChip extends StatelessWidget {
+  const _SuggestionChip({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.14),
+      shape: StadiumBorder(
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -136,32 +337,32 @@ class _FeaturedFood extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.accentSoft,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFF6E3BE)),
         ),
         child: Row(
           children: [
             Container(
-              width: 88,
-              height: 88,
+              width: 80,
+              height: 80,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColors.categoryTile(spot.category),
-                borderRadius: BorderRadius.circular(15),
+                color: const Color(0xFFFFE9CC),
+                borderRadius: BorderRadius.circular(16),
               ),
-              child: Text(spot.emoji, style: const TextStyle(fontSize: 44)),
+              child: Text(spot.emoji, style: const TextStyle(fontSize: 42)),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
+                      horizontal: 8,
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
@@ -172,7 +373,8 @@ class _FeaturedFood extends StatelessWidget {
                       '제철 ${spot.category}',
                       style: const TextStyle(
                         color: AppColors.primary,
-                        fontSize: 10,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -181,7 +383,7 @@ class _FeaturedFood extends StatelessWidget {
                     '${spot.region} ${spot.name}',
                     style: const TextStyle(
                       color: AppColors.textStrong,
-                      fontSize: 16,
+                      fontSize: 17,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -192,7 +394,7 @@ class _FeaturedFood extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppColors.textMuted,
-                      fontSize: 11,
+                      fontSize: 12,
                       height: 1.35,
                     ),
                   ),
@@ -200,9 +402,9 @@ class _FeaturedFood extends StatelessWidget {
               ),
             ),
             const Icon(
-              Icons.arrow_forward_ios_rounded,
+              Icons.chevron_right_rounded,
               color: AppColors.primary,
-              size: 15,
+              size: 26,
             ),
           ],
         ),
@@ -211,35 +413,80 @@ class _FeaturedFood extends StatelessWidget {
   }
 }
 
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile(this.emoji, this.title, this.onTap);
+class _RecipeCard extends StatelessWidget {
+  const _RecipeCard({required this.recipe, required this.onTap});
 
-  final String emoji;
-  final String title;
-  final ValueChanged<String> onTap;
+  final Recipe recipe;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => onTap(title),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
         child: Container(
-          margin: const EdgeInsets.only(right: 7),
-          padding: const EdgeInsets.symmetric(vertical: 13),
+          width: 160,
           decoration: BoxDecoration(
-            color: AppColors.categoryTile(title),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 24)),
-              const SizedBox(height: 5),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+              Container(
+                height: 58,
+                alignment: Alignment.center,
+                color: AppColors.categoryTile(recipe.category),
+                child: Text(recipe.emoji, style: const TextStyle(fontSize: 32)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      recipe.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textStrong,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.timer_outlined,
+                          size: 13,
+                          color: AppColors.textSubtle,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${recipe.minutes}분 · ${recipe.difficulty}',
+                          style: const TextStyle(
+                            color: AppColors.textSubtle,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      recipe.note,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

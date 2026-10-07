@@ -6,11 +6,15 @@ class SectionTitle extends StatelessWidget {
   const SectionTitle({
     super.key,
     required this.title,
+    this.icon,
     this.action,
     this.onAction,
   });
 
   final String title;
+
+  /// 제목 앞에 붙는 초록 아이콘.
+  final IconData? icon;
   final String? action;
   final VoidCallback? onAction;
 
@@ -18,6 +22,10 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
+        if (icon != null) ...[
+          Icon(icon, color: AppColors.primary, size: 18),
+          const SizedBox(width: 6),
+        ],
         Expanded(
           child: Text(
             title,
