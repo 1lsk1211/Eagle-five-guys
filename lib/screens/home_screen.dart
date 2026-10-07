@@ -14,6 +14,7 @@ class HomeScreen extends StatelessWidget {
     required this.seasonalSpots,
     required this.onShowDetails,
     required this.onOpenCalendar,
+    required this.onAskChef,
   });
 
   final DateTime selectedDate;
@@ -23,6 +24,9 @@ class HomeScreen extends StatelessWidget {
   final List<FoodSpot> seasonalSpots;
   final ValueChanged<FoodSpot> onShowDetails;
   final VoidCallback onOpenCalendar;
+
+  /// AI 제철 셰프에게 보낸 질문.
+  final ValueChanged<String> onAskChef;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +39,7 @@ class HomeScreen extends StatelessWidget {
         _AiChefCard(
           month: month,
           featuredName: seasonalSpots.isEmpty ? null : seasonalSpots.first.name,
+          onAsk: onAskChef,
         ),
         const SizedBox(height: 14),
         WeekStrip(selectedDate: selectedDate, onChanged: onDateChanged),
@@ -84,14 +89,19 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// "AI 제철 셰프" 입력 카드. AI 추천은 아직 없어 보내면 준비 중 안내를 띄웁니다.
+/// "AI 제철 셰프" 입력 카드. 보낸 질문은 [onAsk]로 넘깁니다.
 class _AiChefCard extends StatefulWidget {
-  const _AiChefCard({required this.month, required this.featuredName});
+  const _AiChefCard({
+    required this.month,
+    required this.featuredName,
+    required this.onAsk,
+  });
 
   final int month;
 
   /// 이 달의 대표 제철 음식. 추천 칩 하나에 씁니다.
   final String? featuredName;
+  final ValueChanged<String> onAsk;
 
   @override
   State<_AiChefCard> createState() => _AiChefCardState();
@@ -107,8 +117,11 @@ class _AiChefCardState extends State<_AiChefCard> {
   }
 
   void _submit() {
+    final question = _controller.text.trim();
+    if (question.isEmpty) return;
     FocusScope.of(context).unfocus();
-    showComingSoon(context);
+    _controller.clear();
+    widget.onAsk(question);
   }
 
   void _fill(String text) {
