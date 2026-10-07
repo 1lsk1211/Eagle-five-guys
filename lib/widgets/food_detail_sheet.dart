@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../data/saved_foods.dart';
 import '../models/food_spot.dart';
 import '../theme.dart';
 
-void showFoodDetails(BuildContext context, FoodSpot spot) {
+void showFoodDetails(
+  BuildContext context,
+  FoodSpot spot,
+  SavedFoods savedFoods,
+) {
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.white,
@@ -14,13 +19,35 @@ void showFoodDetails(BuildContext context, FoodSpot spot) {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '${spot.emoji}  ${spot.name}',
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textStrong,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${spot.emoji}  ${spot.name}',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textStrong,
+                  ),
+                ),
+              ),
+              ListenableBuilder(
+                listenable: savedFoods,
+                builder: (context, _) {
+                  final saved = savedFoods.isSaved(spot);
+                  return IconButton(
+                    tooltip: saved ? '저장 취소' : '저장',
+                    icon: Icon(
+                      saved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      color: AppColors.primary,
+                    ),
+                    onPressed: () => savedFoods.toggle(spot),
+                  );
+                },
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
