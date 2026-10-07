@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:seasonal_table_seasonal_food/data/local_foods.dart';
 import 'package:seasonal_table_seasonal_food/kakao_config.dart';
 import 'package:seasonal_table_seasonal_food/main.dart';
+import 'package:seasonal_table_seasonal_food/models/food_spot.dart';
 
 void main() {
   setUp(() => KakaoConfig.useLiveMap = false);
@@ -55,6 +57,39 @@ void main() {
       const Offset(0, -200),
     );
     expect(find.text('감귤'), findsOneWidget);
+  });
+
+  testWidgets('calendar filters seasonal foods by category', (
+    WidgetTester tester,
+  ) async {
+    final october = filterSpots(localFoodSpots, month: 10);
+    final fruits = october.where((s) => s.category == '과일').toList();
+    final others = october.where((s) => s.category != '과일').toList();
+
+    await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('캘린더'));
+    await tester.pumpAndSettle();
+
+    final list = find.byType(ListView);
+    await tester.dragUntilVisible(
+      find.text('과일 ${fruits.length}'),
+      list,
+      const Offset(0, -200),
+    );
+    expect(find.text('전체 ${october.length}'), findsOneWidget);
+    // 전체에서는 카테고리 소제목으로 묶어 보여줍니다.
+    expect(find.text('🍎 과일 ${fruits.length}'), findsOneWidget);
+
+    await tester.tap(find.text('과일 ${fruits.length}'));
+    await tester.pumpAndSettle();
+    for (final spot in fruits) {
+      expect(find.text(spot.name), findsOneWidget);
+    }
+    for (final spot in others) {
+      expect(find.text(spot.name), findsNothing);
+    }
+    expect(find.text('🍎 과일 ${fruits.length}'), findsNothing);
   });
 
   testWidgets('MY shows data source status', (WidgetTester tester) async {

@@ -195,7 +195,7 @@ const _emojiKeywords = [
   ('배', '🍐'),
 ];
 
-const _categoryEmoji = {
+const categoryEmoji = {
   '과일': '🍎',
   '채소': '🥬',
   '수산물': '🐟',
@@ -213,5 +213,5 @@ String foodEmoji(String name, String category) {
         : compact.contains(keyword);
     if (hit) return emoji;
   }
-  return _categoryEmoji[category] ?? '🍽️';
+  return categoryEmoji[category] ?? '🍽️';
 }
