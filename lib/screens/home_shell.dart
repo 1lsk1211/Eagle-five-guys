@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/ai_chef.dart';
 import '../data/food_repository.dart';
 import '../data/saved_foods.dart';
 import '../models/food_spot.dart';
@@ -7,6 +8,7 @@ import '../theme.dart';
 import '../utils/dates.dart';
 import '../widgets/common.dart';
 import '../widgets/food_detail_sheet.dart';
+import 'ai_chef_screen.dart';
 import 'calendar_screen.dart';
 import 'home_screen.dart';
 import 'map_screen.dart';
@@ -41,6 +43,7 @@ class _HomeShellState extends State<HomeShell> {
   int? _selectedSpotId;
   late Future<FoodData> _dataFuture = widget.repository.load();
   final _savedFoods = SavedFoods()..load();
+  final _aiChef = AiChef();
 
   /// 검색에서 음식을 고를 때마다 1씩 올려 지도가 그 핀으로 이동하게 합니다.
   int _mapFocusRequest = 0;
@@ -73,6 +76,19 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
     if (spot != null) _showOnMap(spot);
+  }
+
+  void _askChef(String question, List<FoodSpot> seasonal) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AiChefScreen(
+          chef: _aiChef,
+          month: _selectedDate.month,
+          foods: [for (final spot in seasonal) spot.name],
+          initialQuestion: question,
+        ),
+      ),
+    );
   }
 
   Future<void> _openSaved(FoodData data) async {
@@ -163,6 +179,7 @@ class _HomeShellState extends State<HomeShell> {
           seasonalSpots: seasonal,
           onShowDetails: _showDetails,
           onOpenCalendar: () => setState(() => _tabIndex = _calendarTab),
+          onAskChef: (question) => _askChef(question, seasonal),
         ),
         CalendarScreen(
           selectedDate: _selectedDate,
