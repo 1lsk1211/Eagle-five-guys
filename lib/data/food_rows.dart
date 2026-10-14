@@ -21,7 +21,7 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
   ]..sort();
 
   final foodId = (row['id'] as num).toInt();
-  final name = row['name'] as String;
+  final name = (row['name'] as String).trim();
   final category = categoryLabels[row['category']] ?? '기타';
   final description = row['description'] as String?;
 

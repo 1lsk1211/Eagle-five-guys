@@ -40,9 +40,8 @@ class FoodSpot {
 
   bool isInSeason(int month) => months.contains(month);
 
-  String get monthsLabel => months.length == 12
-      ? '연중'
-      : months.map((m) => '$m월').join(' · ');
+  String get monthsLabel =>
+      months.length == 12 ? '연중' : months.map((m) => '$m월').join(' · ');
 
   /// [month]부터 세어 처음 맞는 제철 달. 이미 제철이면 [month] 그대로입니다.
   int nextSeasonMonth(int month) {
@@ -93,8 +92,7 @@ List<FoodSpot> searchSpots(
       .toList();
 
   int rank(FoodSpot spot) =>
-      (spot.isInSeason(month) ? 0 : 2) +
-      (needle.isPrefixOf(spot.name) ? 0 : 1);
+      (spot.isInSeason(month) ? 0 : 2) + (needle.isPrefixOf(spot.name) ? 0 : 1);
 
   results.sort((a, b) {
     final byRank = rank(a).compareTo(rank(b));
@@ -103,4 +101,27 @@ List<FoodSpot> searchSpots(
     return byName != 0 ? byName : a.region.compareTo(b.region);
   });
   return results;
+}
+
+/// [searchSpots] 결과를 음식 이름별로 묶습니다(`배`, `배즙`, `배추`는 따로).
+///
+/// 이름이 [query]와 정확히 같은 그룹이 맨 앞이고, 나머지 그룹과 그룹 안 순서는
+/// [results] 순서(제철·앞글자 일치 우선)를 따릅니다.
+List<({String name, List<FoodSpot> spots})> groupSearchResults(
+  List<FoodSpot> results,
+  String query,
+) {
+  final byName = <String, List<FoodSpot>>{};
+  for (final spot in results) {
+    byName.putIfAbsent(spot.name.trim(), () => []).add(spot);
+  }
+  final needle = HangulQuery(query);
+  final groups = [
+    for (final MapEntry(:key, :value) in byName.entries)
+      (name: key, spots: value),
+  ];
+  return [
+    ...groups.where((group) => needle.isExactly(group.name)),
+    ...groups.where((group) => !needle.isExactly(group.name)),
+  ];
 }

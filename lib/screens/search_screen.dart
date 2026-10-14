@@ -33,6 +33,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final query = _controller.text;
     final results = searchSpots(widget.spots, query, month: widget.month);
+    final groups = groupSearchResults(results, query);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -52,7 +53,9 @@ class _SearchScreenState extends State<SearchScreen> {
                 Padding(
                   padding: const EdgeInsets.only(left: 4, bottom: 10),
                   child: Text(
-                    '검색 결과 ${results.length}개',
+                    groups.length == 1
+                        ? '검색 결과 ${results.length}곳'
+                        : '음식 ${groups.length}종류 · ${results.length}곳',
                     style: const TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12,
@@ -60,7 +63,11 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                 ),
-                for (final spot in results) _buildResult(spot),
+                if (groups.length == 1)
+                  for (final spot in results) _buildResult(spot)
+                else
+                  for (final (index, group) in groups.indexed)
+                    _buildGroup(group, query: query, expanded: index == 0),
               ],
             ),
     );
@@ -103,6 +110,75 @@ class _SearchScreenState extends State<SearchScreen> {
             borderSide: const BorderSide(color: AppColors.primary),
           ),
         ),
+      ),
+    );
+  }
+
+  /// 이름이 같은 음식 묶음. 누르면 지역별 결과를 펼치거나 접습니다.
+  Widget _buildGroup(
+    ({String name, List<FoodSpot> spots}) group, {
+    required String query,
+    required bool expanded,
+  }) {
+    final first = group.spots.first;
+    final anyInSeason = group.spots.any((s) => s.isInSeason(widget.month));
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        // 검색어가 바뀌면 펼침 상태를 처음으로 되돌립니다.
+        key: PageStorageKey('$query|${group.name}'),
+        initiallyExpanded: expanded,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+        childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        iconColor: AppColors.icon,
+        collapsedIconColor: AppColors.chevron,
+        leading: Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.categoryTile(first.category),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Text(first.emoji, style: const TextStyle(fontSize: 20)),
+        ),
+        title: Text.rich(
+          TextSpan(
+            text: group.name,
+            children: [
+              TextSpan(
+                text: '  ${group.spots.length}곳',
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          style: const TextStyle(
+            color: AppColors.textStrong,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        subtitle: Text(
+          anyInSeason ? '${first.category} · 지금 제철' : first.category,
+          style: TextStyle(
+            color: anyInSeason ? AppColors.primary : AppColors.textMuted,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        children: [for (final spot in group.spots) _buildResult(spot)],
       ),
     );
   }
