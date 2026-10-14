@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/account.dart';
 import '../data/ai_chef.dart';
 import '../data/food_repository.dart';
 import '../data/saved_foods.dart';
@@ -44,6 +45,7 @@ class _HomeShellState extends State<HomeShell> {
   late Future<FoodData> _dataFuture = widget.repository.load();
   final _savedFoods = SavedFoods()..load();
   final _aiChef = AiChef();
+  final _account = Account();
 
   /// 검색에서 음식을 고를 때마다 1씩 올려 지도가 그 핀으로 이동하게 합니다.
   int _mapFocusRequest = 0;
@@ -60,6 +62,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     _savedFoods.dispose();
+    _account.dispose();
     super.dispose();
   }
 
@@ -204,6 +207,7 @@ class _HomeShellState extends State<HomeShell> {
           onReload: _reload,
           savedFoods: _savedFoods,
           onOpenSaved: () => _openSaved(data),
+          account: _account,
         ),
       ],
     );

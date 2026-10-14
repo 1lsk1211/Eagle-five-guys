@@ -102,4 +102,17 @@ void main() {
     expect(find.textContaining('앱 기본 데이터'), findsOneWidget);
     expect(find.byIcon(Icons.cloud_outlined), findsOneWidget);
   });
+
+  testWidgets('MY explains that login needs Supabase', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('MY'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '로그인'));
+    await tester.pump();
+    expect(find.text('로그인하려면 Supabase 설정이 필요해요.'), findsOneWidget);
+  });
 }

@@ -3,7 +3,7 @@ abstract final class AiConfig {
   static const apiKey = String.fromEnvironment('NVIDIA_API_KEY');
   static const model = String.fromEnvironment(
     'NVIDIA_MODEL',
-    defaultValue: 'google/gemma-4-31b-it',
+    defaultValue: 'z-ai/glm-5.3-flash',
   );
 
   static bool get isConfigured => apiKey.isNotEmpty;

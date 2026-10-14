@@ -4,6 +4,7 @@ import 'package:seasonal_table_seasonal_food/data/local_foods.dart';
 import 'package:seasonal_table_seasonal_food/kakao_config.dart';
 import 'package:seasonal_table_seasonal_food/main.dart';
 import 'package:seasonal_table_seasonal_food/models/food_spot.dart';
+import 'package:seasonal_table_seasonal_food/screens/search_screen.dart';
 
 void main() {
   group('searchSpots', () {
@@ -53,6 +54,63 @@ void main() {
     });
   });
 
+  group('groupSearchResults', () {
+    FoodSpot spot(int id, String name, String region, List<int> months) =>
+        FoodSpot(
+          id: id,
+          name: name,
+          category: '과일',
+          emoji: '🍐',
+          description: '',
+          region: region,
+          province: '경북',
+          latitude: 36,
+          longitude: 128,
+          months: months,
+        );
+
+    final pears = [
+      spot(1, '배즙', '영천', [10]),
+      spot(2, '배', '나주', [9]),
+      spot(3, '배 ', '김천', [10]), // 데이터에 끝 공백이 섞여 있음
+      spot(4, '배추', '평창', [11]),
+      spot(5, '나주배', '나주', [10]),
+    ];
+
+    test('groups by name with the exact match first', () {
+      final results = searchSpots(pears, '배', month: 10);
+      final groups = groupSearchResults(results, '배');
+      expect([for (final g in groups) g.name], ['배', '배즙', '나주배', '배추']);
+      // 그룹 안은 제철(10월)인 김천이 먼저
+      expect([for (final s in groups.first.spots) s.region], ['김천', '나주']);
+    });
+
+    test('keeps search order when nothing matches exactly', () {
+      final results = searchSpots(pears, '배ㅈ', month: 10);
+      expect(
+        [for (final g in groupSearchResults(results, '배ㅈ')) g.name],
+        ['배즙'],
+      );
+    });
+
+    testWidgets('shows each food as its own group', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(home: SearchScreen(spots: pears, month: 10)),
+      );
+      await tester.enterText(find.byType(TextField), '배');
+      await tester.pumpAndSettle();
+
+      expect(find.text('음식 4종류 · 5곳'), findsOneWidget);
+      // 첫 그룹(배)만 펼쳐져 있음
+      expect(find.text('나주 배'), findsOneWidget);
+      expect(find.text('영천 배즙'), findsNothing);
+
+      await tester.tap(find.textContaining('배즙', findRichText: true));
+      await tester.pumpAndSettle();
+      expect(find.text('영천 배즙'), findsOneWidget);
+    });
+  });
+
   test('nextSeasonMonth wraps around the year', () {
     final strawberry = localFoodSpots.firstWhere((s) => s.name == '딸기');
     expect(strawberry.nextSeasonMonth(2), 2);
@@ -70,7 +128,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '딸기');
     await tester.pumpAndSettle();
-    expect(find.text('검색 결과 1개'), findsOneWidget);
+    expect(find.text('검색 결과 1곳'), findsOneWidget);
     expect(find.text('1월부터'), findsOneWidget);
 
     // 10월엔 제철이 아니므로 다음 제철인 2027년 1월로 이동

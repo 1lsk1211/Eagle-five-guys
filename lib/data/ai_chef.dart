@@ -58,7 +58,7 @@ class AiChef {
         : history;
     final body = {
       'model': _model,
-      'max_tokens': 700,
+      'max_tokens': 1500,
       'temperature': 0.6,
       'messages': [
         {
@@ -70,10 +70,7 @@ class AiChef {
               '한국어로, 마크다운 기호(#, *, |) 없이 짧은 줄로 답하세요.',
         },
         for (final turn in recent)
-          {
-            'role': turn.fromUser ? 'user' : 'assistant',
-            'content': turn.text,
-          },
+          {'role': turn.fromUser ? 'user' : 'assistant', 'content': turn.text},
       ],
     };
 
@@ -89,7 +86,7 @@ class AiChef {
             },
             body: jsonEncode(body),
           )
-          .timeout(const Duration(seconds: 30));
+          .timeout(const Duration(seconds: 60));
     } on TimeoutException {
       throw const AiChefException('응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.');
     } on http.ClientException {
@@ -109,7 +106,8 @@ class AiChef {
     }
 
     final json = jsonDecode(utf8.decode(response.bodyBytes));
-    final content = (json['choices'] as List?)?.firstOrNull?['message']?['content'];
+    final content =
+        (json['choices'] as List?)?.firstOrNull?['message']?['content'];
     if (content is! String || content.trim().isEmpty) {
       throw const AiChefException('AI가 빈 답을 보냈어요. 다시 시도해 주세요.');
     }

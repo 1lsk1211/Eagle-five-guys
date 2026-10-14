@@ -102,6 +102,8 @@ class HangulQuery {
 
   bool isPrefixOf(String text) => _keyOf(text).startsWith(_key);
 
+  bool isExactly(String text) => _keyOf(text) == _key;
+
   String _keyOf(String text) {
     final compact = text.replaceAll(RegExp(r'\s+'), '').toLowerCase();
     return initialsOnly ? hangulInitials(compact) : decomposeHangul(compact);
