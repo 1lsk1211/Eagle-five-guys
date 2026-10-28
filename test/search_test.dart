@@ -145,6 +145,26 @@ void main() {
       expect(find.text('나주'), findsOneWidget);
     });
 
+    testWidgets('shows variety names inside a main-name folder', (
+      tester,
+    ) async {
+      final strawberries = [
+        spot(10, '딸기', '논산', [10], mainName: '딸기'),
+        spot(11, '논공 찰딸기', '달성', [10], mainName: '딸기'),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(home: SearchScreen(spots: strawberries, month: 10)),
+      );
+      await tester.enterText(find.byType(TextField), '딸기');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('search-folder-딸기')));
+      await tester.pumpAndSettle();
+
+      // 큰 분류와 이름이 같으면 지역만, 세부 품목이면 이름까지 보여줌
+      expect(find.text('논산'), findsOneWidget);
+      expect(find.text('달성 논공 찰딸기'), findsOneWidget);
+    });
+
     testWidgets('picking a region in a folder returns that food', (
       tester,
     ) async {

@@ -273,7 +273,7 @@ class SpotResultRow extends StatelessWidget {
         ),
         child: Text(spot.emoji, style: const TextStyle(fontSize: 24)),
       ),
-      title: regionOnly && spot.name == spot.groupName
+      title: regionOnly && spot.name.trim() == spot.groupName
           ? spot.region
           : spot.regionalName,
       subtitle: regionOnly
