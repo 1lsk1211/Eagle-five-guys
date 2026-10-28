@@ -22,6 +22,7 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
 
   final foodId = (row['id'] as num).toInt();
   final name = (row['name'] as String).trim();
+  final group = row['food_groups'] as Map<String, dynamic>?;
   final category = categoryLabels[row['category']] ?? '기타';
   final description = row['description'] as String?;
 
@@ -40,6 +41,8 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
         // 한 음식이 여러 지역에 있을 수 있어 지역 id를 섞어 고유하게 만듭니다.
         id: foodId * 1000 + (region['id'] as num).toInt(),
         name: name,
+        mainName: _nonEmpty(group?['name']),
+        groupDescription: _nonEmpty(group?['description']),
         category: category,
         emoji: foodEmoji(name, category),
         description: description == null || description.isEmpty
@@ -54,6 +57,11 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
     );
   }
   return spots;
+}
+
+String? _nonEmpty(Object? value) {
+  final text = (value as String?)?.trim();
+  return text == null || text.isEmpty ? null : text;
 }
 
 /// DB의 영문 카테고리 → 앱에서 쓰는 한글 카테고리.

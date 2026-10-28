@@ -87,7 +87,8 @@ class _HomeShellState extends State<HomeShell> {
         builder: (_) => AiChefScreen(
           chef: _aiChef,
           month: _selectedDate.month,
-          foods: [for (final spot in seasonal) spot.name],
+          // `성주 토마토`, `논공 찰토마토`처럼 지역별로 흩어진 이름 대신 큰 분류로 보냅니다.
+          foods: [for (final spot in seasonal) spot.groupName],
           initialQuestion: question,
         ),
       ),

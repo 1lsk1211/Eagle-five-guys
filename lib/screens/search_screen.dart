@@ -256,6 +256,7 @@ class SpotResultRow extends StatelessWidget {
   final VoidCallback onTap;
 
   /// 폴더 안처럼 음식 이름이 이미 보일 때는 지역만 제목으로 씁니다.
+  /// `논공 찰딸기`처럼 큰 분류와 이름이 다른 세부 품목은 이름까지 보여줍니다.
   final bool regionOnly;
 
   @override
@@ -272,7 +273,9 @@ class SpotResultRow extends StatelessWidget {
         ),
         child: Text(spot.emoji, style: const TextStyle(fontSize: 24)),
       ),
-      title: regionOnly ? spot.region : '${spot.region} ${spot.name}',
+      title: regionOnly && spot.name.trim() == spot.groupName
+          ? spot.region
+          : spot.regionalName,
       subtitle: regionOnly
           ? '${spot.province} · 제철 ${spot.monthsLabel}'
           : '${spot.province} · ${spot.category} · 제철 ${spot.monthsLabel}',
@@ -534,6 +537,17 @@ class _FolderSummary extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
+                if (spot.groupDescription case final description?) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    description,
+                    style: const TextStyle(
+                      color: AppColors.textStrong,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 4),
                 Text(
                   inSeason > 0
