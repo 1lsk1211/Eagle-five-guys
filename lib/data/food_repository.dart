@@ -30,7 +30,8 @@ class FoodRepository {
   final FoodRowsLoader? _loadRows;
 
   static const _columns =
-      'id, name, main_name, category, description, '
+      'id, name, category, description, '
+      'food_groups(name, image_url, description), '
       'food_seasons(month, is_peak), food_regions(regions(id, name))';
 
   /// PostgREST는 한 번에 최대 1000행만 돌려주므로 나눠서 받아옵니다.

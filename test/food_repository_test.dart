@@ -45,15 +45,28 @@ void main() {
       expect(spot.description, '10월에 가장 맛있는 경상북도 영양군의 과일');
     });
 
-    test('reads main_name and falls back to name without it', () async {
+    test('reads food_groups and falls back to name without it', () async {
       final data = await FoodRepository(
         loadRows: () async => [
-          {...row, 'id': 7, 'name': '영양 사과', 'main_name': '사과'},
+          {
+            ...row,
+            'id': 7,
+            'name': '영양 사과',
+            'food_groups': {
+              'name': '사과',
+              'image_url': 'https://example.com/apple.jpg',
+              'description': ' ',
+            },
+          },
           row,
         ],
       ).load();
       expect([for (final s in data.spots) s.groupName], ['사과', '사과']);
-      expect(data.spots.first.mainName, '사과');
+      final grouped = data.spots.first;
+      expect(grouped.mainName, '사과');
+      expect(grouped.groupImageUrl, 'https://example.com/apple.jpg');
+      // 빈 설명은 없는 것으로 봅니다.
+      expect(grouped.groupDescription, isNull);
       expect(data.spots.last.mainName, isNull);
     });
 

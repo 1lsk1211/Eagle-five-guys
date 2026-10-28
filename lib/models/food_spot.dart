@@ -22,6 +22,8 @@ class FoodSpot {
     required this.longitude,
     required this.months,
     this.mainName,
+    this.groupImageUrl,
+    this.groupDescription,
   });
 
   final int id;
@@ -29,8 +31,14 @@ class FoodSpot {
   /// 세부 품목 이름(`성주 토마토`, `논공 찰토마토`).
   final String name;
 
-  /// 큰 분류 이름(`토마토`). Supabase `foods.main_name`이고, 없으면 [name]을 씁니다.
+  /// 큰 분류 이름(`토마토`). Supabase `food_groups.name`이고, 없으면 [name]을 씁니다.
   final String? mainName;
+
+  /// 큰 분류의 대표 이미지(`food_groups.image_url`). 검색 폴더에 보여줍니다.
+  final String? groupImageUrl;
+
+  /// 큰 분류 설명(`food_groups.description`). 검색 폴더 요약에 보여줍니다.
+  final String? groupDescription;
   final String category;
   final String emoji;
   final String description;
