@@ -45,6 +45,18 @@ void main() {
       expect(spot.description, '10월에 가장 맛있는 경상북도 영양군의 과일');
     });
 
+    test('reads main_name and falls back to name without it', () async {
+      final data = await FoodRepository(
+        loadRows: () async => [
+          {...row, 'id': 7, 'name': '영양 사과', 'main_name': '사과'},
+          row,
+        ],
+      ).load();
+      expect([for (final s in data.spots) s.groupName], ['사과', '사과']);
+      expect(data.spots.first.mainName, '사과');
+      expect(data.spots.last.mainName, isNull);
+    });
+
     test('uses every season month when no month is a peak', () async {
       final data = await FoodRepository(
         loadRows: () async => [

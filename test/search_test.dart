@@ -55,10 +55,16 @@ void main() {
   });
 
   group('groupSearchResults', () {
-    FoodSpot spot(int id, String name, String region, List<int> months) =>
-        FoodSpot(
+    FoodSpot spot(
+      int id,
+      String name,
+      String region,
+      List<int> months, {
+      String? mainName,
+    }) => FoodSpot(
           id: id,
           name: name,
+          mainName: mainName,
           category: '과일',
           emoji: '🍐',
           description: '',
@@ -83,6 +89,24 @@ void main() {
       expect([for (final g in groups) g.name], ['배', '배즙', '나주배', '배추']);
       // 그룹 안은 제철(10월)인 김천이 먼저
       expect([for (final s in groups.first.spots) s.region], ['김천', '나주']);
+    });
+
+    test('groups regional varieties under their main name', () {
+      final strawberries = [
+        spot(10, '성주 딸기', '성주', [3], mainName: '딸기'),
+        spot(11, '논공 찰딸기', '달성', [4], mainName: '딸기'),
+        spot(12, '산딸기', '고창', [6], mainName: '산딸기'),
+      ];
+      final results = searchSpots(strawberries, '딸기', month: 3);
+      final groups = groupSearchResults(results, '딸기');
+      expect([for (final g in groups) g.name], ['딸기', '산딸기']);
+      expect([for (final s in groups.first.spots) s.name], ['성주 딸기', '논공 찰딸기']);
+    });
+
+    test('regionalName does not repeat a region already in the name', () {
+      expect(spot(20, '성주 토마토', '성주', [5]).regionalName, '성주 토마토');
+      expect(spot(21, '경남 고성 딸기', '고성', [3]).regionalName, '경남 고성 딸기');
+      expect(spot(22, '배', '나주', [9]).regionalName, '나주 배');
     });
 
     test('keeps search order when nothing matches exactly', () {

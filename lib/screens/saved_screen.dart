@@ -81,7 +81,7 @@ class SavedScreen extends StatelessWidget {
         ),
         child: Text(spot.emoji, style: const TextStyle(fontSize: 24)),
       ),
-      title: '${spot.region} ${spot.name}',
+      title: spot.regionalName,
       subtitle: '${spot.category} · $season',
       subtitleMaxLines: 1,
       onTap: () => Navigator.of(context).pop(spot),

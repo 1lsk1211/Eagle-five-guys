@@ -21,10 +21,16 @@ class FoodSpot {
     required this.latitude,
     required this.longitude,
     required this.months,
+    this.mainName,
   });
 
   final int id;
+
+  /// 세부 품목 이름(`성주 토마토`, `논공 찰토마토`).
   final String name;
+
+  /// 큰 분류 이름(`토마토`). Supabase `foods.main_name`이고, 없으면 [name]을 씁니다.
+  final String? mainName;
   final String category;
   final String emoji;
   final String description;
@@ -35,6 +41,15 @@ class FoodSpot {
   final double latitude;
   final double longitude;
   final List<int> months;
+
+  /// 검색 결과를 묶는 기준. 같은 큰 분류의 세부 품목은 한 그룹이 됩니다.
+  String get groupName => (mainName ?? name).trim();
+
+  /// 화면에 보여줄 `지역 이름`. 이름에 이미 지역이 들어 있으면(`성주 토마토`)
+  /// `성주 성주 토마토`가 되지 않도록 이름만 씁니다.
+  String get regionalName => name.replaceAll(' ', '').contains(region)
+      ? name.trim()
+      : '$region ${name.trim()}';
 
   Color get color => AppColors.category(category);
 
@@ -67,11 +82,11 @@ List<FoodSpot> filterSpots(
       .toList();
 }
 
-/// 음식 이름·지역·시도·카테고리에 [query]가 들어간 음식을 찾습니다.
+/// 음식 이름·큰 분류·지역·시도·카테고리에 [query]가 들어간 음식을 찾습니다.
 ///
 /// 비교 규칙(입력 중인 한글, 초성, 영타, 띄어쓰기)은 [HangulQuery]를 따릅니다.
-/// [month]에 제철인 음식이 먼저, 그다음 이름이 검색어로 시작하는 음식이 먼저
-/// 오도록 정렬합니다.
+/// [month]에 제철인 음식이 먼저, 그다음 이름이나 큰 분류가 검색어로 시작하는
+/// 음식이 먼저 오도록 정렬합니다.
 List<FoodSpot> searchSpots(
   List<FoodSpot> spots,
   String query, {
@@ -84,6 +99,7 @@ List<FoodSpot> searchSpots(
       .where(
         (spot) => [
           spot.name,
+          spot.groupName,
           spot.region,
           spot.province,
           spot.category,
@@ -92,7 +108,10 @@ List<FoodSpot> searchSpots(
       .toList();
 
   int rank(FoodSpot spot) =>
-      (spot.isInSeason(month) ? 0 : 2) + (needle.isPrefixOf(spot.name) ? 0 : 1);
+      (spot.isInSeason(month) ? 0 : 2) +
+      (needle.isPrefixOf(spot.name) || needle.isPrefixOf(spot.groupName)
+          ? 0
+          : 1);
 
   results.sort((a, b) {
     final byRank = rank(a).compareTo(rank(b));
@@ -103,7 +122,8 @@ List<FoodSpot> searchSpots(
   return results;
 }
 
-/// [searchSpots] 결과를 음식 이름별로 묶습니다(`배`, `배즙`, `배추`는 따로).
+/// [searchSpots] 결과를 큰 분류([FoodSpot.groupName])별로 묶습니다.
+/// `성주 딸기`, `논산 딸기`는 `딸기` 한 그룹이고, `배`, `배즙`, `배추`는 따로입니다.
 ///
 /// 이름이 [query]와 정확히 같은 그룹이 맨 앞이고, 나머지 그룹과 그룹 안 순서는
 /// [results] 순서(제철·앞글자 일치 우선)를 따릅니다.
@@ -113,7 +133,7 @@ List<({String name, List<FoodSpot> spots})> groupSearchResults(
 ) {
   final byName = <String, List<FoodSpot>>{};
   for (final spot in results) {
-    byName.putIfAbsent(spot.name.trim(), () => []).add(spot);
+    byName.putIfAbsent(spot.groupName, () => []).add(spot);
   }
   final needle = HangulQuery(query);
   final groups = [

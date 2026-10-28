@@ -104,7 +104,7 @@ class _MapScreenState extends State<MapScreen> {
   /// 스크린리더가 핀을 읽을 때 쓰는 이름. 화면 글자보다 자세히 알려 줍니다.
   static String _pinSemantics(List<FoodSpot> group, {String? place}) {
     final first = group.first;
-    if (group.length == 1) return '${first.region} ${first.name}';
+    if (group.length == 1) return first.regionalName;
     final names = group.take(5).map((s) => s.name).join(', ');
     final more = group.length > 5 ? ' 외' : '';
     return '${place ?? first.region} 제철 음식 ${group.length}가지: $names$more';
@@ -540,7 +540,7 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                   child: Text(spot.emoji, style: const TextStyle(fontSize: 24)),
                 ),
-                title: '${spot.region} ${spot.name}',
+                title: spot.regionalName,
                 subtitle: '${spot.province} · ${spot.category}',
                 subtitleMaxLines: 1,
                 onTap: () => Navigator.of(context).pop(spot),
@@ -657,7 +657,7 @@ class _MapScreenState extends State<MapScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${spot.region} ${spot.name}',
+                spot.regionalName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(

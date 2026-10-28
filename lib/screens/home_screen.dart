@@ -38,7 +38,9 @@ class HomeScreen extends StatelessWidget {
       children: [
         _AiChefCard(
           month: month,
-          featuredName: seasonalSpots.isEmpty ? null : seasonalSpots.first.name,
+          featuredName: seasonalSpots.isEmpty
+              ? null
+              : seasonalSpots.first.groupName,
           onAsk: onAskChef,
         ),
         const SizedBox(height: 14),
@@ -424,7 +426,7 @@ class _FeaturedFood extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${spot.region} ${spot.name}',
+                  spot.regionalName,
                   style: const TextStyle(
                     color: AppColors.textStrong,
                     fontSize: 17,

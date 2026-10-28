@@ -22,6 +22,7 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
 
   final foodId = (row['id'] as num).toInt();
   final name = (row['name'] as String).trim();
+  final mainName = (row['main_name'] as String?)?.trim();
   final category = categoryLabels[row['category']] ?? '기타';
   final description = row['description'] as String?;
 
@@ -40,6 +41,7 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
         // 한 음식이 여러 지역에 있을 수 있어 지역 id를 섞어 고유하게 만듭니다.
         id: foodId * 1000 + (region['id'] as num).toInt(),
         name: name,
+        mainName: mainName == null || mainName.isEmpty ? null : mainName,
         category: category,
         emoji: foodEmoji(name, category),
         description: description == null || description.isEmpty
