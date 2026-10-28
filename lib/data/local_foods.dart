@@ -2,7 +2,7 @@ import '../models/food_spot.dart';
 
 /// Supabase를 사용할 수 없을 때(키 미설정, 네트워크 오류, 테스트) 쓰는 기본 데이터.
 ///
-/// `supabase/schema.sql`의 시드 데이터와 같은 내용을 유지하세요.
+/// Supabase 데이터와는 별개인 최소한의 예시 데이터입니다.
 const localFoodSpots = [
   FoodSpot(
     id: 1,
