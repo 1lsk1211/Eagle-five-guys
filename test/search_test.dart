@@ -62,18 +62,18 @@ void main() {
       List<int> months, {
       String? mainName,
     }) => FoodSpot(
-          id: id,
-          name: name,
-          mainName: mainName,
-          category: '과일',
-          emoji: '🍐',
-          description: '',
-          region: region,
-          province: '경북',
-          latitude: 36,
-          longitude: 128,
-          months: months,
-        );
+      id: id,
+      name: name,
+      mainName: mainName,
+      category: '과일',
+      emoji: '🍐',
+      description: '',
+      region: region,
+      province: '경북',
+      latitude: 36,
+      longitude: 128,
+      months: months,
+    );
 
     final pears = [
       spot(1, '배즙', '영천', [10]),
