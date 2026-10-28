@@ -87,7 +87,7 @@ class SavedScreen extends StatelessWidget {
       onTap: () => Navigator.of(context).pop(spot),
       trailing: IconButton(
         tooltip: '저장 취소',
-        icon: const Icon(Icons.bookmark_rounded, color: AppColors.primary),
+        icon: const Icon(Icons.favorite_rounded, color: AppColors.primary),
         onPressed: () => savedFoods.toggle(spot),
       ),
     );

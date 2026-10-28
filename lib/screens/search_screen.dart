@@ -85,7 +85,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 // 검색 결과는 항상 음식 이름별 폴더(사과, 청사과 …)로만 보여주고,
                 // 폴더를 열어야 지역별 음식이 나옵니다.
                 for (final group in groups)
-                  _FolderRow(
+                  FoodFolderRow(
                     key: ValueKey('search-folder-${group.name}'),
                     name: group.name,
                     spots: group.spots,
@@ -176,11 +176,15 @@ class SearchFolderScreen extends StatelessWidget {
     required this.name,
     required this.spots,
     required this.month,
+    this.pickHint = '지역을 골라 지도에서 보세요.',
   });
 
   final String name;
   final List<FoodSpot> spots;
   final int month;
+
+  /// 요약 카드 끝에 붙는 안내(검색: 지도에서 보기, 캘린더: 상세 보기).
+  final String pickHint;
 
   @override
   Widget build(BuildContext context) {
@@ -224,6 +228,7 @@ class SearchFolderScreen extends StatelessWidget {
             total: spots.length,
             inSeason: inSeason.length,
             month: month,
+            pickHint: pickHint,
           ),
           const SizedBox(height: 18),
           if (inSeason.isNotEmpty) ...[
@@ -319,8 +324,9 @@ class _SeasonBadge extends StatelessWidget {
 
 /// 같은 이름 음식 여러 지역을 묶은 "폴더" 한 줄. 이모지 타일 뒤에 카드가
 /// 겹쳐 쌓인 모양으로 여러 개가 들어 있다는 걸 보여줍니다.
-class _FolderRow extends StatelessWidget {
-  const _FolderRow({
+/// 검색 결과와 캘린더 목록에서 함께 씁니다.
+class FoodFolderRow extends StatelessWidget {
+  const FoodFolderRow({
     super.key,
     required this.name,
     required this.spots,
@@ -495,12 +501,14 @@ class _FolderSummary extends StatelessWidget {
     required this.total,
     required this.inSeason,
     required this.month,
+    required this.pickHint,
   });
 
   final FoodSpot spot;
   final int total;
   final int inSeason;
   final int month;
+  final String pickHint;
 
   @override
   Widget build(BuildContext context) {
@@ -551,7 +559,7 @@ class _FolderSummary extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   inSeason > 0
-                      ? '$month월엔 $inSeason곳이 제철이에요. 지역을 골라 지도에서 보세요.'
+                      ? '$month월엔 $inSeason곳이 제철이에요. $pickHint'
                       : '$month월엔 제철인 곳이 없어요. 다음 제철 달로 지도에서 보여 드려요.',
                   style: const TextStyle(
                     color: AppColors.textBody,

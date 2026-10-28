@@ -5,6 +5,7 @@ import '../models/food_spot.dart';
 import '../theme.dart';
 import '../utils/dates.dart';
 import '../widgets/common.dart';
+import 'search_screen.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({
@@ -82,7 +83,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             for (final MapEntry(key: name, value: list) in byCategory.entries)
               ..._buildGroup(name, list)
           else
-            for (final spot in byCategory[category]!) _buildRow(spot),
+            ..._buildFolders(byCategory[category]!),
         ],
       ],
     );
@@ -101,25 +102,41 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
       ),
     ),
-    for (final spot in spots) _buildRow(spot),
+    ..._buildFolders(spots),
   ];
 
-  Widget _buildRow(FoodSpot spot) {
-    return InfoRow(
-      leading: Container(
-        width: 46,
-        height: 46,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.categoryTile(spot.category),
-          shape: BoxShape.circle,
+  /// 검색과 같은 폴더 구조. 같은 큰 분류(사과, 배 …)를 한 폴더로 묶고,
+  /// 폴더를 누르면 지역 목록이 열리고, 지역을 고르면 상세를 보여줍니다.
+  List<Widget> _buildFolders(List<FoodSpot> spots) {
+    final groups = <String, List<FoodSpot>>{};
+    for (final spot in spots) {
+      groups.putIfAbsent(spot.groupName, () => []).add(spot);
+    }
+    final month = widget.selectedDate.month;
+    return [
+      for (final MapEntry(key: name, value: list) in groups.entries)
+        FoodFolderRow(
+          key: ValueKey('calendar-folder-$name'),
+          name: name,
+          spots: list,
+          month: month,
+          onTap: () => _openFolder(name, list),
         ),
-        child: Text(spot.emoji, style: const TextStyle(fontSize: 23)),
+    ];
+  }
+
+  Future<void> _openFolder(String name, List<FoodSpot> spots) async {
+    final spot = await Navigator.of(context).push<FoodSpot>(
+      MaterialPageRoute(
+        builder: (_) => SearchFolderScreen(
+          name: name,
+          spots: spots,
+          month: widget.selectedDate.month,
+          pickHint: '지역을 골라 자세히 보세요.',
+        ),
       ),
-      title: spot.name,
-      subtitle: '${spot.region} · ${spot.description}',
-      onTap: () => widget.onShowDetails(spot),
     );
+    if (spot != null && mounted) widget.onShowDetails(spot);
   }
 }
 
@@ -191,7 +208,7 @@ class _MonthCalendar extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: cardShadow,
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
@@ -237,9 +254,11 @@ class _MonthCalendar extends StatelessWidget {
                       label,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: index == 0
-                            ? AppColors.accentDeep
-                            : AppColors.textSubtle,
+                        color: switch (index) {
+                          0 => AppColors.sunday,
+                          6 => AppColors.saturday,
+                          _ => AppColors.textSubtle,
+                        },
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -294,7 +313,13 @@ class _MonthCalendar extends StatelessWidget {
                       child: Text(
                         '$day',
                         style: TextStyle(
-                          color: selected ? Colors.white : AppColors.text,
+                          color: selected
+                              ? Colors.white
+                              : switch (date.weekday) {
+                                  DateTime.sunday => AppColors.sunday,
+                                  DateTime.saturday => AppColors.saturday,
+                                  _ => AppColors.text,
+                                },
                           fontWeight: isToday || selected
                               ? FontWeight.w800
                               : FontWeight.w600,

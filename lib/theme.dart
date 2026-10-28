@@ -1,70 +1,77 @@
 import 'package:flutter/material.dart';
 
-/// 제철밥상 컬러 팔레트.
+/// 제철밥상 컬러 팔레트 (디자인 시안 `제철밥상.pdf` 기준).
 ///
-/// 콘셉트: "갓 딴 채소처럼 산뜻한 제철 밥상". 아주 옅은 새싹빛 바탕 위에
-/// 흰 카드를 올리고, 깊은 솔잎 초록을 주색으로, 잘 익은 감빛 주황을 포인트로
-/// 씁니다. 글자에 쓰는 색은 모두
-/// 흰 바탕·앱 바탕에서 WCAG AA(4.5:1) 이상, 테두리·아이콘처럼 글자가 아닌
-/// UI 요소는 3:1 이상이 되도록 맞췄습니다(괄호 안은 흰 바탕 기준 대비).
+/// 콘셉트: 흰 바탕에 따뜻한 회백색 면을 깔고, 잘 익은 감빛 주황을 주색으로
+/// 씁니다. 농산물은 연살구, 수산물은 연하늘 타일로 구분합니다.
+/// 글자에 쓰는 색은 모두 흰 바탕에서 WCAG AA(4.5:1) 이상, 테두리·아이콘처럼
+/// 글자가 아닌 UI 요소는 3:1 이상이 되도록 맞췄습니다(괄호 안은 흰 바탕 기준).
 abstract final class AppColors {
-  // 주색 — 솔잎 초록
-  static const primary = Color(0xFF2D6A3E); // (6.5:1) 버튼·선택·강조 글자
-  static const primaryDeep = Color(0xFF1F4D2C); // (9.7:1) 그라데이션 시작·눌림
-  static const secondary = Color(0xFF7FA86A); // 장식용 연두(글자에 쓰지 않음)
+  // 주색 — 감빛 주황
+  static const primary = Color(0xFFC3410D); // (5.1:1) 버튼·선택·강조
+  static const primaryDeep = Color(0xFFA8380B); // (6.3:1) 연살구 위 글자
+  static const secondary = Color(0xFFE8A27C); // 장식용(글자에 쓰지 않음)
 
-  // 포인트 — 감빛 주황
-  static const accent = Color(0xFFD9733A); // (3.3:1) 오늘 표시 링 등 비글자 요소
-  static const accentDeep = Color(0xFFA9502A); // (5.4:1) 주황 글자가 필요할 때
+  // 포인트 — 이전 이름을 쓰는 곳(오늘 표시 링 등)은 주색을 그대로 씁니다.
+  static const accent = primary;
+  static const accentDeep = primaryDeep;
 
   // 바탕
-  static const background = Color(0xFFF2F6F0); // 새싹빛 미색 앱 바탕
+  static const background = Colors.white;
 
-  // 연한 면 색
-  static const surfaceSoft = Color(0xFFE5EFE1); // 연초록 칩·선택 배경
-  static const accentSoft = Color(0xFFFBEEE3); // 연감빛 카드 배경
-  static const accentSoftBorder = Color(0xFFF1D9C4);
-  static const accentTile = Color(0xFFF7DFCB); // 연감빛 카드 안 이모지 타일
-  static const neutralSoft = Color(0xFFEFECE4); // 회색 배지 배경
+  // 면 색
+  static const surfaceSoft = Color(0xFFF4F3EE); // 따뜻한 회백색 카드·섹션 바탕
+  static const accentSoft = Color(0xFFFBE9DF); // 연살구(농산물 타일·배지)
+  static const accentSoftBorder = Color(0xFFF3D3C2);
+  static const accentTile = Color(0xFFF8DDCD);
+  static const neutralSoft = Color(0xFFEEEBE4); // 회색 배지·꺼진 달 칸
+
+  // 수산물 — 바다색
+  static const sea = Color(0xFF1F57A8); // (7:1)
+  static const seaSoft = Color(0xFFE3EDF9);
+
+  // 요일·상태
+  static const sunday = Color(0xFFB8321A); // (6:1)
+  static const saturday = Color(0xFF1B5B9B); // (7:1)
+  static const success = Color(0xFF157F3D); // (5.1:1) 연결됨 표시
 
   // 텍스트·아이콘
-  static const textStrong = Color(0xFF1B2A21); // (15:1) 제목
-  static const text = Color(0xFF26372C); // (12.4:1)
-  static const textBody = Color(0xFF384740); // (9.8:1) 본문
-  static const textMuted = Color(0xFF566259); // (6.4:1) 설명
-  static const textSubtle = Color(0xFF626C63); // (5.5:1) 가장 옅은 글자
-  static const icon = Color(0xFF4D5C52); // (7.1:1)
-  static const inactive = Color(0xFF7A857B); // (3.8:1) 비선택 탭 아이콘
-  static const chevron = Color(0xFF9AA39A); // 장식용 화살표(정보 없음)
+  static const textStrong = Color(0xFF1C1B19); // (17:1) 제목
+  static const text = Color(0xFF2A2926);
+  static const textBody = Color(0xFF3D3C38);
+  static const textMuted = Color(0xFF5A5954); // (7:1) 설명
+  static const textSubtle = Color(0xFF6E6D69); // (5.2:1) 가장 옅은 글자
+  static const icon = Color(0xFF4A4945);
+  static const inactive = Color(0xFF8E8C86); // (3.4:1) 비선택 탭 아이콘
+  static const chevron = Color(0xFFB5B3AD); // 장식용 화살표(정보 없음)
 
   // 선
-  static const border = Color(0xFFE6E2D7); // 카드 구분선(장식)
-  static const borderStrong = Color(0xFF838C81); // (3.5:1) 입력칸 테두리
+  static const border = Color(0xFFE3E1DA); // 카드 테두리·구분선(장식)
+  static const divider = Color(0xFFEDEBE6); // 섹션 사이 가는 선
+  static const borderStrong = Color(0xFF8E8C86); // (3.4:1) 입력칸 테두리
 
-  static const shadow = Color(0x140F2A1A);
+  static const shadow = Color(0x141C1B19);
 
-  /// 카테고리 대표색. 지도 핀 바탕처럼 글자 없이 쓰는 색이라 채도를 낮춰
-  /// 서로 어울리게 맞췄습니다.
-  static Color category(String category) => switch (category) {
-    '과일' => const Color(0xFFF0A866),
-    '채소' => const Color(0xFFA3C585),
-    '수산물' => const Color(0xFF8DBEDA),
-    '축산물' => const Color(0xFFE8A99E),
-    '곡물' => const Color(0xFFDDC284),
-    '버섯' => const Color(0xFFC4A68E),
-    _ => const Color(0xFFC9CFC4),
-  };
+  // 지도
+  static const mapWater = Color(0xFFE6EFF6);
+  static const mapLandEdge = Color(0xFFC4CAD1);
 
-  /// 카테고리 아이콘 타일 배경(아주 연한 톤).
-  static Color categoryTile(String category) => switch (category) {
-    '과일' => const Color(0xFFFCEEDD),
-    '채소' => const Color(0xFFEAF2E1),
-    '수산물' => const Color(0xFFE5F0F6),
-    '축산물' => const Color(0xFFFAE9E5),
-    '곡물' => const Color(0xFFF7F0DD),
-    '버섯' => const Color(0xFFF3ECE5),
-    _ => const Color(0xFFF0F0EA),
-  };
+  /// 수산물인지(바다색) 아닌지(농산물, 감빛)로 나눕니다.
+  static bool isSea(String category) => category == '수산물';
+
+  /// 상세 화면 배지에 쓰는 큰 구분.
+  static String kindLabel(String category) => isSea(category) ? '수산물' : '농산물';
+
+  /// 카테고리 대표색. 지도 핀 테두리·점처럼 글자 없이 쓰는 진한 색입니다.
+  static Color category(String category) => isSea(category) ? sea : primary;
+
+  /// 카테고리 아이콘 타일 배경(연살구 / 연하늘).
+  static Color categoryTile(String category) =>
+      isSea(category) ? seaSoft : accentSoft;
+
+  /// 타일 위에 올리는 글자 색.
+  static Color categoryInk(String category) =>
+      isSea(category) ? sea : primaryDeep;
 
   /// HTML(카카오 지도 핀)에 넣을 `#RRGGBB` 문자열.
   static String hex(Color color) =>
@@ -81,7 +88,7 @@ ThemeData buildAppTheme() {
     primary: AppColors.primary,
     onPrimary: Colors.white,
     secondary: AppColors.secondary,
-    tertiary: AppColors.accent,
+    tertiary: AppColors.sea,
     surface: AppColors.background,
     onSurface: AppColors.textStrong,
     error: const Color(0xFFB3261E),

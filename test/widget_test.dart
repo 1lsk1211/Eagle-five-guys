@@ -115,4 +115,33 @@ void main() {
     await tester.pump();
     expect(find.text('로그인하려면 Supabase 설정이 필요해요.'), findsOneWidget);
   });
+
+  testWidgets('home shows the week first and opens the new detail sheet', (
+    WidgetTester tester,
+  ) async {
+    final first = filterSpots(localFoodSpots, month: 10).first;
+
+    await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('홈'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('오늘의 제철'), findsOneWidget);
+    expect(find.text('이달에 끝나요'), findsOneWidget);
+    // 레시피 영역은 없어졌어요.
+    expect(find.textContaining('레시피'), findsNothing);
+    // 주간 캘린더가 AI 도우미보다 위에 있어요.
+    expect(
+      tester.getTopLeft(find.text('2026년 10월')).dy,
+      lessThan(tester.getTopLeft(find.text('AI 제철 도우미')).dy),
+    );
+
+    await tester.ensureVisible(find.text(first.groupName).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(first.groupName).first);
+    await tester.pumpAndSettle();
+    expect(find.text('제철 시기'), findsOneWidget);
+    expect(find.text(first.regionalName), findsWidgets);
+    expect(find.byTooltip('관심 식재료에 추가'), findsOneWidget);
+  });
 }

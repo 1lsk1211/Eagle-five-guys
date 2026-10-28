@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/account.dart';
 import '../data/food_repository.dart';
 import '../data/saved_foods.dart';
+import '../models/food_spot.dart';
 import '../supabase_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -15,6 +16,8 @@ class MyScreen extends StatelessWidget {
     required this.onReload,
     required this.savedFoods,
     required this.onOpenSaved,
+    required this.onShowDetails,
+    required this.month,
     required this.account,
   });
 
@@ -22,6 +25,12 @@ class MyScreen extends StatelessWidget {
   final VoidCallback onReload;
   final SavedFoods savedFoods;
   final VoidCallback onOpenSaved;
+
+  /// 관심 식재료 카드를 누르면 상세를 엽니다.
+  final ValueChanged<FoodSpot> onShowDetails;
+
+  /// 지금 보고 있는 달. "지금 제철"/"N월부터"를 정합니다.
+  final int month;
   final Account account;
 
   @override
@@ -36,7 +45,17 @@ class MyScreen extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         _ProfileCard(account: account),
-        const SizedBox(height: 20),
+        const SectionDivider(space: 36),
+        ListenableBuilder(
+          listenable: savedFoods,
+          builder: (context, _) => _FavoriteFoods(
+            spots: savedFoods.savedIn(data.spots),
+            month: month,
+            onEdit: onOpenSaved,
+            onShowDetails: onShowDetails,
+          ),
+        ),
+        const SectionDivider(space: 36),
         ListenableBuilder(
           listenable: savedFoods,
           builder: (context, _) {
@@ -91,7 +110,7 @@ class MyScreen extends StatelessWidget {
     return InfoRow(
       leading: Icon(
         connected ? Icons.cloud_done_rounded : Icons.cloud_outlined,
-        color: connected ? AppColors.primary : AppColors.inactive,
+        color: connected ? AppColors.success : AppColors.inactive,
       ),
       title: 'Supabase · $status',
       subtitle: '$detail\n$source ${data.spots.length}개 사용 중$notice',
@@ -152,10 +171,9 @@ class _ProfileCard extends StatelessWidget {
                 width: 50,
                 height: 50,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white,
+                decoration: const BoxDecoration(
+                  color: AppColors.accentSoft,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.border),
                 ),
                 child: const Icon(
                   Icons.person_rounded,
@@ -208,6 +226,140 @@ class _ProfileCard extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// "관심 식재료" — 상세에서 하트(♥)를 누른 음식. 가로로 넘겨 봅니다.
+class _FavoriteFoods extends StatelessWidget {
+  const _FavoriteFoods({
+    required this.spots,
+    required this.month,
+    required this.onEdit,
+    required this.onShowDetails,
+  });
+
+  final List<FoodSpot> spots;
+  final int month;
+  final VoidCallback onEdit;
+  final ValueChanged<FoodSpot> onShowDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionTitle(
+          title: '관심 식재료 ${spots.length}',
+          action: '편집',
+          onAction: onEdit,
+        ),
+        const SizedBox(height: 6),
+        if (spots.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSoft,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Text(
+              '아직 관심 식재료가 없어요.\n음식 상세에서 ♥를 눌러 추가해 보세요.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+          )
+        else
+          SizedBox(
+            height: 168,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              itemCount: spots.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, index) => _FavoriteCard(
+                spot: spots[index],
+                month: month,
+                onTap: () => onShowDetails(spots[index]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FavoriteCard extends StatelessWidget {
+  const _FavoriteCard({
+    required this.spot,
+    required this.month,
+    required this.onTap,
+  });
+
+  final FoodSpot spot;
+  final int month;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final inSeason = spot.isInSeason(month);
+    final status = inSeason
+        ? '지금 제철'
+        : '${spot.nextSeasonMonth(month)}월부터';
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${spot.regionalName}, $status',
+      hint: '자세히 보기',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          width: 118,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 100,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.categoryTile(spot.category),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(spot.emoji, style: const TextStyle(fontSize: 44)),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                spot.groupName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textStrong,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                status,
+                style: TextStyle(
+                  color: inSeason
+                      ? AppColors.categoryInk(spot.category)
+                      : AppColors.textMuted,
+                  fontSize: 12,
+                  fontWeight: inSeason ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

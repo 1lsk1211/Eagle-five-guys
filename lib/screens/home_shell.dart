@@ -66,8 +66,18 @@ class _HomeShellState extends State<HomeShell> {
     super.dispose();
   }
 
-  void _showDetails(FoodSpot spot) =>
-      showFoodDetails(context, spot, _savedFoods);
+  /// 상세 시트를 엽니다. "다른 산지"를 보여주려고 전체 목록도 넘깁니다.
+  Future<void> _showDetails(FoodSpot spot) async {
+    final data = await _dataFuture;
+    if (!mounted) return;
+    showFoodDetails(
+      context,
+      spot,
+      _savedFoods,
+      allSpots: data.spots,
+      month: _selectedDate.month,
+    );
+  }
 
   Future<void> _openSearch() async {
     final data = await _dataFuture;
@@ -140,7 +150,7 @@ class _HomeShellState extends State<HomeShell> {
       body: SafeArea(
         child: Column(
           children: [
-            _Header(onSearch: _openSearch),
+            _Header(today: _today, onSearch: _openSearch),
             Expanded(
               child: FutureBuilder<FoodData>(
                 future: _dataFuture,
@@ -208,6 +218,8 @@ class _HomeShellState extends State<HomeShell> {
           onReload: _reload,
           savedFoods: _savedFoods,
           onOpenSaved: () => _openSaved(data),
+          onShowDetails: _showDetails,
+          month: month,
           account: _account,
         ),
       ],
@@ -215,52 +227,54 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
+/// 맨 위 머리글(디자인 시안처럼 오늘 날짜 + 앱 이름 + 검색).
 class _Header extends StatelessWidget {
-  const _Header({required this.onSearch});
+  const _Header({required this.today, required this.onSearch});
 
+  final DateTime today;
   final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
+    final weekday = weekdayLabels[today.weekday % 7];
     return Container(
-      color: AppColors.background,
-      padding: const EdgeInsets.fromLTRB(20, 8, 12, 6),
+      // 머리글과 본문 사이에 가는 선을 둡니다.
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(bottom: BorderSide(color: AppColors.divider)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 10, 12, 8),
       child: Row(
         children: [
-          ExcludeSemantics(
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primaryDeep, AppColors.primary],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${today.month}월 ${today.day}일 $weekday요일',
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: const Icon(
-                Icons.eco_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
+                const SizedBox(height: 2),
+                Semantics(
+                  container: true,
+                  header: true,
+                  child: const Text(
+                    '제철밥상',
+                    style: TextStyle(
+                      color: AppColors.textStrong,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 10),
-          Semantics(
-            container: true,
-            header: true,
-            child: const Text(
-              '제철밥상',
-              style: TextStyle(
-                color: AppColors.textStrong,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1,
-              ),
-            ),
-          ),
-          const Spacer(),
           _headerButton(Icons.search_rounded, '검색', onSearch),
           _headerButton(
             Icons.notifications_none_rounded,
@@ -281,7 +295,7 @@ class _Header extends StatelessWidget {
       style: IconButton.styleFrom(
         foregroundColor: AppColors.textStrong,
         backgroundColor: Colors.white,
-        fixedSize: const Size(40, 40),
+        fixedSize: const Size(46, 46),
         side: const BorderSide(color: AppColors.border),
       ),
     );
@@ -364,18 +378,10 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 선택된 탭은 아이콘 뒤에 연초록 알약을 깔아 색 말고도
-              // 모양으로 구분되게 합니다.
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
-                width: 56,
+              // 선택된 탭은 색뿐 아니라 채워진 아이콘·굵은 글자로도 구분됩니다.
+              SizedBox(
                 height: 30,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.surfaceSoft : Colors.transparent,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                child: Icon(icon, size: 22, color: color),
+                child: Icon(icon, size: 24, color: color),
               ),
               const SizedBox(height: 4),
               Text(

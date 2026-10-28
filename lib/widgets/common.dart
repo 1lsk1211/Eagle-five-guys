@@ -159,7 +159,12 @@ class InfoRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        // 흰 바탕 위에서도 카드가 구분되도록 가는 테두리를 둡니다.
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Semantics(
           container: true,
           button: onTap != null,
@@ -260,10 +265,10 @@ class SelectChip extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: selected ? AppColors.primary : Colors.white,
+                color: selected ? AppColors.textStrong : Colors.white,
                 borderRadius: BorderRadius.circular(100),
                 border: Border.all(
-                  color: selected ? AppColors.primary : AppColors.border,
+                  color: selected ? AppColors.textStrong : AppColors.border,
                 ),
                 boxShadow: elevated ? cardShadow : null,
               ),
@@ -280,6 +285,19 @@ class SelectChip extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// 섹션 사이 가는 가로선. 흰 화면이 한 덩어리로 보이지 않게 나눕니다.
+class SectionDivider extends StatelessWidget {
+  const SectionDivider({super.key, this.space = 28});
+
+  /// 선 위아래 여백을 합친 높이.
+  final double space;
+
+  @override
+  Widget build(BuildContext context) {
+    return Divider(height: space, thickness: 1, color: AppColors.divider);
   }
 }
 
