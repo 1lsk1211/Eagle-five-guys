@@ -151,19 +151,20 @@ class _AiChefScreenState extends State<AiChefScreen> {
                     fontSize: 14,
                   ),
                   filled: true,
-                  fillColor: AppColors.background,
+                  fillColor: Colors.white,
                   isDense: true,
+                  constraints: const BoxConstraints(minHeight: 48),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 11,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: const BorderSide(color: AppColors.borderStrong),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: const BorderSide(color: AppColors.borderStrong),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -199,25 +200,31 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mine = turn.fromUser;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * (mine ? 0.75 : 0.88),
-        ),
-        decoration: BoxDecoration(
-          color: mine ? AppColors.primary : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: mine ? null : Border.all(color: AppColors.border),
-        ),
-        child: SelectableText(
-          turn.text,
-          style: TextStyle(
-            color: mine ? Colors.white : AppColors.textBody,
-            fontSize: 14,
-            height: 1.5,
+    // 셰프의 새 답변은 화면에 나타나는 순간 스크린리더가 읽어 줍니다.
+    return Semantics(
+      container: true,
+      liveRegion: !mine,
+      label: mine ? '나' : '제철 셰프',
+      child: Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * (mine ? 0.75 : 0.88),
+          ),
+          decoration: BoxDecoration(
+            color: mine ? AppColors.primary : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: mine ? null : Border.all(color: AppColors.border),
+          ),
+          child: SelectableText(
+            turn.text,
+            style: TextStyle(
+              color: mine ? Colors.white : AppColors.textBody,
+              fontSize: 14,
+              height: 1.5,
+            ),
           ),
         ),
       ),
@@ -230,21 +237,25 @@ class _Thinking extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-          SizedBox(width: 10),
-          Text(
-            '제철 셰프가 고민 중이에요…',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        child: const Row(
+          children: [
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: 10),
+            Text(
+              '제철 셰프가 고민 중이에요…',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -258,23 +269,27 @@ class _ErrorNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-      decoration: BoxDecoration(
-        color: AppColors.accentSoft,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(color: AppColors.textBody, fontSize: 13),
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+        decoration: BoxDecoration(
+          color: AppColors.accentSoft,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(color: AppColors.textBody, fontSize: 13),
+              ),
             ),
-          ),
-          TextButton(onPressed: onRetry, child: const Text('다시 시도')),
-        ],
+            TextButton(onPressed: onRetry, child: const Text('다시 시도')),
+          ],
+        ),
       ),
     );
   }

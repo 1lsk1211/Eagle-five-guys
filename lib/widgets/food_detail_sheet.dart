@@ -24,6 +24,7 @@ void showFoodDetails(
               Expanded(
                 child: Text(
                   '${spot.emoji}  ${spot.name}',
+                  semanticsLabel: spot.name,
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
+/// 손가락으로 누르기 편한 최소 크기(Android 48dp, iOS 44pt 중 큰 쪽).
+const double kMinTapSize = 48;
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle({
     super.key,
@@ -27,34 +30,57 @@ class SectionTitle extends StatelessWidget {
           const SizedBox(width: 6),
         ],
         Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              color: AppColors.textStrong,
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
+          child: Semantics(
+            container: true,
+            header: true,
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: AppColors.textStrong,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              ),
             ),
           ),
         ),
         if (action != null)
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          Semantics(
+            container: true,
+            button: true,
+            label: '$title $action',
+            excludeSemantics: true,
             onTap: onAction,
-            child: Row(
-              children: [
-                Text(
-                  action!,
-                  style: const TextStyle(
-                    color: AppColors.textSubtle,
-                    fontSize: 11,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onAction,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: kMinTapSize,
+                  minHeight: kMinTapSize,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        action!,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: AppColors.textMuted,
+                      ),
+                    ],
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 16,
-                  color: AppColors.textSubtle,
-                ),
-              ],
+              ),
             ),
           ),
       ],
@@ -63,22 +89,36 @@ class SectionTitle extends StatelessWidget {
 }
 
 class PageTitle extends StatelessWidget {
-  const PageTitle({super.key, required this.title, required this.subtitle});
+  const PageTitle({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.semanticsLabel,
+  });
 
   final String title;
   final String subtitle;
+
+  /// 제목 글자와 다르게 읽혀야 할 때(예: "MY" → "내 정보").
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: AppColors.textStrong,
-            fontSize: 25,
-            fontWeight: FontWeight.w800,
+        Semantics(
+          container: true,
+          header: true,
+          child: Text(
+            title,
+            semanticsLabel: semanticsLabel,
+            style: const TextStyle(
+              color: AppColors.textStrong,
+              fontSize: 25,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+            ),
           ),
         ),
         const SizedBox(height: 5),
@@ -92,6 +132,9 @@ class PageTitle extends StatelessWidget {
 }
 
 /// 아이콘(또는 이모지) + 제목 + 설명 + 화살표로 이루어진 흰색 목록 행.
+///
+/// [leading]은 장식으로 보고 스크린리더에서 읽지 않습니다(이모지가
+/// "빨간 사과"처럼 읽혀 이름과 겹치지 않도록).
 class InfoRow extends StatelessWidget {
   const InfoRow({
     super.key,
@@ -116,46 +159,122 @@ class InfoRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(15),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-            child: Row(
-              children: [
-                leading,
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: AppColors.text,
-                          fontWeight: FontWeight.w800,
+        borderRadius: BorderRadius.circular(16),
+        child: Semantics(
+          container: true,
+          button: onTap != null,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  ExcludeSemantics(child: leading),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: AppColors.text,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        maxLines: subtitleMaxLines,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textSubtle,
-                          fontSize: 11,
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          maxLines: subtitleMaxLines,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
+                            height: 1.35,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                trailing ??
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.chevron,
+                      ],
                     ),
-              ],
+                  ),
+                  trailing ??
+                      const ExcludeSemantics(
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.chevron,
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 선택할 수 있는 알약 모양 칩. 보이는 높이는 작아도 누르는 영역은
+/// [kMinTapSize] 이상이고, 스크린리더에 "선택됨" 상태를 알려 줍니다.
+class SelectChip extends StatelessWidget {
+  const SelectChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.semanticsLabel,
+    this.elevated = false,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// 화면 글자와 다르게 읽혀야 할 때(예: "과일 필터").
+  final String? semanticsLabel;
+
+  /// 지도 위처럼 바탕과 구분되도록 그림자를 줄 때.
+  final bool elevated;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: semanticsLabel,
+      excludeSemantics: semanticsLabel != null,
+      onTap: semanticsLabel != null ? onTap : null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: kMinTapSize,
+            minHeight: kMinTapSize,
+          ),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: selected ? AppColors.primary : Colors.white,
+                borderRadius: BorderRadius.circular(100),
+                border: Border.all(
+                  color: selected ? AppColors.primary : AppColors.border,
+                ),
+                boxShadow: elevated ? cardShadow : null,
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: selected ? Colors.white : AppColors.textMuted,
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
             ),
           ),
         ),

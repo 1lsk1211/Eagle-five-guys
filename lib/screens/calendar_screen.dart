@@ -50,10 +50,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
       children: [
-        const PageTitle(
-          title: '제철 캘린더',
-          subtitle: '달력에서 계절의 맛을 한눈에 확인해 보세요.',
-        ),
+        const PageTitle(title: '제철 캘린더', subtitle: '달력에서 계절의 맛을 한눈에 확인해 보세요.'),
         const SizedBox(height: 18),
         _MonthCalendar(
           selectedDate: widget.selectedDate,
@@ -96,6 +93,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       padding: const EdgeInsets.fromLTRB(2, 6, 2, 8),
       child: Text(
         '${categoryEmoji[category] ?? '🍽️'} $category ${spots.length}',
+        semanticsLabel: '$category ${spots.length}가지',
         style: const TextStyle(
           color: AppColors.text,
           fontSize: 14,
@@ -109,8 +107,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Widget _buildRow(FoodSpot spot) {
     return InfoRow(
       leading: Container(
-        width: 44,
-        height: 44,
+        width: 46,
+        height: 46,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: AppColors.categoryTile(spot.category),
@@ -147,7 +145,7 @@ class _CategoryChips extends StatelessWidget {
         children: [
           for (final MapEntry(key: category, value: count) in counts.entries)
             Padding(
-              padding: const EdgeInsets.only(right: 7),
+              padding: const EdgeInsets.only(right: 6),
               child: _chip(category, count, category == selected),
             ),
         ],
@@ -156,28 +154,10 @@ class _CategoryChips extends StatelessWidget {
   }
 
   Widget _chip(String category, int count, bool isSelected) {
-    return Material(
-      color: isSelected ? AppColors.surfaceSoft : Colors.white,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: isSelected ? AppColors.primary : AppColors.border,
-        ),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: () => onSelected(category),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-          child: Text(
-            '$category $count',
-            style: TextStyle(
-              color: isSelected ? AppColors.primary : AppColors.textMuted,
-              fontSize: 12,
-              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
+    return SelectChip(
+      label: '$category $count',
+      selected: isSelected,
+      onTap: () => onSelected(category),
     );
   }
 }
@@ -200,9 +180,14 @@ class _MonthCalendar extends StatelessWidget {
     final dayCount = daysInMonth(year, month);
     final leadingDays = DateTime(year, month).weekday % 7;
     final totalCells = ((leadingDays + dayCount) / 7).ceil() * 7;
+    // 글자 크기를 키우면 날짜 동그라미도 같이 커지도록 합니다(칸 높이 안에서).
+    final circle = MediaQuery.textScalerOf(context)
+        .scale(36)
+        .clamp(36, 46)
+        .toDouble();
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -219,12 +204,17 @@ class _MonthCalendar extends StatelessWidget {
                 icon: const Icon(Icons.chevron_left_rounded),
                 color: AppColors.icon,
               ),
-              Text(
-                '$year년 $month월',
-                style: const TextStyle(
-                  color: AppColors.text,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+              Semantics(
+                container: true,
+                liveRegion: true,
+                child: Text(
+                  '$year년 $month월',
+                  style: const TextStyle(
+                    color: AppColors.textStrong,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
                 ),
               ),
               IconButton(
@@ -237,23 +227,26 @@ class _MonthCalendar extends StatelessWidget {
           ),
           const Divider(height: 1, color: AppColors.border),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              for (final label in weekdayLabels)
-                SizedBox(
-                  width: 36,
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textSubtle,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+          // 요일은 날짜 칸마다 읽어 주므로 머리글은 스크린리더에서 뺍니다.
+          ExcludeSemantics(
+            child: Row(
+              children: [
+                for (final (index, label) in weekdayLabels.indexed)
+                  Expanded(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: index == 0
+                            ? AppColors.accentDeep
+                            : AppColors.textSubtle,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           GridView.builder(
@@ -262,7 +255,7 @@ class _MonthCalendar extends StatelessWidget {
             itemCount: totalCells,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
-              mainAxisExtent: 44,
+              mainAxisExtent: kMinTapSize,
             ),
             itemBuilder: (context, index) {
               final day = index - leadingDays + 1;
@@ -270,26 +263,43 @@ class _MonthCalendar extends StatelessWidget {
               final date = DateTime(year, month, day);
               final selected = isSameDay(date, selectedDate);
               final isToday = isSameDay(date, today);
-              return GestureDetector(
+              final weekday = weekdayLabels[date.weekday % 7];
+              return Semantics(
+                container: true,
+                button: true,
+                selected: selected,
+                label: '$month월 $day일 $weekday요일${isToday ? ', 오늘' : ''}',
+                excludeSemantics: true,
                 onTap: () => onDateChanged(date),
-                child: Center(
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected ? AppColors.primary : Colors.transparent,
-                      shape: BoxShape.circle,
-                      border: isToday && !selected
-                          ? Border.all(color: AppColors.accent, width: 2)
-                          : null,
-                    ),
-                    child: Text(
-                      '$day',
-                      style: TextStyle(
-                        color: selected ? Colors.white : AppColors.text,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onDateChanged(date),
+                  child: Center(
+                    child: Container(
+                      width: circle,
+                      height: circle,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.primary
+                            : isToday
+                            ? AppColors.accentSoft
+                            : Colors.transparent,
+                        shape: BoxShape.circle,
+                        // 오늘은 색만이 아니라 테두리 모양으로도 구분합니다.
+                        border: isToday
+                            ? Border.all(color: AppColors.accent, width: 2.5)
+                            : null,
+                      ),
+                      child: Text(
+                        '$day',
+                        style: TextStyle(
+                          color: selected ? Colors.white : AppColors.text,
+                          fontWeight: isToday || selected
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ),

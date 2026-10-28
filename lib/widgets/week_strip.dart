@@ -14,11 +14,8 @@ class WeekStrip extends StatelessWidget {
   final DateTime selectedDate;
   final ValueChanged<DateTime> onChanged;
 
-  DateTime _shift(int days) => DateTime(
-    selectedDate.year,
-    selectedDate.month,
-    selectedDate.day + days,
-  );
+  DateTime _shift(int days) =>
+      DateTime(selectedDate.year, selectedDate.month, selectedDate.day + days);
 
   @override
   Widget build(BuildContext context) {
@@ -29,51 +26,57 @@ class WeekStrip extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: cardShadow,
       ),
-      child: Row(
+      child: Column(
         children: [
-          IconButton(
-            tooltip: '이전 주',
-            onPressed: () => onChanged(_shift(-7)),
-            icon: const Icon(Icons.chevron_left_rounded),
-            color: AppColors.icon,
-          ),
-          Expanded(
-            child: Column(
-              children: [
-                Text(
-                  '${selectedDate.year}년 ${selectedDate.month}월',
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+          Row(
+            children: [
+              IconButton(
+                tooltip: '이전 주',
+                onPressed: () => onChanged(_shift(-7)),
+                icon: const Icon(Icons.chevron_left_rounded),
+                color: AppColors.icon,
+              ),
+              Expanded(
+                child: Semantics(
+                  container: true,
+                  liveRegion: true,
+                  child: Text(
+                    '${selectedDate.year}년 ${selectedDate.month}월',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.textStrong,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 7),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    for (final day in days)
-                      _DayCell(
-                        day: day,
-                        selected: isSameDay(day, selectedDate),
-                        onTap: () => onChanged(day),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              IconButton(
+                tooltip: '다음 주',
+                onPressed: () => onChanged(_shift(7)),
+                icon: const Icon(Icons.chevron_right_rounded),
+                color: AppColors.icon,
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: '다음 주',
-            onPressed: () => onChanged(_shift(7)),
-            icon: const Icon(Icons.chevron_right_rounded),
-            color: AppColors.icon,
+          Row(
+            children: [
+              for (final day in days)
+                Expanded(
+                  child: _DayCell(
+                    day: day,
+                    selected: isSameDay(day, selectedDate),
+                    onTap: () => onChanged(day),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -94,35 +97,56 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final weekday = weekdayLabels[day.weekday % 7];
+    final circle = MediaQuery.textScalerOf(context).scale(34);
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: '${day.month}월 ${day.day}일 $weekday요일',
+      excludeSemantics: true,
       onTap: onTap,
-      child: Column(
-        children: [
-          Text(
-            weekdayLabels[day.weekday % 7],
-            style: const TextStyle(fontSize: 10, color: AppColors.textSubtle),
-          ),
-          const SizedBox(height: 3),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primary : Colors.transparent,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              '${day.day}',
-              style: TextStyle(
-                color: selected ? Colors.white : AppColors.text,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                weekday,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: day.weekday == DateTime.sunday
+                      ? AppColors.accentDeep
+                      : AppColors.textSubtle,
+                ),
               ),
-            ),
+              const SizedBox(height: 4),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                // 글자 크기를 키우면 동그라미도 같이 커지도록 합니다.
+                width: circle,
+                height: circle,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.primary : Colors.transparent,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '${day.day}',
+                  style: TextStyle(
+                    color: selected ? Colors.white : AppColors.text,
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

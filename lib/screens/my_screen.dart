@@ -29,7 +29,11 @@ class MyScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
       children: [
-        const PageTitle(title: 'MY', subtitle: '제철밥상을 더 편하게 이용해 보세요.'),
+        const PageTitle(
+          title: 'MY',
+          semanticsLabel: '내 정보',
+          subtitle: '제철밥상을 더 편하게 이용해 보세요.',
+        ),
         const SizedBox(height: 18),
         _ProfileCard(account: account),
         const SizedBox(height: 20),
@@ -95,7 +99,7 @@ class MyScreen extends StatelessWidget {
       onTap: onReload,
       trailing: const Tooltip(
         message: '다시 불러오기',
-        child: Icon(Icons.refresh_rounded, color: AppColors.chevron),
+        child: Icon(Icons.refresh_rounded, color: AppColors.icon),
       ),
     );
   }
@@ -148,9 +152,10 @@ class _ProfileCard extends StatelessWidget {
                 width: 50,
                 height: 50,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: const Icon(
                   Icons.person_rounded,
