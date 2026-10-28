@@ -223,35 +223,44 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: AppColors.background,
-      padding: const EdgeInsets.fromLTRB(20, 14, 18, 12),
+      padding: const EdgeInsets.fromLTRB(20, 8, 12, 6),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.eco_rounded,
-              color: AppColors.primary,
-              size: 24,
+          ExcludeSemantics(
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.primaryDeep, AppColors.primary],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const Icon(
+                Icons.eco_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
           ),
           const SizedBox(width: 10),
-          const Text(
-            '제철밥상',
-            style: TextStyle(
-              color: AppColors.textStrong,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1,
+          Semantics(
+            container: true,
+            header: true,
+            child: const Text(
+              '제철밥상',
+              style: TextStyle(
+                color: AppColors.textStrong,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1,
+              ),
             ),
           ),
           const Spacer(),
           _headerButton(Icons.search_rounded, '검색', onSearch),
-          const SizedBox(width: 8),
           _headerButton(
             Icons.notifications_none_rounded,
             '알림',
@@ -262,22 +271,17 @@ class _Header extends StatelessWidget {
     );
   }
 
+  /// 보이는 동그라미는 40, 누르는 영역은 테마 설정(padded)으로 48입니다.
   Widget _headerButton(IconData icon, String tooltip, VoidCallback onTap) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Icon(icon, color: AppColors.textStrong, size: 21),
-        ),
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onTap,
+      icon: Icon(icon, size: 21),
+      style: IconButton.styleFrom(
+        foregroundColor: AppColors.textStrong,
+        backgroundColor: Colors.white,
+        fixedSize: const Size(40, 40),
+        side: const BorderSide(color: AppColors.border),
       ),
     );
   }
@@ -289,58 +293,101 @@ class _BottomNavigation extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
+  /// (아이콘, 선택된 아이콘, 화면 글자, 스크린리더가 읽을 이름)
   static const _items = [
-    (Icons.home_rounded, '홈'),
-    (Icons.calendar_month_rounded, '캘린더'),
-    (Icons.map_rounded, '지도'),
-    (Icons.person_outline_rounded, 'MY'),
+    (Icons.home_outlined, Icons.home_rounded, '홈', '홈'),
+    (Icons.calendar_month_outlined, Icons.calendar_month_rounded, '캘린더', '캘린더'),
+    (Icons.map_outlined, Icons.map_rounded, '지도', '지도'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'MY', '내 정보'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 72,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          for (final (index, (icon, label)) in _items.indexed)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onTap(index),
-              child: SizedBox(
-                width: 64,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      icon,
-                      size: 23,
-                      color: index == currentIndex
-                          ? AppColors.primary
-                          : AppColors.inactive,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: index == currentIndex
-                            ? AppColors.primary
-                            : AppColors.textSubtle,
-                        fontSize: 11,
-                        fontWeight: index == currentIndex
-                            ? FontWeight.w800
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ],
+    // Material 위에 그려야 누를 때 물결 효과가 보입니다.
+    return Material(
+      color: Colors.white,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 68),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: Row(
+          children: [
+            for (final (index, (icon, selectedIcon, label, spoken))
+                in _items.indexed)
+              Expanded(
+                child: _NavItem(
+                  icon: index == currentIndex ? selectedIcon : icon,
+                  label: label,
+                  semanticsLabel: '$spoken 탭, ${index + 1}/${_items.length}',
+                  selected: index == currentIndex,
+                  onTap: () => onTap(index),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.semanticsLabel,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String semanticsLabel;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.primary : AppColors.inactive;
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 선택된 탭은 아이콘 뒤에 연초록 알약을 깔아 색 말고도
+              // 모양으로 구분되게 합니다.
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                width: 56,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.surfaceSoft : Colors.transparent,
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: Icon(icon, size: 22, color: color),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? AppColors.primary : AppColors.textSubtle,
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

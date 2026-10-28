@@ -93,7 +93,9 @@ void main() {
       );
     });
 
-    testWidgets('shows each food as its own group', (tester) async {
+    testWidgets('folds foods from several regions into one folder', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(home: SearchScreen(spots: pears, month: 10)),
       );
@@ -101,13 +103,56 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('음식 4종류 · 5곳'), findsOneWidget);
-      // 첫 그룹(배)만 펼쳐져 있음
-      expect(find.text('나주 배'), findsOneWidget);
+      // 음식 이름별 폴더(배, 배즙, 나주배, 배추)만 보이고 지역은 아직 안 보임
+      for (final name in ['배', '배즙', '나주배', '배추']) {
+        expect(find.byKey(ValueKey('search-folder-$name')), findsOneWidget);
+      }
+      expect(find.text('2곳'), findsOneWidget);
+      expect(find.text('나주 배'), findsNothing);
       expect(find.text('영천 배즙'), findsNothing);
+      expect(find.text('영천'), findsNothing);
 
-      await tester.tap(find.textContaining('배즙', findRichText: true));
+      // 폴더를 열면 지역이 제철 먼저 나옴
+      await tester.tap(find.byKey(const ValueKey('search-folder-배')));
       await tester.pumpAndSettle();
-      expect(find.text('영천 배즙'), findsOneWidget);
+      expect(find.text('10월 지금 제철 · 1곳'), findsOneWidget);
+      expect(find.text('김천'), findsOneWidget);
+      expect(find.text('다른 달에 제철 · 1곳'), findsOneWidget);
+      expect(find.text('나주'), findsOneWidget);
+    });
+
+    testWidgets('picking a region in a folder returns that food', (
+      tester,
+    ) async {
+      FoodSpot? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                picked = await Navigator.of(context).push<FoodSpot>(
+                  MaterialPageRoute(
+                    builder: (_) => SearchScreen(spots: pears, month: 10),
+                  ),
+                );
+              },
+              child: const Text('검색 열기'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('검색 열기'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '배');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('search-folder-배')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('나주'));
+      await tester.pumpAndSettle();
+
+      // 폴더와 검색 화면이 모두 닫히고 고른 음식이 돌아옴
+      expect(picked?.id, 2);
+      expect(find.text('검색 열기'), findsOneWidget);
     });
   });
 
@@ -128,11 +173,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '딸기');
     await tester.pumpAndSettle();
-    expect(find.text('검색 결과 1곳'), findsOneWidget);
+    expect(find.text('음식 1종류 · 1곳'), findsOneWidget);
+    expect(find.text('과일 · 1월부터 제철'), findsOneWidget);
+
+    // 딸기 폴더를 열어야 지역이 나옴
+    await tester.tap(find.byKey(const ValueKey('search-folder-딸기')));
+    await tester.pumpAndSettle();
     expect(find.text('1월부터'), findsOneWidget);
 
     // 10월엔 제철이 아니므로 다음 제철인 2027년 1월로 이동
-    await tester.tap(find.text('논산 딸기'));
+    await tester.tap(find.text('논산'));
     await tester.pumpAndSettle();
     expect(find.text('2027년 1월'), findsOneWidget);
     expect(find.text('논산 딸기'), findsOneWidget);

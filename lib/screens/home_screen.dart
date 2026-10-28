@@ -143,13 +143,13 @@ class _AiChefCardState extends State<_AiChefCard> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
-          colors: [Color(0xFF2F7A3E), Color(0xFF5A9E52)],
+          colors: [AppColors.primaryDeep, AppColors.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x332E7D32),
+            color: Color(0x332D6A3E),
             blurRadius: 16,
             offset: Offset(0, 6),
           ),
@@ -236,7 +236,7 @@ class _AiChefCardState extends State<_AiChefCard> {
 
   Widget _buildInput() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 5, 5, 5),
+      padding: const EdgeInsets.fromLTRB(14, 0, 0, 0),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -247,6 +247,7 @@ class _AiChefCardState extends State<_AiChefCard> {
             child: TextField(
               controller: _controller,
               textInputAction: TextInputAction.send,
+              textAlignVertical: TextAlignVertical.center,
               onSubmitted: (_) => _submit(),
               style: const TextStyle(color: AppColors.text, fontSize: 14),
               decoration: const InputDecoration(
@@ -254,26 +255,23 @@ class _AiChefCardState extends State<_AiChefCard> {
                 hintStyle: TextStyle(color: AppColors.textSubtle, fontSize: 13),
                 border: InputBorder.none,
                 isDense: true,
+                // 입력칸 자체도 48 높이로 눌리게 합니다.
+                constraints: BoxConstraints(minHeight: kMinTapSize),
               ),
             ),
           ),
-          Material(
-            color: const Color(0xFF2B6A35),
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: _submit,
-              child: const SizedBox(
-                width: 38,
-                height: 38,
-                child: Tooltip(
-                  message: '보내기',
-                  child: Icon(
-                    Icons.arrow_upward_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
+          // 보이는 버튼은 38, 누르는 영역은 48입니다.
+          IconButton(
+            tooltip: '보내기',
+            onPressed: _submit,
+            icon: const Icon(Icons.arrow_upward_rounded, size: 20),
+            style: IconButton.styleFrom(
+              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primaryDeep,
+              fixedSize: const Size(38, 38),
+              minimumSize: const Size(38, 38),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
           ),
@@ -315,22 +313,43 @@ class _SuggestionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.14),
-      shape: StadiumBorder(
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
+    // 보이는 칩은 작지만 위아래 투명 여백까지 눌리도록 해 48 높이를 확보합니다.
+    return Semantics(
+      container: true,
+      button: true,
+      label: '질문 예시: $text',
+      hint: '입력창에 채우기',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          child: Text(
-            text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinTapSize),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                shape: StadiumBorder(
+                  side: BorderSide(color: Colors.white.withValues(alpha: 0.4)),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -347,80 +366,91 @@ class _FeaturedFood extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.accentSoft,
+    return Semantics(
+      container: true,
+      button: true,
+      hint: '자세히 보기',
+      child: Material(
+        color: AppColors.accentSoft,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFF6E3BE)),
+          side: const BorderSide(color: AppColors.accentSoftBorder),
         ),
-        child: Row(
-          children: [
-            Container(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: _buildContent()),
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Container(
               width: 80,
               height: 80,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0xFFFFE9CC),
+                color: AppColors.accentTile,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(spot.emoji, style: const TextStyle(fontSize: 42)),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceSoft,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '제철 ${spot.category}',
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${spot.region} ${spot.name}',
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSoft,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '제철 ${spot.category}',
                     style: const TextStyle(
-                      color: AppColors.textStrong,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    spot.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
-                      height: 1.35,
-                    ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${spot.region} ${spot.name}',
+                  style: const TextStyle(
+                    color: AppColors.textStrong,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  spot.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
+                ),
+              ],
             ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.primary,
-              size: 26,
-            ),
-          ],
-        ),
+          ),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: AppColors.primary,
+            size: 26,
+          ),
+        ],
       ),
     );
   }
@@ -434,75 +464,84 @@ class _RecipeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          width: 160,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 58,
-                alignment: Alignment.center,
-                color: AppColors.categoryTile(recipe.category),
-                child: Text(recipe.emoji, style: const TextStyle(fontSize: 32)),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      recipe.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textStrong,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
+    return Semantics(
+      container: true,
+      button: true,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            width: 160,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Container(
+                    height: 58,
+                    alignment: Alignment.center,
+                    color: AppColors.categoryTile(recipe.category),
+                    child: Text(
+                      recipe.emoji,
+                      style: const TextStyle(fontSize: 32),
                     ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.timer_outlined,
-                          size: 13,
-                          color: AppColors.textSubtle,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          '${recipe.minutes}분 · ${recipe.difficulty}',
-                          style: const TextStyle(
-                            color: AppColors.textSubtle,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      recipe.note,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        recipe.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textStrong,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.timer_outlined,
+                            size: 13,
+                            color: AppColors.textSubtle,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${recipe.minutes}분 · ${recipe.difficulty}',
+                            style: const TextStyle(
+                              color: AppColors.textSubtle,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        recipe.note,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

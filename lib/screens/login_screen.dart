@@ -125,107 +125,149 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('로그인')),
-              ButtonSegment(value: true, label: Text('회원가입')),
-            ],
-            selected: {_signUpMode},
-            showSelectedIcon: false,
-            onSelectionChanged: _busy ? null : (value) => _setMode(value.first),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _field(
-                  controller: _username,
-                  hint: _signUpMode ? '아이디 (4~20자)' : '아이디',
-                  icon: Icons.person_outline_rounded,
-                  onChanged: (_) => _checkedUsername = null,
-                ),
-              ),
-              if (_signUpMode) ...[
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: _busy ? null : _checkUsername,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text('중복 확인'),
-                ),
+      // 비밀번호 관리자가 아이디·비밀번호를 한 묶음으로 채울 수 있게 합니다.
+      body: AutofillGroup(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('로그인')),
+                ButtonSegment(value: true, label: Text('회원가입')),
               ],
+              selected: {_signUpMode},
+              showSelectedIcon: false,
+              onSelectionChanged: _busy
+                  ? null
+                  : (value) => _setMode(value.first),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _field(
+                    controller: _username,
+                    label: '아이디',
+                    helper: _signUpMode ? '4~20자' : null,
+                    icon: Icons.person_outline_rounded,
+                    autofill: _signUpMode
+                        ? AutofillHints.newUsername
+                        : AutofillHints.username,
+                    onChanged: (_) => _checkedUsername = null,
+                  ),
+                ),
+                if (_signUpMode) ...[
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: _busy ? null : _checkUsername,
+                    style: OutlinedButton.styleFrom(
+                      // 입력칸(56)과 높이를 맞춥니다.
+                      minimumSize: const Size(0, 56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text('중복 확인'),
+                  ),
+                ],
+              ],
+            ),
+            if (_signUpMode) ...[
+              const SizedBox(height: 10),
+              _field(
+                controller: _email,
+                label: '이메일',
+                icon: Icons.mail_outline_rounded,
+                keyboardType: TextInputType.emailAddress,
+                autofill: AutofillHints.email,
+              ),
             ],
-          ),
-          if (_signUpMode) ...[
             const SizedBox(height: 10),
             _field(
-              controller: _email,
-              hint: '이메일',
-              icon: Icons.mail_outline_rounded,
-              keyboardType: TextInputType.emailAddress,
+              controller: _password,
+              label: '비밀번호',
+              helper: _signUpMode ? '6자 이상' : null,
+              icon: Icons.lock_outline_rounded,
+              obscure: true,
+              autofill: _signUpMode
+                  ? AutofillHints.newPassword
+                  : AutofillHints.password,
+              onSubmitted: (_) => _submit(),
             ),
-          ],
-          const SizedBox(height: 10),
-          _field(
-            controller: _password,
-            hint: _signUpMode ? '비밀번호 (6자 이상)' : '비밀번호',
-            icon: Icons.lock_outline_rounded,
-            obscure: true,
-            onSubmitted: (_) => _submit(),
-          ),
-          if (_message case final message?) ...[
-            const SizedBox(height: 12),
-            Text(
-              message,
-              style: TextStyle(
-                color: _messageIsError
-                    ? Theme.of(context).colorScheme.error
-                    : AppColors.primary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: _busy
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
+            // 오류·안내 문구는 나타나는 순간 스크린리더가 읽도록 liveRegion으로 둡니다.
+            if (_message case final message?) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                container: true,
+                liveRegion: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      _messageIsError
+                          ? Icons.error_outline_rounded
+                          : Icons.check_circle_outline_rounded,
+                      size: 18,
+                      color: _messageIsError
+                          ? Theme.of(context).colorScheme.error
+                          : AppColors.primary,
                     ),
-                  )
-                : Text(
-                    _signUpMode ? '가입하기' : '로그인',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-          ),
-        ],
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        message,
+                        style: TextStyle(
+                          color: _messageIsError
+                              ? Theme.of(context).colorScheme.error
+                              : AppColors.primary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: _busy ? null : _submit,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                minimumSize: const Size.fromHeight(50),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: _busy
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      _signUpMode ? '가입하기' : '로그인',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
+  /// 이름(label)은 입력 중에도 위에 남고, 규칙(helper)은 칸 아래에 늘
+  /// 보입니다. placeholder만 쓰면 입력을 시작할 때 둘 다 사라집니다.
   Widget _field({
     required TextEditingController controller,
-    required String hint,
+    required String label,
     required IconData icon,
+    String? helper,
+    String? autofill,
     bool obscure = false,
     TextInputType? keyboardType,
     ValueChanged<String>? onChanged,
@@ -233,28 +275,37 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: AppColors.border),
+      borderSide: const BorderSide(color: AppColors.borderStrong),
     );
     return TextField(
       controller: controller,
       obscureText: obscure,
       keyboardType: keyboardType,
       autocorrect: false,
+      enableSuggestions: !obscure,
+      autofillHints: autofill == null ? null : [autofill],
       enabled: !_busy,
       onChanged: onChanged,
       onSubmitted: onSubmitted,
       decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: AppColors.textSubtle, fontSize: 14),
+        labelText: label,
+        labelStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+        floatingLabelStyle: const TextStyle(
+          color: AppColors.primary,
+          fontWeight: FontWeight.w700,
+        ),
+        helperText: helper,
+        helperStyle: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
         prefixIcon: Icon(icon, color: AppColors.icon, size: 20),
         filled: true,
         fillColor: Colors.white,
-        isDense: true,
         border: border,
         enabledBorder: border,
-        disabledBorder: border,
+        disabledBorder: border.copyWith(
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
         focusedBorder: border.copyWith(
-          borderSide: const BorderSide(color: AppColors.primary),
+          borderSide: const BorderSide(color: AppColors.primary, width: 2),
         ),
       ),
     );
