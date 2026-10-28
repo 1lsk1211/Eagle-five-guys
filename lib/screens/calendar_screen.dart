@@ -5,6 +5,9 @@ import '../models/food_spot.dart';
 import '../theme.dart';
 import '../utils/dates.dart';
 import '../widgets/common.dart';
+import 'search_screen.dart';
+
+typedef _Food = ({String name, List<FoodSpot> spots});
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({
@@ -35,13 +38,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
   @override
   Widget build(BuildContext context) {
     final spots = widget.seasonalSpots;
+    // 같은 음식이 여러 지역에서 나도(낙지: 영암·장흥·신안·무안) 한 줄로 보여주고
+    // 개수도 음식 종류로 셉니다.
     final byCategory = {
       for (final category in foodCategories)
-        category: [
+        category: groupSpotsByName([
           for (final spot in spots)
             if (spot.category == category) spot,
-        ],
+        ]),
     }..removeWhere((_, list) => list.isEmpty);
+    final foodCount = byCategory.values.fold(0, (sum, l) => sum + l.length);
     // 달을 바꿔 고른 카테고리가 없어지면 전체를 보여줍니다.
     final category = byCategory.containsKey(_category)
         ? _category
@@ -59,7 +65,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
         const SizedBox(height: 22),
         SectionTitle(
-          title: '${widget.selectedDate.month}월의 제철 식재료 ${spots.length}가지',
+          title: '${widget.selectedDate.month}월의 제철 식재료 $foodCount가지',
         ),
         const SizedBox(height: 10),
         if (spots.isEmpty)
@@ -70,7 +76,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         else ...[
           _CategoryChips(
             counts: {
-              allCategory: spots.length,
+              allCategory: foodCount,
               for (final MapEntry(:key, :value) in byCategory.entries)
                 key: value.length,
             },
@@ -82,18 +88,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
             for (final MapEntry(key: name, value: list) in byCategory.entries)
               ..._buildGroup(name, list)
           else
-            for (final spot in byCategory[category]!) _buildRow(spot),
+            for (final food in byCategory[category]!) _buildRow(food),
         ],
       ],
     );
   }
 
-  List<Widget> _buildGroup(String category, List<FoodSpot> spots) => [
+  List<Widget> _buildGroup(String category, List<_Food> foods) => [
     Padding(
       padding: const EdgeInsets.fromLTRB(2, 6, 2, 8),
       child: Text(
-        '${categoryEmoji[category] ?? '🍽️'} $category ${spots.length}',
-        semanticsLabel: '$category ${spots.length}가지',
+        '${categoryEmoji[category] ?? '🍽️'} $category ${foods.length}',
+        semanticsLabel: '$category ${foods.length}가지',
         style: const TextStyle(
           color: AppColors.text,
           fontSize: 14,
@@ -101,10 +107,67 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
       ),
     ),
-    for (final spot in spots) _buildRow(spot),
+    for (final food in foods) _buildRow(food),
   ];
 
-  Widget _buildRow(FoodSpot spot) {
+  /// 여러 지역에서 나는 음식은 지역 목록을 열어 고른 뒤 상세를 보여줍니다.
+  Future<void> _openRegions(_Food food) async {
+    final spot = await Navigator.of(context).push<FoodSpot>(
+      MaterialPageRoute(
+        builder: (_) => SearchFolderScreen(
+          name: food.name,
+          spots: food.spots,
+          month: widget.selectedDate.month,
+        ),
+      ),
+    );
+    if (spot != null && mounted) widget.onShowDetails(spot);
+  }
+
+  Widget _buildRow(_Food food) {
+    final spot = food.spots.first;
+    if (food.spots.length == 1) return _buildSpotRow(spot);
+    return InfoRow(
+      leading: Container(
+        width: 46,
+        height: 46,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.categoryTile(spot.category),
+          shape: BoxShape.circle,
+        ),
+        child: Text(spot.emoji, style: const TextStyle(fontSize: 23)),
+      ),
+      title: food.name,
+      subtitle: food.spots.map((s) => s.region).join(' · '),
+      subtitleMaxLines: 1,
+      onTap: () => _openRegions(food),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSoft,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '${food.spots.length}곳',
+              semanticsLabel: '${food.spots.length}개 지역',
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.chevron),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSpotRow(FoodSpot spot) {
     return InfoRow(
       leading: Container(
         width: 46,

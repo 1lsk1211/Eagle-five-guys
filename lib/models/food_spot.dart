@@ -126,8 +126,23 @@ List<FoodSpot> searchSpots(
   return results;
 }
 
-/// [searchSpots] 결과를 큰 분류([FoodSpot.groupName])별로 묶습니다.
-/// `성주 딸기`, `논산 딸기`는 `딸기` 한 그룹이고, `배`, `배즙`, `배추`는 따로입니다.
+/// 큰 분류([FoodSpot.groupName])가 같은 음식을 묶습니다. 낙지가 영암·장흥·신안·무안
+/// 에서 나면 `낙지` 한 그룹이고, `배`, `배즙`, `배추`는 따로입니다. 그룹과 그룹 안
+/// 순서는 [spots] 순서를 따릅니다.
+List<({String name, List<FoodSpot> spots})> groupSpotsByName(
+  List<FoodSpot> spots,
+) {
+  final byName = <String, List<FoodSpot>>{};
+  for (final spot in spots) {
+    byName.putIfAbsent(spot.groupName, () => []).add(spot);
+  }
+  return [
+    for (final MapEntry(:key, :value) in byName.entries)
+      (name: key, spots: value),
+  ];
+}
+
+/// [searchSpots] 결과를 [groupSpotsByName]으로 묶습니다.
 ///
 /// 이름이 [query]와 정확히 같은 그룹이 맨 앞이고, 나머지 그룹과 그룹 안 순서는
 /// [results] 순서(제철·앞글자 일치 우선)를 따릅니다.
@@ -135,15 +150,8 @@ List<({String name, List<FoodSpot> spots})> groupSearchResults(
   List<FoodSpot> results,
   String query,
 ) {
-  final byName = <String, List<FoodSpot>>{};
-  for (final spot in results) {
-    byName.putIfAbsent(spot.groupName, () => []).add(spot);
-  }
   final needle = HangulQuery(query);
-  final groups = [
-    for (final MapEntry(:key, :value) in byName.entries)
-      (name: key, spots: value),
-  ];
+  final groups = groupSpotsByName(results);
   return [
     ...groups.where((group) => needle.isExactly(group.name)),
     ...groups.where((group) => !needle.isExactly(group.name)),
