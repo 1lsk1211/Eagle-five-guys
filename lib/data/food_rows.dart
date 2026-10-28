@@ -42,7 +42,6 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
         id: foodId * 1000 + (region['id'] as num).toInt(),
         name: name,
         mainName: _nonEmpty(group?['name']),
-        groupImageUrl: _nonEmpty(group?['image_url']),
         groupDescription: _nonEmpty(group?['description']),
         category: category,
         emoji: foodEmoji(name, category),

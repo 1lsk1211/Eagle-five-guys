@@ -478,36 +478,12 @@ class _StackedTile extends StatelessWidget {
               width: 46,
               height: 46,
               alignment: Alignment.center,
-              clipBehavior: Clip.antiAlias,
               decoration: card(Colors.white),
-              child: _GroupThumb(spot: spot, emojiSize: 24),
+              child: Text(spot.emoji, style: const TextStyle(fontSize: 24)),
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-/// 큰 분류의 대표 이미지. 이미지가 없거나 불러오지 못하면 이모지를 보여줍니다.
-class _GroupThumb extends StatelessWidget {
-  const _GroupThumb({required this.spot, required this.emojiSize});
-
-  final FoodSpot spot;
-  final double emojiSize;
-
-  @override
-  Widget build(BuildContext context) {
-    final emoji = Text(spot.emoji, style: TextStyle(fontSize: emojiSize));
-    final url = spot.groupImageUrl;
-    if (url == null) return emoji;
-    return Image.network(
-      url,
-      width: double.infinity,
-      height: double.infinity,
-      fit: BoxFit.cover,
-      excludeFromSemantics: true,
-      errorBuilder: (_, _, _) => Center(child: emoji),
     );
   }
 }
@@ -541,12 +517,11 @@ class _FolderSummary extends StatelessWidget {
               width: 56,
               height: 56,
               alignment: Alignment.center,
-              clipBehavior: Clip.antiAlias,
               decoration: const BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
               ),
-              child: _GroupThumb(spot: spot, emojiSize: 30),
+              child: Text(spot.emoji, style: const TextStyle(fontSize: 30)),
             ),
           ),
           const SizedBox(width: 14),

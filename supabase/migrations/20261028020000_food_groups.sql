@@ -1,9 +1,8 @@
 -- 큰 분류(딸기, 토마토 …)를 foods.main_name 문자열에서 food_groups 테이블로 분리합니다.
--- 검색 폴더에 보여줄 대표 이미지(image_url)와 설명(description)은 그룹 단위로 관리합니다.
+-- 검색 폴더에 보여줄 설명(description)은 그룹 단위로 관리합니다.
 create table if not exists food_groups (
   id bigint generated always as identity primary key,
   name text not null unique,
-  image_url text,
   description text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

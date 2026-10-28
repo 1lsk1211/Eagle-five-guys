@@ -61,13 +61,11 @@ void main() {
       String region,
       List<int> months, {
       String? mainName,
-      String? groupImageUrl,
       String? groupDescription,
     }) => FoodSpot(
       id: id,
       name: name,
       mainName: mainName,
-      groupImageUrl: groupImageUrl,
       groupDescription: groupDescription,
       category: '과일',
       emoji: '🍐',
@@ -169,7 +167,7 @@ void main() {
       expect(find.text('달성 논공 찰딸기'), findsOneWidget);
     });
 
-    testWidgets('shows the group description and falls back to the emoji', (
+    testWidgets('shows the group description in the folder summary', (
       tester,
     ) async {
       final strawberries = [
@@ -179,8 +177,6 @@ void main() {
           '논산',
           [10],
           mainName: '딸기',
-          // 테스트에서는 네트워크 이미지가 실패하므로 이모지로 대체되는지 봅니다.
-          groupImageUrl: 'https://example.com/strawberry.jpg',
           groupDescription: '겨울부터 봄까지 나는 새콤달콤한 과일',
         ),
       ];

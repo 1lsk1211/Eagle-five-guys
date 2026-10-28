@@ -52,11 +52,7 @@ void main() {
             ...row,
             'id': 7,
             'name': '영양 사과',
-            'food_groups': {
-              'name': '사과',
-              'image_url': 'https://example.com/apple.jpg',
-              'description': ' ',
-            },
+            'food_groups': {'name': '사과', 'description': ' '},
           },
           row,
         ],
@@ -64,7 +60,6 @@ void main() {
       expect([for (final s in data.spots) s.groupName], ['사과', '사과']);
       final grouped = data.spots.first;
       expect(grouped.mainName, '사과');
-      expect(grouped.groupImageUrl, 'https://example.com/apple.jpg');
       // 빈 설명은 없는 것으로 봅니다.
       expect(grouped.groupDescription, isNull);
       expect(data.spots.last.mainName, isNull);
