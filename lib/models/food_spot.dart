@@ -55,6 +55,40 @@ class FoodSpot {
       ? name.trim()
       : '$region ${name.trim()}';
 
+  /// `경북 청송`처럼 시·도와 지역을 붙인 산지 이름. 같으면(`제주`) 한 번만 씁니다.
+  String get place =>
+      region.startsWith(province) ? region : '$province $region';
+
+  /// `9~11월`, `12~2월`처럼 이어지는 달을 묶은 제철 표시. 1년 내내면 `연중`.
+  String get seasonRangeLabel {
+    if (months.length == 12) return '연중';
+    if (months.isEmpty) return '';
+    final set = months.toSet();
+    // 제철이 아닌 달 다음부터 세어야 12~2월처럼 해를 넘는 구간이 하나로 묶입니다.
+    var start = 1;
+    while (set.contains(start)) {
+      start++;
+    }
+    final ranges = <(int, String)>[];
+    int? from;
+    var prev = 0;
+    for (var i = 0; i < 12; i++) {
+      final m = (start - 1 + i) % 12 + 1;
+      if (set.contains(m)) {
+        from ??= m;
+        prev = m;
+      } else if (from != null) {
+        ranges.add((from, from == prev ? '$from월' : '$from~$prev월'));
+        from = null;
+      }
+    }
+    if (from != null) {
+      ranges.add((from, from == prev ? '$from월' : '$from~$prev월'));
+    }
+    ranges.sort((a, b) => a.$1.compareTo(b.$1));
+    return ranges.map((r) => r.$2).join(', ');
+  }
+
   Color get color => AppColors.category(category);
 
   bool isInSeason(int month) => months.contains(month);

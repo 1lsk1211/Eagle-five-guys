@@ -37,19 +37,19 @@ class FoodMarkerPin extends StatelessWidget {
                     width: selected ? 47 : 40,
                     height: selected ? 47 : 40,
                     decoration: BoxDecoration(
-                      color: spot.color,
+                      color: AppColors.categoryTile(spot.category),
                       borderRadius: const BorderRadius.only(
                         topLeft: Radius.circular(25),
                         topRight: Radius.circular(25),
                         bottomRight: Radius.circular(25),
                       ),
                       border: Border.all(
-                        color: AppColors.primary,
+                        color: spot.color,
                         width: selected ? 3 : 2,
                       ),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x260F2A1A),
+                          color: Color(0x261C1B19),
                           blurRadius: 7,
                           offset: Offset(0, 3),
                         ),
@@ -77,7 +77,7 @@ class FoodMarkerPin extends StatelessWidget {
             color: Colors.white.withValues(alpha: .97),
             borderRadius: BorderRadius.circular(100),
             boxShadow: const [
-              BoxShadow(color: Color(0x1A0F2A1A), blurRadius: 4),
+              BoxShadow(color: Color(0x1A1C1B19), blurRadius: 4),
             ],
           ),
           child: Text(

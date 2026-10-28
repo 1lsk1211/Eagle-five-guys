@@ -15,10 +15,10 @@ class KoreaMapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final background = Paint()..color = const Color(0xFFE9F0E1);
+    final background = Paint()..color = const Color(0xFFE6EFF6);
     canvas.drawRect(Offset.zero & size, background);
 
-    final water = Paint()..color = const Color(0xFFCDE2EC);
+    final water = Paint()..color = const Color(0xFFE6EFF6);
     final coast = Path()
       ..moveTo(size.width * .62, 0)
       ..lineTo(size.width, 0)
@@ -43,9 +43,9 @@ class KoreaMapPainter extends CustomPainter {
       ..close();
     canvas.drawPath(coast, water);
 
-    final land = Paint()..color = const Color(0xFFFFFDF8);
+    final land = Paint()..color = const Color(0xFFFFFFFF);
     final outline = Paint()
-      ..color = const Color(0xFFC7D5BA)
+      ..color = const Color(0xFFC4CAD1)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     final korea = Path()
@@ -111,7 +111,7 @@ class KoreaMapPainter extends CustomPainter {
     canvas.drawPath(korea, outline);
 
     final road = Paint()
-      ..color = const Color(0xFFE9D6AF)
+      ..color = const Color(0xFFEEF1F4)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     for (var i = 0; i < 7; i++) {
@@ -142,7 +142,7 @@ class KoreaMapPainter extends CustomPainter {
     }
 
     final smallRoad = Paint()
-      ..color = const Color(0xFFF1E8D6)
+      ..color = const Color(0xFFF3F4F6)
       ..style = PaintingStyle.stroke
       ..strokeWidth = .8;
     for (var i = 0; i < 12; i++) {
@@ -154,7 +154,7 @@ class KoreaMapPainter extends CustomPainter {
     }
 
     final labelStyle = const TextStyle(
-      color: Color(0xFF6E786F),
+      color: Color(0xFF6E6D69),
       fontSize: 11,
       fontWeight: FontWeight.w600,
     );

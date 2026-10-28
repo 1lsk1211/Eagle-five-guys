@@ -409,13 +409,13 @@ class _MapScreenState extends State<MapScreen> {
   /// 핀 전체가 하나의 버튼(`role="button"`)으로 읽히고, 이모지와 화면 글자는
   /// `aria-hidden`으로 숨긴 뒤 [spoken]을 이름으로 읽게 합니다.
   String _kakaoPinHtml(FoodSpot spot, String label, {required String spoken}) {
-    final color = AppColors.hex(spot.color);
-    final ring = AppColors.hex(AppColors.primary);
+    final color = AppColors.hex(AppColors.categoryTile(spot.category));
+    final ring = AppColors.hex(spot.color);
     final ink = AppColors.hex(AppColors.textStrong);
     final emoji = _escape(spot.emoji);
     final name = _escape(label);
     final aria = _escape(spoken);
-    return '<div role="button" tabindex="0" aria-label="$aria" style="display:flex;flex-direction:column;align-items:center;transform:translateY(8px);font-family:sans-serif;cursor:pointer;min-width:48px;"><div aria-hidden="true" style="width:52px;height:52px;border:3px solid $ring;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#FFFFFF;box-shadow:0 4px 10px rgba(15,42,26,.25);display:flex;align-items:center;justify-content:center;"><div style="width:40px;height:40px;border-radius:50%;background:$color;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;font-size:24px;">$emoji</div></div><div aria-hidden="true" style="margin-top:6px;padding:4px 9px;border-radius:100px;background:rgba(255,255,255,.97);color:$ink;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(15,42,26,.18);white-space:nowrap;">$name</div></div>';
+    return '<div role="button" tabindex="0" aria-label="$aria" style="display:flex;flex-direction:column;align-items:center;transform:translateY(8px);font-family:sans-serif;cursor:pointer;min-width:48px;"><div aria-hidden="true" style="width:52px;height:52px;border:3px solid $ring;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#FFFFFF;box-shadow:0 4px 10px rgba(28,27,25,.25);display:flex;align-items:center;justify-content:center;"><div style="width:40px;height:40px;border-radius:50%;background:$color;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;font-size:24px;">$emoji</div></div><div aria-hidden="true" style="margin-top:6px;padding:4px 9px;border-radius:100px;background:rgba(255,255,255,.97);color:$ink;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(28,27,25,.18);white-space:nowrap;">$name</div></div>';
   }
 
   static String _escape(String value) => value
@@ -458,7 +458,7 @@ class _MapScreenState extends State<MapScreen> {
     return Material(
       color: Colors.white,
       elevation: 3,
-      shadowColor: const Color(0x300F2A1A),
+      shadowColor: const Color(0x301C1B19),
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -558,7 +558,7 @@ class _MapScreenState extends State<MapScreen> {
     return Material(
       color: Colors.white,
       elevation: 3,
-      shadowColor: const Color(0x300F2A1A),
+      shadowColor: const Color(0x301C1B19),
       shape: const CircleBorder(),
       child: IconButton(
         tooltip: '전국 보기',
@@ -584,9 +584,10 @@ class _MapScreenState extends State<MapScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x240F2A1A),
+            color: Color(0x241C1B19),
             blurRadius: 18,
             offset: Offset(0, 6),
           ),
