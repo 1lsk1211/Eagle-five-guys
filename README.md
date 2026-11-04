@@ -81,21 +81,6 @@ Supabase 값은 Supabase Dashboard의 **Project Settings → API**에서 확인�
    함께 한 번에 받아오고, 날짜·카테고리 필터는 앱 안에서 처리합니다. 검색 결과는 큰 분류별 폴더로 묶입니다.
 3. 키가 없거나, 연결에 실패하거나, 테이블이 비어 있으면 `lib/data/local_foods.dart`의 기본 데이터를 사용합니다.
    현재 어떤 데이터를 쓰는지는 MY 화면에서 확인할 수 있습니다.
-4. 빈 DB에 데이터를 채우려면 schema.sql 다음에 [supabase/seed.sql](supabase/seed.sql)을 실행합니다.
-   테이블별 원본은 `supabase/data/*.csv`에 있습니다.
-
-### 데이터 스냅샷 갱신
-
-운영 DB 데이터를 고쳤으면 레포의 CSV·seed도 같이 갱신해서 커밋합니다.
-`env.json`의 Supabase 키로 공개 테이블을 읽어오며, 추가 설치는 필요 없습니다.
-
-```powershell
-python scripts/export_data.py
-git add supabase/data supabase/seed.sql
-git commit -m "data: DB 스냅샷 갱신"
-```
-
-`profiles`(사용자 정보)는 내보내지 않습니다.
 
 ## 폴더 구조
 
@@ -110,8 +95,6 @@ lib/
   utils/dates.dart        날짜 계산 유틸
 supabase/schema.sql       DB 스키마 + RLS (현재 운영 DB 구조)
 supabase/migrations/      운영 DB 변경 이력
-supabase/data/            테이블별 데이터 CSV (scripts/export_data.py로 생성)
-supabase/seed.sql         빈 DB에 데이터를 채우는 INSERT문 (같은 스크립트로 생성)
 ```
 
 ## 테스트
