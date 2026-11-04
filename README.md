@@ -82,6 +82,26 @@ Supabase 값은 Supabase Dashboard의 **Project Settings → API**에서 확인�
 3. 키가 없거나, 연결에 실패하거나, 테이블이 비어 있으면 `lib/data/local_foods.dart`의 기본 데이터를 사용합니다.
    현재 어떤 데이터를 쓰는지는 MY 화면에서 확인할 수 있습니다.
 
+### AI 셰프 (Supabase Edge Function)
+
+AI 메뉴 추천은 앱이 NVIDIA API를 직접 부르지 않고 Supabase Edge Function
+[`supabase/functions/ai-chef`](supabase/functions/ai-chef/index.ts)을 거칩니다.
+`env.json`에 넣은 값은 APK 안에 그대로 들어가 누구나 꺼낼 수 있어서, NVIDIA API 키는 서버에만 둡니다.
+앱 쪽에는 Supabase 설정만 있으면 됩니다.
+
+처음 한 번(또는 함수를 고쳤을 때) 배포합니다. [Supabase CLI](https://supabase.com/docs/guides/cli)는 `npx`로 바로 쓸 수 있습니다.
+
+```powershell
+npx supabase login
+npx supabase link --project-ref <프로젝트 ref>   # Dashboard URL의 /project/<ref>
+npx supabase secrets set NVIDIA_API_KEY=nvapi-...
+npx supabase functions deploy ai-chef --no-verify-jwt
+```
+
+`--no-verify-jwt`는 로그인하지 않은 사용자도 AI 셰프를 쓸 수 있게 하려는 설정입니다.
+대신 함수가 요청 크기(식재료 40개, 대화 6턴, 답변 1500토큰)를 서버에서 제한합니다.
+모델을 바꾸려면 `npx supabase secrets set NVIDIA_MODEL=...`을 설정합니다.
+
 ## 폴더 구조
 
 ```
@@ -96,6 +116,32 @@ lib/
 supabase/schema.sql       DB 스키마 + RLS (현재 운영 DB 구조)
 supabase/migrations/      운영 DB 변경 이력
 ```
+
+## 출시 빌드 (Android)
+
+1. **업로드 키 만들기 (한 사람만, 처음 한 번).** Android Studio에 들어 있는 `keytool`을 씁니다.
+
+   ```powershell
+   mkdir $HOME\keys
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkey -v `
+     -keystore $HOME\keys\jecheolbapsang-upload.jks -storetype JKS `
+     -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+
+   이 `.jks` 파일과 비밀번호를 잃어버리면 스토어 업데이트가 막히므로 따로 백업합니다(git에는 올리지 않음).
+2. `android/key.properties.example`을 `android/key.properties`로 복사해 비밀번호와 경로를 채웁니다.
+   이 파일이 없으면 release 빌드도 디버그 키로 서명됩니다(테스트용으로는 그대로 써도 됩니다).
+3. 빌드합니다. 버전은 `pubspec.yaml`의 `version: 1.0.0+1`(이름+빌드 번호)을 올려서 관리합니다.
+
+   ```powershell
+   flutter build appbundle --release --dart-define-from-file=env.json   # 플레이스토어 업로드용 .aab
+   flutter build apk --release --dart-define-from-file=env.json         # 직접 나눠 줄 .apk
+   ```
+
+   결과물은 `build/app/outputs/bundle/release/app-release.aab`, `build/app/outputs/flutter-apk/app-release.apk`입니다.
+4. 실제 폰에 release APK를 설치해 지도·로그인·AI 셰프가 되는지 확인합니다.
+
+패키지명은 `com.eaglefiveguys.jecheolbapsang`, 앱 아이콘 원본은 `assets/icon/`에 있습니다.
 
 ## 테스트
 
