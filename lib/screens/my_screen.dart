@@ -264,7 +264,10 @@ class _ProfileCard extends StatelessWidget {
         else
           FilledButton(
             onPressed: () => _openLogin(context),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.warm,
+              foregroundColor: AppColors.warmInk,
+            ),
             child: const Text('로그인'),
           ),
       ],
@@ -331,11 +334,11 @@ class _AlertPromo extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
+        // 홈 강조 카드와 같은 감빛 그라데이션.
         gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          // 두 모드 모두 흰 글자가 잘 읽히도록 진한 감빛으로 고정합니다.
-          colors: [Color(0xFF8E2F09), Color(0xFFA8380B), Color(0xFFC3410D)],
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: [AppColors.warm, AppColors.warmStrong],
         ),
       ),
       child: Column(
@@ -650,8 +653,8 @@ class _ThemeModeCard extends StatelessWidget {
                 style: SegmentedButton.styleFrom(
                   backgroundColor: AppColors.surfaceSoft,
                   foregroundColor: AppColors.textMuted,
-                  selectedBackgroundColor: AppColors.primary,
-                  selectedForegroundColor: AppColors.onPrimary,
+                  selectedBackgroundColor: AppColors.warm,
+                  selectedForegroundColor: AppColors.warmInk,
                   side: BorderSide(color: AppColors.border),
                 ),
               ),
