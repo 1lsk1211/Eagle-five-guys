@@ -28,7 +28,7 @@ class AiChefException implements Exception {
 /// (`supabase/functions/ai-chef`)이 서버에서 합니다.
 class AiChef {
   /// [functions]를 주지 않으면 앱의 Supabase client를 씁니다(테스트에서 바꿔 끼움).
-  AiChef({FunctionsClient? functions}) : _functions = functions;
+  AiChef({this._functions});
 
   static const functionName = 'ai-chef';
 
@@ -50,9 +50,7 @@ class AiChef {
   }) async {
     final client = _client;
     if (client == null) {
-      throw const AiChefException(
-        'AI 셰프를 쓰려면 env.json에 Supabase 설정이 필요해요.',
-      );
+      throw const AiChefException('AI 셰프를 쓰려면 env.json에 Supabase 설정이 필요해요.');
     }
 
     final recent = history.length > _maxTurns

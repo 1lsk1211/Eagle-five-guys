@@ -118,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
         surfaceTintColor: Colors.transparent,
         title: Text(
           _signUpMode ? '회원가입' : '로그인',
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textStrong,
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -241,12 +241,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               child: _busy
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: AppColors.onPrimary,
                       ),
                     )
                   : Text(
@@ -275,7 +275,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: AppColors.borderStrong),
+      borderSide: BorderSide(color: AppColors.borderStrong),
     );
     return TextField(
       controller: controller,
@@ -289,23 +289,23 @@ class _LoginScreenState extends State<LoginScreen> {
       onSubmitted: onSubmitted,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
-        floatingLabelStyle: const TextStyle(
+        labelStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
+        floatingLabelStyle: TextStyle(
           color: AppColors.primary,
           fontWeight: FontWeight.w700,
         ),
         helperText: helper,
-        helperStyle: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
+        helperStyle: TextStyle(color: AppColors.textSubtle, fontSize: 12),
         prefixIcon: Icon(icon, color: AppColors.icon, size: 20),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.card,
         border: border,
         enabledBorder: border,
         disabledBorder: border.copyWith(
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: border.copyWith(
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderSide: BorderSide(color: AppColors.primary, width: 2),
         ),
       ),
     );

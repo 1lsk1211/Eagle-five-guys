@@ -103,7 +103,7 @@ void main() {
       SeasonalTableApp(initialDate: DateTime(2026, 10, 3)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('홈'));
+    await tester.tap(find.byKey(const ValueKey('nav-홈')));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), '가을 보양식 추천');

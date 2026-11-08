@@ -49,7 +49,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         : allCategory;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, kFloatingNavSpace),
       children: [
         const PageTitle(title: '제철 캘린더', subtitle: '달력에서 계절의 맛을 한눈에 확인해 보세요.'),
         const SizedBox(height: 18),
@@ -64,7 +64,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
         const SizedBox(height: 10),
         if (spots.isEmpty)
-          const Text(
+          Text(
             '이번 달에 등록된 제철 음식이 없어요.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 13),
           )
@@ -95,7 +95,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       child: Text(
         '${categoryEmoji[category] ?? '🍽️'} $category ${spots.length}',
         semanticsLabel: '$category ${spots.length}가지',
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.text,
           fontSize: 14,
           fontWeight: FontWeight.w800,
@@ -206,9 +206,8 @@ class _MonthCalendar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         children: [
@@ -226,7 +225,7 @@ class _MonthCalendar extends StatelessWidget {
                 liveRegion: true,
                 child: Text(
                   '$year년 $month월',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textStrong,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -242,7 +241,7 @@ class _MonthCalendar extends StatelessWidget {
               ),
             ],
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: AppColors.border),
           const SizedBox(height: 12),
           // 요일은 날짜 칸마다 읽어 주므로 머리글은 스크린리더에서 뺍니다.
           ExcludeSemantics(
@@ -314,7 +313,7 @@ class _MonthCalendar extends StatelessWidget {
                         '$day',
                         style: TextStyle(
                           color: selected
-                              ? Colors.white
+                              ? AppColors.onPrimary
                               : switch (date.weekday) {
                                   DateTime.sunday => AppColors.sunday,
                                   DateTime.saturday => AppColors.saturday,

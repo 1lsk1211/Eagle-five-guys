@@ -28,7 +28,7 @@ class SavedScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title: Text(
           '저장한 제철 음식',
           style: TextStyle(
             color: AppColors.textStrong,
@@ -42,7 +42,7 @@ class SavedScreen extends StatelessWidget {
         builder: (context, _) {
           final saved = savedFoods.savedIn(spots);
           if (saved.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
                 child: Text(
@@ -87,7 +87,7 @@ class SavedScreen extends StatelessWidget {
       onTap: () => Navigator.of(context).pop(spot),
       trailing: IconButton(
         tooltip: '저장 취소',
-        icon: const Icon(Icons.favorite_rounded, color: AppColors.primary),
+        icon: Icon(Icons.favorite_rounded, color: AppColors.primary),
         onPressed: () => savedFoods.toggle(spot),
       ),
     );

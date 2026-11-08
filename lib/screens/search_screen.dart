@@ -74,7 +74,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     liveRegion: true,
                     child: Text(
                       '음식 ${groups.length}종류 · ${results.length}곳',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -107,8 +107,8 @@ class _SearchScreenState extends State<SearchScreen> {
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           hintText: '음식 이름, 지역 검색',
-          hintStyle: const TextStyle(color: AppColors.textSubtle, fontSize: 14),
-          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.icon),
+          hintStyle: TextStyle(color: AppColors.textSubtle, fontSize: 14),
+          prefixIcon: Icon(Icons.search_rounded, color: AppColors.icon),
           suffixIcon: _controller.text.isEmpty
               ? null
               : IconButton(
@@ -118,21 +118,21 @@ class _SearchScreenState extends State<SearchScreen> {
                   onPressed: () => setState(_controller.clear),
                 ),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: AppColors.card,
           isDense: true,
           constraints: const BoxConstraints(minHeight: 48),
           contentPadding: const EdgeInsets.symmetric(vertical: 10),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.borderStrong),
+            borderSide: BorderSide(color: AppColors.borderStrong),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.borderStrong),
+            borderSide: BorderSide(color: AppColors.borderStrong),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.primary),
+            borderSide: BorderSide(color: AppColors.primary),
           ),
         ),
       ),
@@ -153,7 +153,7 @@ class _SearchScreenState extends State<SearchScreen> {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 13,
                 height: 1.5,
@@ -213,7 +213,7 @@ class SearchFolderScreen extends StatelessWidget {
         title: Text(
           '${first.emoji} $name',
           semanticsLabel: name,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textStrong,
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -357,10 +357,10 @@ class FoodFolderRow extends StatelessWidget {
         excludeSemantics: true,
         onTap: onTap,
         child: Material(
-          color: Colors.white,
+          color: AppColors.card,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppColors.border),
+            side: BorderSide.none,
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -382,7 +382,7 @@ class FoodFolderRow extends StatelessWidget {
                                 name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textStrong,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
@@ -401,8 +401,8 @@ class FoodFolderRow extends StatelessWidget {
                               ),
                               child: Text(
                                 '${spots.length}곳',
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: AppColors.onPrimary,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -426,10 +426,7 @@ class FoodFolderRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.chevron,
-                  ),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.chevron),
                 ],
               ),
             ),
@@ -484,7 +481,7 @@ class _StackedTile extends StatelessWidget {
               width: 46,
               height: 46,
               alignment: Alignment.center,
-              decoration: card(Colors.white),
+              decoration: card(AppColors.card),
               child: Text(spot.emoji, style: const TextStyle(fontSize: 24)),
             ),
           ),
@@ -525,8 +522,8 @@ class _FolderSummary extends StatelessWidget {
               width: 56,
               height: 56,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: AppColors.card,
                 shape: BoxShape.circle,
               ),
               child: Text(spot.emoji, style: const TextStyle(fontSize: 30)),
@@ -539,7 +536,7 @@ class _FolderSummary extends StatelessWidget {
               children: [
                 Text(
                   '전국 $total곳에서 나요',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textStrong,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -549,7 +546,7 @@ class _FolderSummary extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     description,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textStrong,
                       fontSize: 13,
                       height: 1.4,
@@ -561,7 +558,7 @@ class _FolderSummary extends StatelessWidget {
                   inSeason > 0
                       ? '$month월엔 $inSeason곳이 제철이에요. $pickHint'
                       : '$month월엔 제철인 곳이 없어요. 다음 제철 달로 지도에서 보여 드려요.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textBody,
                     fontSize: 12,
                     height: 1.4,
@@ -590,7 +587,7 @@ class _SectionLabel extends StatelessWidget {
         header: true,
         child: Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.text,
             fontSize: 13,
             fontWeight: FontWeight.w800,
