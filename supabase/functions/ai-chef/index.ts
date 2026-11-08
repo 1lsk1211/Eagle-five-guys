@@ -91,9 +91,6 @@ Deno.serve(async (req) => {
         max_tokens: MAX_TOKENS,
         temperature: 0.6,
         messages: [{ role: "system", content: system }, ...history],
-        // GLM 계열은 기본으로 답하기 전에 긴 '생각(reasoning)'을 먼저 만들어서 느립니다.
-        // 메뉴 추천에는 필요 없으니 꺼서 바로 답하게 합니다.
-        chat_template_kwargs: { enable_thinking: false },
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
