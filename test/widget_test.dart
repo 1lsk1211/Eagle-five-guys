@@ -87,13 +87,19 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('과일 ${fruits.length}'));
+    // 칩이 아래쪽 떠 있는 메뉴 바에 가리지 않도록 화면 위쪽까지 올린 뒤 누릅니다.
+    final fruitChip = find.text('과일 ${fruits.length}');
+    for (var i = 0; i < 10 && tester.getCenter(fruitChip).dy > 360; i++) {
+      await tester.drag(list, const Offset(0, -100));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(fruitChip);
     await tester.pumpAndSettle();
     for (final spot in fruits) {
-      expect(find.text(spot.name), findsOneWidget);
+      expect(find.text(spot.name, skipOffstage: false), findsOneWidget);
     }
     for (final spot in others) {
-      expect(find.text(spot.name), findsNothing);
+      expect(find.text(spot.name, skipOffstage: false), findsNothing);
     }
     expect(
       find.text('🍎 과일 ${fruits.length}', skipOffstage: false),
