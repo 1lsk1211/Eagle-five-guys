@@ -148,7 +148,8 @@ class _MapScreenState extends State<MapScreen> {
               Positioned(
                 left: 16,
                 right: 16,
-                bottom: 16,
+                // 떠 있는 메뉴 바 바로 위에 놓입니다.
+                bottom: kFloatingNavSpace,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -186,22 +187,18 @@ class _MapScreenState extends State<MapScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .92),
+                color: AppColors.card.withValues(alpha: .92),
                 borderRadius: BorderRadius.circular(100),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.event_rounded,
-                    size: 14,
-                    color: AppColors.primary,
-                  ),
+                  Icon(Icons.event_rounded, size: 14, color: AppColors.primary),
                   const SizedBox(width: 5),
                   Text(
                     '${widget.selectedDate.month}월 ${widget.selectedDate.day}일의 '
                     '제철 지도 · ${widget.spots.length}곳',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textBody,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -409,9 +406,13 @@ class _MapScreenState extends State<MapScreen> {
   /// 핀 전체가 하나의 버튼(`role="button"`)으로 읽히고, 이모지와 화면 글자는
   /// `aria-hidden`으로 숨긴 뒤 [spoken]을 이름으로 읽게 합니다.
   String _kakaoPinHtml(FoodSpot spot, String label, {required String spoken}) {
-    final color = AppColors.hex(AppColors.categoryTile(spot.category));
-    final ring = AppColors.hex(spot.color);
-    final ink = AppColors.hex(AppColors.textStrong);
+    // 카카오 지도는 늘 밝은 바탕이라 핀은 라이트 팔레트로 그립니다.
+    final light = AppColors.paletteFor(dark: false);
+    final sea = AppColors.isSea(spot.category);
+    final color = AppColors.hex(sea ? light.seaSoft : light.accentSoft);
+    final ring = AppColors.hex(sea ? light.sea : light.primary);
+    // 카카오 지도 바탕은 모드와 상관없이 밝아서 핀 글자는 늘 진한 색입니다.
+    const ink = '#1C1B19';
     final emoji = _escape(spot.emoji);
     final name = _escape(label);
     final aria = _escape(spoken);
@@ -456,7 +457,7 @@ class _MapScreenState extends State<MapScreen> {
   /// 어려운 스크린리더 사용자도 같은 기능을 쓸 수 있게 합니다.
   Widget _buildListButton() {
     return Material(
-      color: Colors.white,
+      color: AppColors.card,
       elevation: 3,
       shadowColor: const Color(0x301C1B19),
       shape: const StadiumBorder(),
@@ -465,7 +466,7 @@ class _MapScreenState extends State<MapScreen> {
         onTap: _openList,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: kMinTapSize),
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -515,7 +516,7 @@ class _MapScreenState extends State<MapScreen> {
                 header: true,
                 child: Text(
                   '${widget.selectedDate.month}월 제철 음식 ${spots.length}곳',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textStrong,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -524,7 +525,7 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
             if (spots.isEmpty)
-              const Text(
+              Text(
                 '이 조건에 맞는 제철 음식이 없어요.',
                 style: TextStyle(color: AppColors.textMuted, fontSize: 13),
               ),
@@ -556,7 +557,7 @@ class _MapScreenState extends State<MapScreen> {
 
   Widget _buildResetViewButton() {
     return Material(
-      color: Colors.white,
+      color: AppColors.card,
       elevation: 3,
       shadowColor: const Color(0x301C1B19),
       shape: const CircleBorder(),
@@ -582,7 +583,7 @@ class _MapScreenState extends State<MapScreen> {
         maxWidth: math.max(0, math.min(size.width - 32, 480)),
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
         boxShadow: const [
@@ -628,7 +629,7 @@ class _MapScreenState extends State<MapScreen> {
           Expanded(
             child: Text(
               '${widget.selectedDate.month}월에는 표시할 $category이 없어요.',
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
             ),
           ),
         ],
@@ -661,7 +662,7 @@ class _MapScreenState extends State<MapScreen> {
                 spot.regionalName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textStrong,
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -672,15 +673,12 @@ class _MapScreenState extends State<MapScreen> {
                 spot.description,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
               const SizedBox(height: 7),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.event_available_rounded,
                     size: 13,
                     color: AppColors.primary,
@@ -691,7 +689,7 @@ class _MapScreenState extends State<MapScreen> {
                       '제철 ${spot.monthsLabel}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 11,
                       ),
@@ -758,7 +756,7 @@ class _MapScreenState extends State<MapScreen> {
         Text(
           '${index + 1}/${region.length}',
           semanticsLabel: '같은 지역 ${region.length}개 중 ${index + 1}번째',
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textMuted,
             fontSize: 11,
             fontWeight: FontWeight.w700,

@@ -74,7 +74,7 @@ class FoodMarkerPin extends StatelessWidget {
           margin: const EdgeInsets.only(top: 3),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .97),
+            color: AppColors.card.withValues(alpha: .97),
             borderRadius: BorderRadius.circular(100),
             boxShadow: const [
               BoxShadow(color: Color(0x1A1C1B19), blurRadius: 4),

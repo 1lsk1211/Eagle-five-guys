@@ -5,6 +5,13 @@ import '../theme.dart';
 /// 손가락으로 누르기 편한 최소 크기(Android 48dp, iOS 44pt 중 큰 쪽).
 const double kMinTapSize = 48;
 
+/// 화면 아래 떠 있는 메뉴 바의 높이.
+const double kFloatingNavHeight = 64;
+
+/// 떠 있는 메뉴 바에 마지막 항목이 가려지지 않도록 목록 맨 아래에 두는 여백
+/// (바 높이 + 아래 띄움 + 숨 쉴 틈).
+const double kFloatingNavSpace = kFloatingNavHeight + 12 + 20;
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle({
     super.key,
@@ -35,7 +42,7 @@ class SectionTitle extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textStrong,
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
@@ -66,13 +73,13 @@ class SectionTitle extends StatelessWidget {
                     children: [
                       Text(
                         action!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
                         size: 16,
                         color: AppColors.textMuted,
@@ -113,7 +120,7 @@ class PageTitle extends StatelessWidget {
           child: Text(
             title,
             semanticsLabel: semanticsLabel,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textStrong,
               fontSize: 25,
               fontWeight: FontWeight.w800,
@@ -124,7 +131,7 @@ class PageTitle extends StatelessWidget {
         const SizedBox(height: 5),
         Text(
           subtitle,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+          style: TextStyle(color: AppColors.textMuted, fontSize: 13),
         ),
       ],
     );
@@ -158,12 +165,9 @@ class InfoRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: Colors.white,
+        color: AppColors.card,
         // 흰 바탕 위에서도 카드가 구분되도록 가는 테두리를 둡니다.
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         clipBehavior: Clip.antiAlias,
         child: Semantics(
           container: true,
@@ -183,7 +187,7 @@ class InfoRow extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.text,
                             fontWeight: FontWeight.w800,
                           ),
@@ -193,7 +197,7 @@ class InfoRow extends StatelessWidget {
                           subtitle,
                           maxLines: subtitleMaxLines,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 12,
                             height: 1.35,
@@ -203,7 +207,7 @@ class InfoRow extends StatelessWidget {
                     ),
                   ),
                   trailing ??
-                      const ExcludeSemantics(
+                      ExcludeSemantics(
                         child: Icon(
                           Icons.chevron_right_rounded,
                           color: AppColors.chevron,
@@ -265,17 +269,14 @@ class SelectChip extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: selected ? AppColors.textStrong : Colors.white,
+                color: selected ? AppColors.primary : AppColors.card,
                 borderRadius: BorderRadius.circular(100),
-                border: Border.all(
-                  color: selected ? AppColors.textStrong : AppColors.border,
-                ),
                 boxShadow: elevated ? cardShadow : null,
               ),
               child: Text(
                 label,
                 style: TextStyle(
-                  color: selected ? Colors.white : AppColors.textMuted,
+                  color: selected ? AppColors.onPrimary : AppColors.textMuted,
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 ),
@@ -298,6 +299,71 @@ class SectionDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Divider(height: space, thickness: 1, color: AppColors.divider);
+  }
+}
+
+/// 연회색 바탕 위에 올리는 흰 둥근 카드(대시보드 스타일의 기본 단위).
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.color,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  /// 카드 색. 없으면 지금 모드의 카드 색입니다.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color ?? AppColors.card,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// 카드 오른쪽 위의 동그란 `↗` 버튼. 보이는 원은 32, 누르는 영역은 48.
+class CircleArrowButton extends StatelessWidget {
+  const CircleArrowButton({
+    super.key,
+    required this.tooltip,
+    required this.onPressed,
+    this.icon = Icons.north_east_rounded,
+    this.dark = false,
+  });
+
+  final String tooltip;
+  final VoidCallback onPressed;
+  final IconData icon;
+
+  /// 어두운 카드 위에 놓일 때.
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 16),
+      style: IconButton.styleFrom(
+        foregroundColor: dark ? Colors.white : AppColors.textStrong,
+        fixedSize: const Size(32, 32),
+        minimumSize: const Size(32, 32),
+        padding: EdgeInsets.zero,
+        side: BorderSide(
+          color: dark ? const Color(0x52FFFFFF) : AppColors.border,
+        ),
+      ),
+    );
   }
 }
 

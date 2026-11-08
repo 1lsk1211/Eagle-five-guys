@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import '../utils/dates.dart';
+import 'common.dart';
 
 /// 선택한 날짜가 속한 한 주(일~토)를 보여주고, 화살표로 주 단위 이동합니다.
 ///
@@ -17,11 +18,8 @@ class WeekStrip extends StatelessWidget {
   final DateTime selectedDate;
   final ValueChanged<DateTime> onChanged;
 
-  DateTime _shift(int days) => DateTime(
-    selectedDate.year,
-    selectedDate.month,
-    selectedDate.day + days,
-  );
+  DateTime _shift(int days) =>
+      DateTime(selectedDate.year, selectedDate.month, selectedDate.day + days);
 
   @override
   Widget build(BuildContext context) {
@@ -31,52 +29,54 @@ class WeekStrip extends StatelessWidget {
       (i) => DateTime(weekStart.year, weekStart.month, weekStart.day + i),
     );
 
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                container: true,
-                liveRegion: true,
-                child: Text(
-                  '${selectedDate.year}년 ${selectedDate.month}월',
-                  style: const TextStyle(
-                    color: AppColors.textStrong,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
+    // 흰 둥근 카드 안에 담습니다(대시보드 스타일).
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 2, 6, 10),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  container: true,
+                  liveRegion: true,
+                  child: Text(
+                    '${selectedDate.year}년 ${selectedDate.month}월',
+                    style: TextStyle(
+                      color: AppColors.textStrong,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: '이전 주',
-              onPressed: () => onChanged(_shift(-7)),
-              icon: const Icon(Icons.chevron_left_rounded),
-              color: AppColors.icon,
-            ),
-            IconButton(
-              tooltip: '다음 주',
-              onPressed: () => onChanged(_shift(7)),
-              icon: const Icon(Icons.chevron_right_rounded),
-              color: AppColors.icon,
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            for (final day in days)
-              Expanded(
-                child: _DayCell(
-                  day: day,
-                  selected: isSameDay(day, selectedDate),
-                  onTap: () => onChanged(day),
-                ),
+              CircleArrowButton(
+                tooltip: '이전 주',
+                icon: Icons.chevron_left_rounded,
+                onPressed: () => onChanged(_shift(-7)),
               ),
-          ],
-        ),
-      ],
+              CircleArrowButton(
+                tooltip: '다음 주',
+                icon: Icons.chevron_right_rounded,
+                onPressed: () => onChanged(_shift(7)),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              for (final day in days)
+                Expanded(
+                  child: _DayCell(
+                    day: day,
+                    selected: isSameDay(day, selectedDate),
+                    onTap: () => onChanged(day),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -128,14 +128,16 @@ class _DayCell extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: selected ? Colors.white : weekdayColor,
+                    color: selected ? AppColors.onPrimary : weekdayColor,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${day.day}',
                   style: TextStyle(
-                    color: selected ? Colors.white : AppColors.textStrong,
+                    color: selected
+                        ? AppColors.onPrimary
+                        : AppColors.textStrong,
                     fontSize: 17,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
                   ),

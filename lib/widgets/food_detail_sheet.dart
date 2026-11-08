@@ -23,7 +23,7 @@ void showFoodDetails(
   final current = month ?? DateTime.now().month;
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.card,
     showDragHandle: true,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
@@ -108,9 +108,9 @@ class _FoodDetail extends StatelessWidget {
                       foreground: AppColors.textMuted,
                     ),
                     if (inSeason)
-                      const _Tag(
+                      _Tag(
                         '지금 제철',
-                        background: AppColors.textStrong,
+                        background: AppColors.ink,
                         foreground: Colors.white,
                       ),
                   ],
@@ -134,7 +134,7 @@ class _FoodDetail extends StatelessWidget {
                   header: true,
                   child: Text(
                     spot.regionalName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textStrong,
                       fontSize: 27,
                       fontWeight: FontWeight.w800,
@@ -148,13 +148,13 @@ class _FoodDetail extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             '${spot.place} · 제철 ${spot.seasonRangeLabel}',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 14),
           ),
           if (spot.description.trim().isNotEmpty) ...[
             const SizedBox(height: 14),
             Text(
               spot.description,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textBody,
                 fontSize: 14,
                 height: 1.55,
@@ -202,7 +202,7 @@ class _Heading extends StatelessWidget {
       header: true,
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.textStrong,
           fontSize: 16,
           fontWeight: FontWeight.w800,
@@ -260,9 +260,9 @@ class _HeartButton extends StatelessWidget {
           selectedIcon: const Icon(Icons.favorite_rounded),
           style: IconButton.styleFrom(
             foregroundColor: AppColors.primary,
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.card,
             fixedSize: const Size(50, 50),
-            side: const BorderSide(color: AppColors.border),
+            side: BorderSide(color: AppColors.border),
           ),
         );
       },
@@ -361,13 +361,13 @@ class _PlaceChip extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.card,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.border),
               ),
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

@@ -93,7 +93,7 @@ class _AiChefScreenState extends State<AiChefScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
             SizedBox(width: 6),
@@ -131,8 +131,8 @@ class _AiChefScreenState extends State<AiChefScreen> {
   Widget _buildInput() {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.card,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: SafeArea(
@@ -146,12 +146,12 @@ class _AiChefScreenState extends State<AiChefScreen> {
                 onSubmitted: _send,
                 decoration: InputDecoration(
                   hintText: '이어서 물어보세요',
-                  hintStyle: const TextStyle(
+                  hintStyle: TextStyle(
                     color: AppColors.textSubtle,
                     fontSize: 14,
                   ),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppColors.card,
                   isDense: true,
                   constraints: const BoxConstraints(minHeight: 48),
                   contentPadding: const EdgeInsets.symmetric(
@@ -160,15 +160,15 @@ class _AiChefScreenState extends State<AiChefScreen> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.borderStrong),
+                    borderSide: BorderSide(color: AppColors.borderStrong),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.borderStrong),
+                    borderSide: BorderSide(color: AppColors.borderStrong),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.primary),
+                    borderSide: BorderSide(color: AppColors.primary),
                   ),
                 ),
               ),
@@ -183,7 +183,10 @@ class _AiChefScreenState extends State<AiChefScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              icon: const Icon(Icons.arrow_upward_rounded, color: Colors.white),
+              icon: Icon(
+                Icons.arrow_upward_rounded,
+                color: AppColors.onPrimary,
+              ),
             ),
           ],
         ),
@@ -214,14 +217,14 @@ class _Bubble extends StatelessWidget {
             maxWidth: MediaQuery.sizeOf(context).width * (mine ? 0.75 : 0.88),
           ),
           decoration: BoxDecoration(
-            color: mine ? AppColors.primary : Colors.white,
+            color: mine ? AppColors.primary : AppColors.card,
             borderRadius: BorderRadius.circular(16),
             border: mine ? null : Border.all(color: AppColors.border),
           ),
           child: SelectableText(
             turn.text,
             style: TextStyle(
-              color: mine ? Colors.white : AppColors.textBody,
+              color: mine ? AppColors.onPrimary : AppColors.textBody,
               fontSize: 14,
               height: 1.5,
             ),
@@ -242,7 +245,7 @@ class _Thinking extends StatelessWidget {
       child: Semantics(
         container: true,
         liveRegion: true,
-        child: const Row(
+        child: Row(
           children: [
             SizedBox(
               width: 16,
@@ -284,7 +287,7 @@ class _ErrorNotice extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(color: AppColors.textBody, fontSize: 13),
+                style: TextStyle(color: AppColors.textBody, fontSize: 13),
               ),
             ),
             TextButton(onPressed: onRetry, child: const Text('다시 시도')),

@@ -1,4 +1,7 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/account.dart';
 import '../data/ai_chef.dart';
@@ -6,6 +9,7 @@ import '../data/food_repository.dart';
 import '../data/saved_foods.dart';
 import '../models/food_spot.dart';
 import '../theme.dart';
+import '../theme_mode.dart';
 import '../utils/dates.dart';
 import '../widgets/common.dart';
 import '../widgets/food_detail_sheet.dart';
@@ -24,10 +28,14 @@ class HomeShell extends StatefulWidget {
     super.key,
     required this.repository,
     required this.initialDate,
+    this.themeMode,
   });
 
   final FoodRepository repository;
   final DateTime initialDate;
+
+  /// 화면 모드(라이트·다크·시스템) 설정. MY 화면에서 바꿉니다.
+  final ThemeModeController? themeMode;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -146,28 +154,49 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            _Header(today: _today, onSearch: _openSearch),
-            Expanded(
-              child: FutureBuilder<FoodData>(
-                future: _dataFuture,
-                builder: (context, snapshot) {
-                  final data = snapshot.data;
-                  if (data == null) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  return _buildTabs(data);
-                },
+    // 상태 표시줄 아이콘도 모드에 맞춰 밝게/어둡게 바꿉니다.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppColors.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              _Header(today: _today, onSearch: _openSearch),
+              // 메뉴 바는 화면 위에 떠 있고, 뒤로 콘텐츠가 비쳐 보입니다.
+              // 각 화면은 맨 아래에 kFloatingNavSpace만큼 여백을 둡니다.
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: FutureBuilder<FoodData>(
+                        future: _dataFuture,
+                        builder: (context, snapshot) {
+                          final data = snapshot.data;
+                          if (data == null) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          return _buildTabs(data);
+                        },
+                      ),
+                    ),
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 12,
+                      child: _BottomNavigation(
+                        currentIndex: _tabIndex,
+                        onTap: (index) => setState(() => _tabIndex = index),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            _BottomNavigation(
-              currentIndex: _tabIndex,
-              onTap: (index) => setState(() => _tabIndex = index),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -194,6 +223,9 @@ class _HomeShellState extends State<HomeShell> {
           onShowDetails: _showDetails,
           onOpenCalendar: () => setState(() => _tabIndex = _calendarTab),
           onAskChef: (question) => _askChef(question, seasonal),
+          lastMonthCount: uniqueByGroup(
+            filterSpots(data.spots, month: (month + 10) % 12 + 1),
+          ).length,
         ),
         CalendarScreen(
           selectedDate: _selectedDate,
@@ -221,6 +253,7 @@ class _HomeShellState extends State<HomeShell> {
           onShowDetails: _showDetails,
           month: month,
           account: _account,
+          themeMode: widget.themeMode,
         ),
       ],
     );
@@ -238,11 +271,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final weekday = weekdayLabels[today.weekday % 7];
     return Container(
-      // 머리글과 본문 사이에 가는 선을 둡니다.
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(bottom: BorderSide(color: AppColors.divider)),
-      ),
+      color: AppColors.background,
       padding: const EdgeInsets.fromLTRB(20, 10, 12, 8),
       child: Row(
         children: [
@@ -252,7 +281,7 @@ class _Header extends StatelessWidget {
               children: [
                 Text(
                   '${today.month}월 ${today.day}일 $weekday요일',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -262,7 +291,7 @@ class _Header extends StatelessWidget {
                 Semantics(
                   container: true,
                   header: true,
-                  child: const Text(
+                  child: Text(
                     '제철밥상',
                     style: TextStyle(
                       color: AppColors.textStrong,
@@ -294,14 +323,17 @@ class _Header extends StatelessWidget {
       icon: Icon(icon, size: 21),
       style: IconButton.styleFrom(
         foregroundColor: AppColors.textStrong,
-        backgroundColor: Colors.white,
-        fixedSize: const Size(46, 46),
-        side: const BorderSide(color: AppColors.border),
+        backgroundColor: AppColors.card,
+        fixedSize: const Size(44, 44),
       ),
     );
   }
 }
 
+/// 화면 아래에 떠 있는 알약 모양 메뉴 바.
+///
+/// 하나로 이어진 반투명 바 안에 탭 4개가 있고, 고른 탭만 감빛 알약으로
+/// 넓어지며 이름이 보입니다. 나머지 탭은 아이콘만 보여줍니다.
 class _BottomNavigation extends StatelessWidget {
   const _BottomNavigation({required this.currentIndex, required this.onTap});
 
@@ -316,30 +348,61 @@ class _BottomNavigation extends StatelessWidget {
     (Icons.person_outline_rounded, Icons.person_rounded, 'MY', '내 정보'),
   ];
 
+  /// 고른 탭이 다른 탭보다 몇 배 넓은지.
+  static const _selectedFlex = 2.1;
+
   @override
   Widget build(BuildContext context) {
-    // Material 위에 그려야 누를 때 물결 효과가 보입니다.
-    return Material(
-      color: Colors.white,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 68),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: Row(
-          children: [
-            for (final (index, (icon, selectedIcon, label, spoken))
-                in _items.indexed)
-              Expanded(
-                child: _NavItem(
-                  icon: index == currentIndex ? selectedIcon : icon,
-                  label: label,
-                  semanticsLabel: '$spoken 탭, ${index + 1}/${_items.length}',
-                  selected: index == currentIndex,
-                  onTap: () => onTap(index),
-                ),
-              ),
-          ],
+    const radius = BorderRadius.all(Radius.circular(kFloatingNavHeight / 2));
+    // 그림자는 잘리지 않게 바깥에, 흐림 효과는 둥근 모양 안쪽에 둡니다.
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x291C1B19),
+            blurRadius: 30,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          child: Container(
+            height: kFloatingNavHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            decoration: BoxDecoration(
+              color: AppColors.card.withValues(alpha: .84),
+              borderRadius: radius,
+              border: Border.all(color: const Color(0x141C1B19)),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final unit =
+                    constraints.maxWidth / (_selectedFlex + _items.length - 1);
+                return Row(
+                  children: [
+                    for (final (index, (icon, selectedIcon, label, spoken))
+                        in _items.indexed)
+                      _NavItem(
+                        key: ValueKey('nav-$label'),
+                        width: index == currentIndex
+                            ? unit * _selectedFlex
+                            : unit,
+                        icon: index == currentIndex ? selectedIcon : icon,
+                        label: label,
+                        semanticsLabel:
+                            '$spoken 탭, ${index + 1}/${_items.length}',
+                        selected: index == currentIndex,
+                        onTap: () => onTap(index),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -348,6 +411,8 @@ class _BottomNavigation extends StatelessWidget {
 
 class _NavItem extends StatelessWidget {
   const _NavItem({
+    super.key,
+    required this.width,
     required this.icon,
     required this.label,
     required this.semanticsLabel,
@@ -355,15 +420,17 @@ class _NavItem extends StatelessWidget {
     required this.onTap,
   });
 
+  final double width;
   final IconData icon;
   final String label;
   final String semanticsLabel;
   final bool selected;
   final VoidCallback onTap;
 
+  static const _duration = Duration(milliseconds: 260);
+
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.inactive;
     return Semantics(
       container: true,
       button: true,
@@ -371,28 +438,66 @@ class _NavItem extends StatelessWidget {
       label: semanticsLabel,
       excludeSemantics: true,
       onTap: onTap,
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // 선택된 탭은 색뿐 아니라 채워진 아이콘·굵은 글자로도 구분됩니다.
-              SizedBox(
-                height: 30,
-                child: Icon(icon, size: 24, color: color),
+        child: AnimatedContainer(
+          duration: _duration,
+          curve: Curves.easeOutCubic,
+          width: width,
+          height: kFloatingNavHeight,
+          alignment: Alignment.center,
+          // 보이는 알약(50)은 바(64)보다 조금 작게, 누르는 영역은 바 높이 전체.
+          child: AnimatedContainer(
+            duration: _duration,
+            curve: Curves.easeOutCubic,
+            height: 50,
+            margin: const EdgeInsets.symmetric(horizontal: 1),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(25),
+              boxShadow: selected
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x59C3410D),
+                        blurRadius: 12,
+                        offset: Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: ClipRect(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 23,
+                    color: selected ? AppColors.onPrimary : AppColors.inactive,
+                  ),
+                  // 고른 탭만 이름이 나타납니다.
+                  AnimatedSize(
+                    duration: _duration,
+                    curve: Curves.easeOutCubic,
+                    child: selected
+                        ? Padding(
+                            padding: const EdgeInsets.only(left: 7),
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                color: AppColors.onPrimary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: selected ? AppColors.primary : AppColors.textSubtle,
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
