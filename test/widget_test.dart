@@ -89,10 +89,12 @@ void main() {
 
     // 칩이 아래쪽 떠 있는 메뉴 바에 가리지 않도록 화면 위쪽까지 올린 뒤 누릅니다.
     final fruitChip = find.text('과일 ${fruits.length}');
-    for (var i = 0; i < 10 && tester.getCenter(fruitChip).dy > 360; i++) {
-      await tester.drag(list, const Offset(0, -100));
-      await tester.pumpAndSettle();
-    }
+    // (drag는 관성으로 너무 멀리 밀릴 수 있어, 위치를 정해서 바로 옮깁니다.)
+    await Scrollable.ensureVisible(
+      tester.element(fruitChip),
+      alignment: 0.2,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(fruitChip);
     await tester.pumpAndSettle();
     for (final spot in fruits) {
