@@ -249,32 +249,40 @@ class _EndingSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      color: AppColors.ink,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: [AppColors.warm, AppColors.warmStrong],
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '곧 끝나는 제철',
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.warmInk,
               fontSize: 14,
               fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 14),
-          _BigNumber(count, color: Colors.white),
+          _BigNumber(count, color: AppColors.warmInk),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.primary,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               daysLeft == 0 ? '오늘까지' : 'D-$daysLeft',
-              style: TextStyle(
-                color: AppColors.onPrimary,
+              style: const TextStyle(
+                color: Color(0xFFA8380B),
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
               ),
@@ -556,16 +564,17 @@ class _AiChefCardState extends State<_AiChefCard> {
       '이번 주 장보기',
     ];
 
-    // 검정 바탕 오른쪽 위에서 감빛이 번지는 강조 카드.
+    // MY 알림 카드처럼 감빛 그라데이션에 흰 글자를 쓰는 강조 카드.
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+      // 옆으로 밀리는 예시 칩이 카드 밖으로 삐져나오지 않도록 카드 모양대로 자릅니다.
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: RadialGradient(
-          center: Alignment.topRight,
-          radius: 1.4,
-          colors: [AppColors.primary, AppColors.inkWarm, AppColors.ink],
-          stops: [0, .4, .78],
+        gradient: LinearGradient(
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: [AppColors.warm, AppColors.warmStrong],
         ),
       ),
       child: Column(
@@ -573,12 +582,12 @@ class _AiChefCardState extends State<_AiChefCard> {
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, color: AppColors.accentTile, size: 15),
+              Icon(Icons.auto_awesome, color: AppColors.warmInk, size: 15),
               SizedBox(width: 5),
               Text(
                 'AI 제철 도우미',
                 style: TextStyle(
-                  color: AppColors.accentTile,
+                  color: AppColors.warmInk,
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                 ),
@@ -586,10 +595,10 @@ class _AiChefCardState extends State<_AiChefCard> {
             ],
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             '오늘 제철 재료로\n뭐 해 먹을까요?',
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.warmInk,
               fontSize: 21,
               fontWeight: FontWeight.w800,
               height: 1.3,
@@ -621,9 +630,9 @@ class _AiChefCardState extends State<_AiChefCard> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 0, 2, 0),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .12),
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: .24)),
+        border: Border.all(color: AppColors.accentSoftBorder),
       ),
       child: Row(
         children: [
@@ -633,15 +642,15 @@ class _AiChefCardState extends State<_AiChefCard> {
               textInputAction: TextInputAction.send,
               textAlignVertical: TextAlignVertical.center,
               onSubmitted: (_) => _submit(),
-              style: const TextStyle(color: Colors.white, fontSize: 14),
-              cursorColor: Colors.white,
-              decoration: const InputDecoration(
+              style: TextStyle(color: AppColors.textStrong, fontSize: 14),
+              cursorColor: AppColors.primary,
+              decoration: InputDecoration(
                 hintText: '재료나 상황을 말해 주세요',
-                hintStyle: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14),
+                hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
                 border: InputBorder.none,
                 isDense: true,
                 // 입력칸 자체도 48 높이로 눌리게 합니다.
-                constraints: BoxConstraints(minHeight: kMinTapSize),
+                constraints: const BoxConstraints(minHeight: kMinTapSize),
               ),
             ),
           ),
@@ -706,10 +715,10 @@ class _SuggestionChip extends StatelessWidget {
             widthFactor: 1,
             heightFactor: 1,
             child: DecoratedBox(
-              decoration: const ShapeDecoration(
-                color: Color(0x24FFFFFF),
+              decoration: ShapeDecoration(
+                color: AppColors.card,
                 shape: StadiumBorder(
-                  side: BorderSide(color: Color(0x40FFFFFF)),
+                  side: BorderSide(color: AppColors.accentSoftBorder),
                 ),
               ),
               child: Padding(
@@ -721,8 +730,8 @@ class _SuggestionChip extends StatelessWidget {
                   text,
                   maxLines: 1,
                   softWrap: false,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppColors.primaryDeep,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),

@@ -40,6 +40,12 @@ abstract final class AppColors {
   static Color get surfaceSoft => _c.surfaceSoft; // 카드 안 옅은 면
   static Color get accentSoft => _c.accentSoft; // 연살구(농산물 타일·배지)
   static Color get accentSoftBorder => _c.accentSoftBorder;
+  // 홈 강조 카드(AI 도우미·곧 끝나는 제철): MY 알림 카드처럼 감빛 그라데이션 + 흰 글자.
+  static Color get warmStrong =>
+      dark ? const Color(0xFFA35F3C) : const Color(0xFFD98E63);
+  static Color get warm =>
+      dark ? const Color(0xFF8A3F1C) : const Color(0xFFB85529);
+  static Color get warmInk => const Color(0xFFFFFFFF);
   static Color get accentTile => _c.accentTile; // 어두운 카드 위 연살구 글자
   static Color get neutralSoft => _c.neutralSoft; // 회색 배지·꺼진 달 칸
 
