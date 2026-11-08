@@ -18,8 +18,7 @@ const MAX_FOODS = 40;
 const MAX_FOOD_CHARS = 30;
 const MAX_TURNS = 6;
 const MAX_TURN_CHARS = 1000;
-// 답이 길수록 늦어지므로 메뉴 2~3개면 충분한 길이로 제한합니다.
-const MAX_TOKENS = 700;
+const MAX_TOKENS = 1500;
 const TIMEOUT_MS = 55_000;
 
 type Turn = { role: "user" | "assistant"; content: string };
@@ -75,8 +74,7 @@ Deno.serve(async (req) => {
 
   const system = "당신은 제철밥상 앱의 요리 도우미예요. " +
     `${month}월 제철 식재료: ${foods.join(", ")}. ` +
-    "이 재료를 우선 활용해 메뉴 2~3개와 간단한 조리 순서를 짧게 알려 주세요. " +
-    "메뉴마다 3줄 이내로 쓰고, 인사말이나 덧붙이는 설명은 빼세요. " +
+    "이 재료를 우선 활용해 메뉴 2~3개와 간단한 조리 순서를 알려 주세요. " +
     "한국어로, 마크다운 기호(#, *, |) 없이 짧은 줄로 답하세요.";
 
   let upstream: Response;
