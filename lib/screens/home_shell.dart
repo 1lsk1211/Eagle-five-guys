@@ -244,6 +244,8 @@ class _HomeShellState extends State<HomeShell> {
           onSpotSelected: (id) => setState(() => _selectedSpotId = id),
           onShowDetails: _showDetails,
           focusRequest: _mapFocusRequest,
+          // 서버에 못 닿았으면 카카오 지도도 못 불러오니 앱에 그려 둔 지도를 씁니다.
+          offline: data.source != FoodDataSource.supabase,
         ),
         MyScreen(
           data: data,

@@ -24,6 +24,33 @@ void main() {
   };
 
   group('FoodRepository', () {
+    test('saves rows and shows them again when offline', () async {
+      final cache = _MemoryCache();
+      final online = await FoodRepository(
+        loadRows: () async => [row],
+        cache: cache,
+      ).load();
+      expect(online.source, FoodDataSource.supabase);
+
+      final offline = await FoodRepository(
+        loadRows: () async => throw Exception('offline'),
+        cache: cache,
+      ).load();
+      expect(offline.source, FoodDataSource.cached);
+      expect(
+        [for (final s in offline.spots) s.id],
+        [for (final s in online.spots) s.id],
+      );
+    });
+
+    test('falls back to local data when nothing is cached', () async {
+      final data = await FoodRepository(
+        loadRows: () async => throw Exception('offline'),
+        cache: _MemoryCache(),
+      ).load();
+      expect(data.source, FoodDataSource.local);
+    });
+
     test('uses local data when Supabase is not initialized', () async {
       final data = await FoodRepository().load();
       expect(data.source, FoodDataSource.local);
@@ -155,4 +182,14 @@ void main() {
     expect(addMonths(DateTime(2026, 1, 31), 1), DateTime(2026, 2, 28));
     expect(addMonths(DateTime(2026, 1, 15), -1), DateTime(2025, 12, 15));
   });
+}
+
+class _MemoryCache implements FoodRowsCache {
+  List<Map<String, dynamic>>? rows;
+
+  @override
+  Future<List<Map<String, dynamic>>?> read() async => rows;
+
+  @override
+  Future<void> write(List<Map<String, dynamic>> rows) async => this.rows = rows;
 }

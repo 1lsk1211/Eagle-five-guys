@@ -138,9 +138,11 @@ class MyScreen extends StatelessWidget {
       detail = '실행 시 SUPABASE_URL과 SUPABASE_PUBLISHABLE_KEY를 전달하세요.';
     }
 
-    final source = data.source == FoodDataSource.supabase
-        ? '서버 데이터'
-        : '앱 기본 데이터';
+    final source = switch (data.source) {
+      FoodDataSource.supabase => '서버 데이터',
+      FoodDataSource.cached => '저장된 서버 데이터',
+      FoodDataSource.local => '앱 기본 데이터',
+    };
     final notice = data.notice == null ? '' : '\n${data.notice}';
 
     return InfoRow(
