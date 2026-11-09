@@ -25,6 +25,7 @@ class MapScreen extends StatefulWidget {
     required this.onSpotSelected,
     required this.onShowDetails,
     this.focusRequest = 0,
+    this.offline = false,
   });
 
   final DateTime selectedDate;
@@ -40,6 +41,9 @@ class MapScreen extends StatefulWidget {
 
   /// 값이 바뀌면 [selectedSpot]으로 지도를 확대해 이동합니다(검색 결과 선택 등).
   final int focusRequest;
+
+  /// 인터넷이 끊겨 카카오 지도를 불러올 수 없으면 true. 앱에 그려 둔 지도로 대신 보여줍니다.
+  final bool offline;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -61,7 +65,7 @@ class _MapScreenState extends State<MapScreen> {
   bool _refreshPending = false;
   int _zoomLevel = _koreaLevel;
 
-  bool get _useLiveMap => KakaoConfig.useLiveMap;
+  bool get _useLiveMap => KakaoConfig.useLiveMap && !widget.offline;
 
   bool get _byProvince => _zoomLevel >= _provinceLevelMin;
 
@@ -113,6 +117,8 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void didUpdateWidget(covariant MapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // 카카오 지도가 사라지면 그 지도에 연결된 컨트롤러도 버립니다.
+    if (widget.offline && !oldWidget.offline) _mapController = null;
     final oldIds = oldWidget.spots.map((s) => s.id).toList();
     final newIds = widget.spots.map((s) => s.id).toList();
     if (oldIds.join(',') != newIds.join(',')) {
