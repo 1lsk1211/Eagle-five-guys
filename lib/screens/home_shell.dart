@@ -41,7 +41,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   static const _calendarTab = 1;
   static const _mapTab = 2;
 
@@ -68,7 +68,31 @@ class _HomeShellState extends State<HomeShell> {
   void _setCategory(String category) => setState(() => _category = category);
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// 앱으로 돌아올 때, 지금 인터넷 없이 보던 중이면 조용히 다시 받아 봅니다.
+  /// 받는 동안에도 보던 화면은 그대로 두고, 성공했을 때만 바꿉니다.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _retryIfOffline();
+  }
+
+  Future<void> _retryIfOffline() async {
+    final current = await _dataFuture;
+    if (!current.offline) return;
+    final fresh = await widget.repository.load();
+    if (!mounted || fresh.offline) return;
+    setState(() {
+      _dataFuture = Future.value(fresh);
+    });
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _savedFoods.dispose();
     _account.dispose();
     super.dispose();
@@ -245,7 +269,7 @@ class _HomeShellState extends State<HomeShell> {
           onShowDetails: _showDetails,
           focusRequest: _mapFocusRequest,
           // 서버에 못 닿았으면 카카오 지도도 못 불러오니 앱에 그려 둔 지도를 씁니다.
-          offline: data.source != FoodDataSource.supabase,
+          offline: data.offline,
         ),
         MyScreen(
           data: data,

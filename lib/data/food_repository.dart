@@ -50,10 +50,14 @@ class PrefsFoodRowsCache implements FoodRowsCache {
 }
 
 class FoodData {
-  const FoodData(this.spots, this.source, {this.notice});
+  const FoodData(this.spots, this.source, {this.notice, this.offline = false});
 
   final List<FoodSpot> spots;
   final FoodDataSource source;
+
+  /// 서버에 닿지 못해(인터넷 끊김 등) 대신 데이터를 보여주는 중이면 true.
+  /// 이때는 카카오 지도도 불러올 수 없어 앱에 그려 둔 지도를 씁니다.
+  final bool offline;
 
   /// 기본 데이터로 대체된 이유 등 사용자에게 알려줄 내용.
   final String? notice;
@@ -72,9 +76,11 @@ class FoodRepository {
           loadRows ??
           (SupabaseService.isInitialized ? _loadFromSupabase : null),
       // 테스트처럼 loadRows를 직접 넣으면, 따로 주지 않는 한 캐시를 쓰지 않습니다.
+      // Supabase 초기화가 인터넷 문제로 늦어져도 저장된 데이터는 쓸 수 있게,
+      // 초기화 여부가 아니라 설정 여부로 정합니다.
       _cache =
           cache ??
-          (loadRows == null && SupabaseService.isInitialized
+          (loadRows == null && SupabaseService.isConfigured
               ? const PrefsFoodRowsCache()
               : null);
 
@@ -107,6 +113,11 @@ class FoodRepository {
   Future<FoodData> load() async {
     final loadRows = _loadRows;
     if (loadRows == null) {
+      // 설정은 돼 있는데 초기화에 실패했다면(시작할 때 인터넷 끊김 등) 저장된 데이터를 씁니다.
+      if (SupabaseService.isConfigured) {
+        final cached = await _loadCached();
+        if (cached != null) return cached;
+      }
       return const FoodData(localFoodSpots, FoodDataSource.local);
     }
 
@@ -129,6 +140,7 @@ class FoodRepository {
         localFoodSpots,
         FoodDataSource.local,
         notice: '데이터를 불러오지 못해 기본 데이터를 표시합니다. ($error)',
+        offline: true,
       );
     }
   }
@@ -142,6 +154,7 @@ class FoodRepository {
       spots,
       FoodDataSource.cached,
       notice: '인터넷에 연결되지 않아 마지막으로 받은 데이터를 보여줘요.',
+      offline: true,
     );
   }
 }
