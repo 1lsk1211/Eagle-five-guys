@@ -37,6 +37,8 @@ void main() {
         cache: cache,
       ).load();
       expect(offline.source, FoodDataSource.cached);
+      expect(offline.offline, isTrue);
+      expect(online.offline, isFalse);
       expect(
         [for (final s in offline.spots) s.id],
         [for (final s in online.spots) s.id],

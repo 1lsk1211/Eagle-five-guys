@@ -254,7 +254,8 @@ class _EndingSummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         gradient: LinearGradient(
-          begin: Alignment.bottomLeft,
+          // 글자가 있는 왼쪽은 진하게, 오른쪽 위만 밝게 해 흰 글자가 잘 읽히게 합니다.
+          begin: Alignment.centerLeft,
           end: Alignment.topRight,
           colors: [AppColors.warm, AppColors.warmStrong],
         ),
@@ -572,7 +573,8 @@ class _AiChefCardState extends State<_AiChefCard> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         gradient: LinearGradient(
-          begin: Alignment.bottomLeft,
+          // 글자가 있는 왼쪽은 진하게, 오른쪽 위만 밝게 해 흰 글자가 잘 읽히게 합니다.
+          begin: Alignment.centerLeft,
           end: Alignment.topRight,
           colors: [AppColors.warm, AppColors.warmStrong],
         ),

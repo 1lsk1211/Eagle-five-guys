@@ -338,7 +338,8 @@ class _AlertPromo extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         // 홈 강조 카드와 같은 감빛 그라데이션.
         gradient: LinearGradient(
-          begin: Alignment.bottomLeft,
+          // 글자가 있는 왼쪽은 진하게, 오른쪽 위만 밝게 해 흰 글자가 잘 읽히게 합니다.
+          begin: Alignment.centerLeft,
           end: Alignment.topRight,
           colors: [AppColors.warm, AppColors.warmStrong],
         ),
