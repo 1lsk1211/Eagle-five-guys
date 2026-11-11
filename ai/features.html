@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제철 음식 AI 추천</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f5f7f2; margin: 0; padding: 20px; color: #222; }
+  .card { max-width: 640px; margin: 0 auto 16px; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  input { padding: 9px; border: 1px solid #ccc; border-radius: 6px; }
+  button { padding: 9px 14px; border: 0; border-radius: 6px; background: #3f7d3a; color: #fff; cursor: pointer; }
+  button.sub { background: #888; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; } .row input { flex: 1; min-width: 120px; }
+  .chip { background: #e3eedf; border-radius: 999px; padding: 4px 10px; font-size: 14px; cursor: pointer; }
+  .chip:hover { text-decoration: line-through; }
+  .item { border-top: 1px solid #eee; padding: 10px 0; }
+  .item b { font-size: 15px; } .meta { font-size: 13px; color: #3f7d3a; } .desc { font-size: 13px; color: #555; margin-top: 4px; }
+  .msg { font-size: 14px; color: #c0392b; min-height: 18px; }
+</style>
+<!-- ★ 카카오 JavaScript 키 (지도 담당 팀원이 쓰는 키). services 라이브러리가 꼭 있어야 함 -->
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=YOUR_KAKAO_JS_KEY&libraries=services&autoload=false"></script>
+</head>
+<body>
+
+<div class="card">
+  <h2>🥕 관심 식재료 기반 추천</h2>
+  <div class="row">
+    <input id="interestInput" placeholder="관심 식재료 (예: 마늘, 해산물, 달콤한 과일)">
+    <button id="addBtn" type="button">추가</button>
+  </div>
+  <div class="row" id="chips"></div>
+  <button id="recBtn">이번 달 추천 받기</button>
+  <div class="msg" id="recMsg"></div>
+  <div id="recList"></div>
+</div>
+
+<div class="card">
+  <h2>📍 내 위치 근처 제철 음식</h2>
+  <button id="nearBtn">내 위치로 찾기</button>
+  <div class="row" style="margin-top:10px">
+    <input id="sido" placeholder="시/도 (직접 입력)"><input id="sigungu" placeholder="시/군/구">
+    <button id="manualBtn" class="sub" type="button">이 지역으로 찾기</button>
+  </div>
+  <div class="msg" id="nearMsg"></div>
+  <div id="nearList"></div>
+</div>
+
+<script>
+const API = "http://127.0.0.1:5001";       // ★ server.py 주소
+const $ = (id) => document.getElementById(id);
+
+// ---------- 관심 식재료 (일단 이 브라우저에 저장) ----------
+let interests = [];
+try { interests = JSON.parse(localStorage.getItem("interests") || "[]"); } catch {}
+function saveInterests() { try { localStorage.setItem("interests", JSON.stringify(interests)); } catch {} }
+function renderChips() {
+  $("chips").innerHTML = "";
+  interests.forEach((w, i) => {
+    const c = document.createElement("span");
+    c.className = "chip"; c.textContent = w + " ✕"; c.title = "눌러서 삭제";
+    c.onclick = () => { interests.splice(i, 1); saveInterests(); renderChips(); };
+    $("chips").appendChild(c);
+  });
+}
+$("addBtn").onclick = () => {
+  const w = $("interestInput").value.trim();
+  if (w && !interests.includes(w)) { interests.push(w); saveInterests(); renderChips(); }
+  $("interestInput").value = "";
+};
+$("interestInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("addBtn").onclick(); });
+renderChips();
+
+function renderItems(el, items) {
+  el.innerHTML = items.length ? "" : "<p>이번 달 조건에 맞는 음식이 없어요.</p>";
+  for (const it of items) {
+    const d = document.createElement("div");
+    d.className = "item";
+    d.innerHTML = `<b></b> <span class="meta"></span><div class="desc"></div>`;
+    d.querySelector("b").textContent = `${it.name} (${it.category})`;
+    d.querySelector(".meta").textContent = `${it.reason} · ${it.regions.join(", ")}`;
+    d.querySelector(".desc").textContent = it.description || "";
+    el.appendChild(d);
+  }
+}
+
+async function post(path, payload) {
+  const res = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "요청 실패");
+  return data;
+}
+
+$("recBtn").onclick = async () => {
+  $("recMsg").textContent = "";
+  if (!interests.length) return ($("recMsg").textContent = "관심 식재료를 먼저 추가해 주세요.");
+  try { renderItems($("recList"), (await post("/recommend/interests", { interests, k: 10 })).items); }
+  catch (e) { $("recMsg").textContent = "추천 서버에 연결하지 못했어요: " + e.message; }
+};
+
+// ---------- 내 위치 근처 ----------
+async function findNearby(sido, sigungu) {
+  $("nearMsg").textContent = "";
+  try {
+    const data = await post("/nearby", { sido, sigungu, interests, k: 20 });
+    $("nearMsg").style.color = "#3f7d3a";
+    $("nearMsg").textContent = `${data.location.sido} ${data.location.sigungu} 기준 ${data.month}월 제철 음식`;
+    renderItems($("nearList"), data.items);
+  } catch (e) { $("nearMsg").style.color = ""; $("nearMsg").textContent = "추천 서버에 연결하지 못했어요: " + e.message; }
+}
+
+$("manualBtn").onclick = () => {
+  if (!$("sido").value.trim()) return ($("nearMsg").textContent = "시/도를 입력해 주세요.");
+  findNearby($("sido").value.trim(), $("sigungu").value.trim());
+};
+
+$("nearBtn").onclick = () => {
+  if (!navigator.geolocation) return ($("nearMsg").textContent = "이 브라우저는 위치 기능을 지원하지 않아요. 지역을 직접 입력해 주세요.");
+  if (!window.kakao) return ($("nearMsg").textContent = "카카오 지도 SDK를 불러오지 못했어요. 키와 등록된 도메인을 확인해 주세요.");
+  $("nearMsg").textContent = "위치를 확인하는 중...";
+  navigator.geolocation.getCurrentPosition((pos) => {
+    kakao.maps.load(() => {
+      const geocoder = new kakao.maps.services.Geocoder();
+      // 좌표 -> 행정구역 (경도, 위도 순서 주의)
+      geocoder.coord2RegionCode(pos.coords.longitude, pos.coords.latitude, (result, status) => {
+        if (status !== kakao.maps.services.Status.OK) return ($("nearMsg").textContent = "지역을 찾지 못했어요. 직접 입력해 주세요.");
+        const r = result.find((x) => x.region_type === "H") || result[0];
+        $("sido").value = r.region_1depth_name; $("sigungu").value = r.region_2depth_name;
+        findNearby(r.region_1depth_name, r.region_2depth_name);
+      });
+    });
+  }, () => { $("nearMsg").textContent = "위치 권한이 거부되었어요. 지역을 직접 입력해 주세요."; });
+};
+</script>
+</body>
+</html>
