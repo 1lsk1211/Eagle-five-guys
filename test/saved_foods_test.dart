@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,7 +25,7 @@ void main() {
 
     final reloaded = SavedFoods();
     await reloaded.load();
-    // 최근에 저장한 음식이 먼저 옵니다.
+    // 최근에 저장한 음식이 먼저
     expect(reloaded.savedIn(localFoodSpots), [second, first]);
 
     await reloaded.toggle(second);
@@ -49,10 +50,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('MY'));
+    await tester.tap(find.byKey(const ValueKey('nav-MY')));
     await tester.pumpAndSettle();
-    expect(find.text('1개 저장됨'), findsOneWidget);
 
+    // 메뉴 카드는 아래쪽이라 떠 있는 메뉴 바에 안 가리게 목록을 올린 뒤 누름
+    await tester.drag(find.text('제철밥상을 더 편하게 이용해 보세요.'), const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('저장한 제철 음식'));
     await tester.pumpAndSettle();
     expect(find.text('${first.region} ${first.name}'), findsOneWidget);

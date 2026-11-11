@@ -5,9 +5,9 @@ import '../models/food_spot.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// 저장한 제철 음식 목록 화면.
+/// 저장한 제철 음식 목록 화면
 ///
-/// 결과를 누르면 그 음식을 돌려주며 닫힙니다(`Navigator.pop`).
+/// 결과 누르면 그 음식을 돌려주면서 닫힘 (`Navigator.pop`)
 class SavedScreen extends StatelessWidget {
   const SavedScreen({
     super.key,
@@ -16,7 +16,7 @@ class SavedScreen extends StatelessWidget {
     required this.month,
   });
 
-  /// 날짜·카테고리로 거르지 않은 전체 목록.
+  /// 날짜·카테고리로 안 거른 전체 목록
   final List<FoodSpot> spots;
   final SavedFoods savedFoods;
   final int month;
@@ -28,7 +28,7 @@ class SavedScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title: Text(
           '저장한 제철 음식',
           style: TextStyle(
             color: AppColors.textStrong,
@@ -42,7 +42,7 @@ class SavedScreen extends StatelessWidget {
         builder: (context, _) {
           final saved = savedFoods.savedIn(spots);
           if (saved.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
                 child: Text(
@@ -81,13 +81,13 @@ class SavedScreen extends StatelessWidget {
         ),
         child: Text(spot.emoji, style: const TextStyle(fontSize: 24)),
       ),
-      title: '${spot.region} ${spot.name}',
+      title: spot.regionalName,
       subtitle: '${spot.category} · $season',
       subtitleMaxLines: 1,
       onTap: () => Navigator.of(context).pop(spot),
       trailing: IconButton(
         tooltip: '저장 취소',
-        icon: const Icon(Icons.bookmark_rounded, color: AppColors.primary),
+        icon: Icon(Icons.favorite_rounded, color: AppColors.primary),
         onPressed: () => savedFoods.toggle(spot),
       ),
     );

@@ -24,6 +24,35 @@ void main() {
   };
 
   group('FoodRepository', () {
+    test('saves rows and shows them again when offline', () async {
+      final cache = _MemoryCache();
+      final online = await FoodRepository(
+        loadRows: () async => [row],
+        cache: cache,
+      ).load();
+      expect(online.source, FoodDataSource.supabase);
+
+      final offline = await FoodRepository(
+        loadRows: () async => throw Exception('offline'),
+        cache: cache,
+      ).load();
+      expect(offline.source, FoodDataSource.cached);
+      expect(offline.offline, isTrue);
+      expect(online.offline, isFalse);
+      expect(
+        [for (final s in offline.spots) s.id],
+        [for (final s in online.spots) s.id],
+      );
+    });
+
+    test('falls back to local data when nothing is cached', () async {
+      final data = await FoodRepository(
+        loadRows: () async => throw Exception('offline'),
+        cache: _MemoryCache(),
+      ).load();
+      expect(data.source, FoodDataSource.local);
+    });
+
     test('uses local data when Supabase is not initialized', () async {
       final data = await FoodRepository().load();
       expect(data.source, FoodDataSource.local);
@@ -40,8 +69,44 @@ void main() {
       expect(spot.emoji, '🍎');
       expect(spot.region, '영양');
       expect(spot.province, '경북');
-      expect(spot.months, [9, 10]);
+      // 9월은 peak가 아니라 제철에서 빠짐
+      expect(spot.months, [10]);
       expect(spot.description, '10월에 가장 맛있는 경상북도 영양군의 과일');
+    });
+
+    test('reads food_groups and falls back to name without it', () async {
+      final data = await FoodRepository(
+        loadRows: () async => [
+          {
+            ...row,
+            'id': 7,
+            'name': '영양 사과',
+            'food_groups': {'name': '사과', 'description': ' '},
+          },
+          row,
+        ],
+      ).load();
+      expect([for (final s in data.spots) s.groupName], ['사과', '사과']);
+      final grouped = data.spots.first;
+      expect(grouped.mainName, '사과');
+      // 빈 설명은 없는 걸로 봄
+      expect(grouped.groupDescription, isNull);
+      expect(data.spots.last.mainName, isNull);
+    });
+
+    test('uses every season month when no month is a peak', () async {
+      final data = await FoodRepository(
+        loadRows: () async => [
+          {
+            ...row,
+            'food_seasons': [
+              {'month': 10, 'is_peak': false},
+              {'month': 9, 'is_peak': false},
+            ],
+          },
+        ],
+      ).load();
+      expect(data.spots.single.months, [9, 10]);
     });
 
     test('skips foods without seasons or known regions', () async {
@@ -119,4 +184,14 @@ void main() {
     expect(addMonths(DateTime(2026, 1, 31), 1), DateTime(2026, 2, 28));
     expect(addMonths(DateTime(2026, 1, 15), -1), DateTime(2025, 12, 15));
   });
+}
+
+class _MemoryCache implements FoodRowsCache {
+  List<Map<String, dynamic>>? rows;
+
+  @override
+  Future<List<Map<String, dynamic>>?> read() async => rows;
+
+  @override
+  Future<void> write(List<Map<String, dynamic>> rows) async => this.rows = rows;
 }

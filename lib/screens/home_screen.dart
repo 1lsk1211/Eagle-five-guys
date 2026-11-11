@@ -2,122 +2,300 @@ import 'package:flutter/material.dart';
 
 import '../models/food_spot.dart';
 import '../theme.dart';
+import '../utils/dates.dart';
 import '../widgets/common.dart';
 import '../widgets/week_strip.dart';
 
+/// 홈 탭. 위에서부터 주간 캘린더 → AI 제철 도우미 → 숫자 요약 → 오늘의 제철 → 이달에 끝나요
+///
+/// 연회색 바탕 위에 둥근 카드로 나눠 담는 대시보드 스타일
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.selectedDate,
     required this.onDateChanged,
+    this.today,
     required this.seasonalSpots,
-    required this.onCategoryTap,
     required this.onShowDetails,
     required this.onOpenCalendar,
-    required this.onOpenMap,
+    required this.onAskChef,
+    this.lastMonthCount,
   });
 
   final DateTime selectedDate;
   final ValueChanged<DateTime> onDateChanged;
 
-  /// 선택한 달의 제철 음식(카테고리 필터 없음).
+  /// 오늘 날짜. 주면 다른 날을 볼 때 '오늘' 버튼이 생김
+  final DateTime? today;
+
+  /// 선택한 달의 제철 음식 (카테고리 필터 없음)
   final List<FoodSpot> seasonalSpots;
-  final ValueChanged<String> onCategoryTap;
   final ValueChanged<FoodSpot> onShowDetails;
   final VoidCallback onOpenCalendar;
-  final VoidCallback onOpenMap;
+
+  /// AI 제철 셰프에게 보낸 질문
+  final ValueChanged<String> onAskChef;
+
+  /// 지난달 제철 음식 수 (큰 분류 기준). "지난달보다 +N"에 씀
+  final int? lastMonthCount;
 
   @override
   Widget build(BuildContext context) {
+    final month = selectedDate.month;
+    final today = uniqueByGroup(seasonalSpots);
+    final nextMonth = month % 12 + 1;
+    // 이번 달까지만 제철이고 다음 달엔 끝나는 음식
+    final ending = [
+      for (final spot in today)
+        if (!spot.isInSeason(nextMonth)) spot,
+    ];
+    final daysLeft = daysInMonth(selectedDate.year, month) - selectedDate.day;
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 22),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, kFloatingNavSpace),
       children: [
-        const _HeroBanner(),
-        const SizedBox(height: 14),
-        WeekStrip(selectedDate: selectedDate, onChanged: onDateChanged),
-        const SizedBox(height: 20),
-        SectionTitle(
-          title: '${selectedDate.month}월의 제철 음식',
-          action: '더보기',
-          onAction: onOpenCalendar,
+        WeekStrip(
+          selectedDate: selectedDate,
+          today: this.today,
+          onChanged: onDateChanged,
         ),
-        const SizedBox(height: 10),
-        if (seasonalSpots.isEmpty)
-          const Text(
-            '이번 달에 등록된 제철 음식이 없어요.',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-          )
-        else
-          _FeaturedFood(
-            spot: seasonalSpots.first,
-            onTap: () => onShowDetails(seasonalSpots.first),
+        const SizedBox(height: 12),
+        _AiChefCard(
+          month: month,
+          foods: [for (final spot in today.take(2)) spot.groupName],
+          onAsk: onAskChef,
+        ),
+        const SizedBox(height: 12),
+        // 숫자 요약 카드 두 개 나란히
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _CountCard(
+                  count: today.length,
+                  lastMonth: lastMonthCount,
+                  onOpen: onOpenCalendar,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _EndingSummaryCard(
+                  count: ending.length,
+                  daysLeft: daysLeft,
+                ),
+              ),
+            ],
           ),
-        const SizedBox(height: 20),
-        SectionTitle(
-          title: '지도로 보는 제철 식재료',
-          action: '지도 보기',
-          onAction: onOpenMap,
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            _CategoryTile('🍊', '과일', onCategoryTap),
-            _CategoryTile('🥬', '채소', onCategoryTap),
-            _CategoryTile('🐟', '수산물', onCategoryTap),
-            _CategoryTile('🥩', '축산물', onCategoryTap),
-          ],
+        const SizedBox(height: 12),
+        AppCard(
+          padding: const EdgeInsets.fromLTRB(16, 6, 6, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SectionTitle(
+                title: '오늘의 제철',
+                action: '전체 ${today.length}',
+                onAction: onOpenCalendar,
+              ),
+              const SizedBox(height: 4),
+              if (today.isEmpty)
+                const _EmptyText('이번 달에 등록된 제철 음식이 없어요.')
+              else
+                SizedBox(
+                  height: 154,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.only(right: 10),
+                    itemCount: today.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (context, index) => _SeasonCard(
+                      spot: today[index],
+                      onTap: () => onShowDetails(today[index]),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Semantics(
+                    container: true,
+                    header: true,
+                    child: Text(
+                      '이달에 끝나요',
+                      style: TextStyle(
+                        color: AppColors.textStrong,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (ending.isNotEmpty)
+                    _Badge(daysLeft == 0 ? '오늘까지' : '$daysLeft일 남음'),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (ending.isEmpty)
+                const _EmptyText('이번 달에 끝나는 제철 음식이 없어요.')
+              else
+                // 한 줄에 하나씩
+                for (final spot in ending)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _EndingCard(
+                      spot: spot,
+                      onTap: () => onShowDetails(spot),
+                    ),
+                  ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-class _HeroBanner extends StatelessWidget {
-  const _HeroBanner();
+/// "이번 달 제철 N가지 · 지난달보다 ±k" 숫자 카드
+class _CountCard extends StatelessWidget {
+  const _CountCard({
+    required this.count,
+    required this.lastMonth,
+    required this.onOpen,
+  });
+
+  final int count;
+
+  /// 지난달 제철 음식 수. 모르면 null이라 비교 배지 숨김
+  final int? lastMonth;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final diff = lastMonth == null ? null : count - lastMonth!;
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 6, 4, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '이번 달 제철',
+                  style: TextStyle(
+                    color: AppColors.textStrong,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              CircleArrowButton(tooltip: '제철 캘린더 보기', onPressed: onOpen),
+            ],
+          ),
+          const SizedBox(height: 4),
+          _BigNumber(count, color: AppColors.textStrong),
+          if (diff != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: diff >= 0
+                        ? AppColors.successSoft
+                        : AppColors.neutralSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    diff >= 0 ? '+$diff' : '$diff',
+                    style: TextStyle(
+                      color: diff >= 0
+                          ? AppColors.successDeep
+                          : AppColors.textMuted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    '지난달보다',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 감빛 요약 카드: "곧 끝나는 제철 N가지 · D-k"
+class _EndingSummaryCard extends StatelessWidget {
+  const _EndingSummaryCard({required this.count, required this.daysLeft});
+
+  final int count;
+  final int daysLeft;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 150,
-      padding: const EdgeInsets.fromLTRB(18, 18, 12, 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFDFF1F7), Color(0xFFEAF5DA)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        gradient: LinearGradient(
+          // 글자 있는 왼쪽은 진하게, 오른쪽 위만 밝게 (흰 글자 잘 보이게)
+          begin: Alignment.centerLeft,
+          end: Alignment.topRight,
+          colors: [AppColors.warm, AppColors.warmStrong],
         ),
       ),
-      child: const Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            right: 8,
-            top: 2,
-            child: Text('🍊  🍃', style: TextStyle(fontSize: 34)),
+          Text(
+            '곧 끝나는 제철',
+            style: TextStyle(
+              color: AppColors.warmInk,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          Positioned(
-            right: 20,
-            bottom: 8,
-            child: Text('🌊  ⛰️', style: TextStyle(fontSize: 44)),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '지금이 가장 맛있는 계절',
-                style: TextStyle(color: AppColors.primary, fontSize: 12),
+          const SizedBox(height: 14),
+          _BigNumber(count, color: AppColors.warmInk),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              daysLeft == 0 ? '오늘까지' : 'D-$daysLeft',
+              style: const TextStyle(
+                color: Color(0xFFA8380B),
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
               ),
-              SizedBox(height: 8),
-              Text(
-                '제철 음식으로\n더 특별한 하루를.',
-                style: TextStyle(
-                  color: AppColors.textStrong,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  height: 1.25,
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),
@@ -125,124 +303,451 @@ class _HeroBanner extends StatelessWidget {
   }
 }
 
-class _FeaturedFood extends StatelessWidget {
-  const _FeaturedFood({required this.spot, required this.onTap});
+/// `32가지`처럼 큰 숫자 + 작은 단위
+class _BigNumber extends StatelessWidget {
+  const _BigNumber(this.value, {required this.color});
 
-  final FoodSpot spot;
-  final VoidCallback onTap;
+  final int value;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: AppColors.accentSoft,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 88,
-              height: 88,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.categoryTile(spot.category),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Text(spot.emoji, style: const TextStyle(fontSize: 44)),
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '$value',
+            style: const TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.8,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceSoft,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '제철 ${spot.category}',
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${spot.region} ${spot.name}',
-                    style: const TextStyle(
-                      color: AppColors.textStrong,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    spot.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 11,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: AppColors.primary,
-              size: 15,
-            ),
-          ],
+          ),
+          const TextSpan(
+            text: '가지',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+      style: TextStyle(color: color),
+    );
+  }
+}
+
+/// 같은 큰 분류(사과, 배 …)는 처음 나온 하나만 남김
+List<FoodSpot> uniqueByGroup(List<FoodSpot> spots) {
+  final seen = <String>{};
+  return [
+    for (final spot in spots)
+      if (seen.add(spot.groupName)) spot,
+  ];
+}
+
+class _EmptyText extends StatelessWidget {
+  const _EmptyText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(
+        text,
+        style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.accentSoft,
+        borderRadius: BorderRadius.circular(100),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: AppColors.primaryDeep,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );
   }
 }
 
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile(this.emoji, this.title, this.onTap);
+/// "오늘의 제철" 가로 카드. 타일 안에 음식 이모지를 크게
+class _SeasonCard extends StatelessWidget {
+  const _SeasonCard({required this.spot, required this.onTap});
 
-  final String emoji;
-  final String title;
-  final ValueChanged<String> onTap;
+  final FoodSpot spot;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => onTap(title),
-        child: Container(
-          margin: const EdgeInsets.only(right: 7),
-          padding: const EdgeInsets.symmetric(vertical: 13),
-          decoration: BoxDecoration(
-            color: AppColors.categoryTile(title),
-            borderRadius: BorderRadius.circular(14),
-          ),
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${spot.groupName}, ${spot.place}',
+      hint: '자세히 보기',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          width: 108,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 24)),
-              const SizedBox(height: 5),
+              Container(
+                height: 100,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.categoryTile(spot.category),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(spot.emoji, style: const TextStyle(fontSize: 42)),
+              ),
+              const SizedBox(height: 10),
               Text(
-                title,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                spot.groupName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textStrong,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                spot.place,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "이달에 끝나요" 카드 (한 줄에 하나)
+class _EndingCard extends StatelessWidget {
+  const _EndingCard({required this.spot, required this.onTap});
+
+  final FoodSpot spot;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${spot.groupName}, ${spot.place}, 이달에 제철이 끝나요',
+      hint: '자세히 보기',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: AppColors.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.categoryTile(spot.category),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(spot.emoji, style: const TextStyle(fontSize: 24)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        spot.groupName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textStrong,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${spot.place} · 제철 ${spot.seasonRangeLabel}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const _Badge('이달까지'),
+                const SizedBox(width: 2),
+                Icon(Icons.chevron_right_rounded, color: AppColors.chevron),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "AI 제철 도우미" 입력 카드. 보낸 질문은 [onAsk]로 넘김
+class _AiChefCard extends StatefulWidget {
+  const _AiChefCard({
+    required this.month,
+    required this.foods,
+    required this.onAsk,
+  });
+
+  final int month;
+
+  /// 이 달 대표 제철 음식 (최대 2개). 추천 칩에 씀
+  final List<String> foods;
+  final ValueChanged<String> onAsk;
+
+  @override
+  State<_AiChefCard> createState() => _AiChefCardState();
+}
+
+class _AiChefCardState extends State<_AiChefCard> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final question = _controller.text.trim();
+    if (question.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    _controller.clear();
+    widget.onAsk(question);
+  }
+
+  void _fill(String text) {
+    _controller.text = text;
+    _controller.selection = TextSelection.collapsed(offset: text.length);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final foods = widget.foods;
+    final suggestions = [
+      if (foods.isNotEmpty)
+        '${foods[0] + _withParticle(foods[0])} 저녁 메뉴'
+      else
+        '${_seasonOf(widget.month)} 보양식 추천',
+      if (foods.length > 1) '${foods[1]} 활용 간식',
+      '이번 주 장보기',
+    ];
+
+    // MY 알림 카드처럼 감빛 그라데이션 + 흰 글자 강조 카드
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+      // 옆으로 밀리는 예시 칩이 카드 밖으로 안 삐져나오게 카드 모양대로 자름
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          // 글자 있는 왼쪽은 진하게, 오른쪽 위만 밝게 (흰 글자 잘 보이게)
+          begin: Alignment.centerLeft,
+          end: Alignment.topRight,
+          colors: [AppColors.warm, AppColors.warmStrong],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome, color: AppColors.warmInk, size: 15),
+              SizedBox(width: 5),
+              Text(
+                'AI 제철 도우미',
+                style: TextStyle(
+                  color: AppColors.warmInk,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '오늘 제철 재료로\n뭐 해 먹을까요?',
+            style: TextStyle(
+              color: AppColors.warmInk,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              height: 1.3,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 14),
+          _buildInput(),
+          const SizedBox(height: 2),
+          // 예시 문구는 화면 폭 상관없이 항상 한 줄. 넘치면 옆으로 밀어서 봄
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
+              children: [
+                for (final (index, text) in suggestions.indexed) ...[
+                  if (index > 0) const SizedBox(width: 7),
+                  _SuggestionChip(text: text, onTap: () => _fill(text)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInput() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 0, 2, 0),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.accentSoftBorder),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              textInputAction: TextInputAction.send,
+              textAlignVertical: TextAlignVertical.center,
+              onSubmitted: (_) => _submit(),
+              style: TextStyle(color: AppColors.textStrong, fontSize: 14),
+              cursorColor: AppColors.primary,
+              decoration: InputDecoration(
+                hintText: '재료나 상황을 말해 주세요',
+                hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
+                border: InputBorder.none,
+                isDense: true,
+                // 입력칸 자체도 48 높이로 눌리게
+                constraints: const BoxConstraints(minHeight: kMinTapSize),
+              ),
+            ),
+          ),
+          // 보이는 버튼은 42, 누르는 영역은 48
+          IconButton(
+            tooltip: '보내기',
+            onPressed: _submit,
+            icon: const Icon(Icons.arrow_upward_rounded, size: 22),
+            style: IconButton.styleFrom(
+              foregroundColor: AppColors.onPrimary,
+              backgroundColor: AppColors.primary,
+              fixedSize: const Size(42, 42),
+              minimumSize: const Size(42, 42),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _seasonOf(int month) => switch (month) {
+  3 || 4 || 5 => '봄',
+  6 || 7 || 8 => '여름',
+  9 || 10 || 11 => '가을',
+  _ => '겨울',
+};
+
+/// `사과` → `로`, `감귤` → `로`, `밤` → `으로`
+String _withParticle(String word) {
+  final code = word.codeUnitAt(word.length - 1) - 0xAC00;
+  if (code < 0 || code > 11171) return '로';
+  final jong = code % 28;
+  return jong == 0 || jong == 8 ? '로' : '으로';
+}
+
+class _SuggestionChip extends StatelessWidget {
+  const _SuggestionChip({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    // 보이는 칩은 작아도 위아래 투명 여백까지 눌려서 48 높이 확보
+    return Semantics(
+      container: true,
+      button: true,
+      label: '질문 예시: $text',
+      hint: '입력창에 채우기',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinTapSize),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: AppColors.card,
+                shape: StadiumBorder(
+                  side: BorderSide(color: AppColors.accentSoftBorder),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    color: AppColors.primaryDeep,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

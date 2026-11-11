@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// 카카오 지도 키가 없을 때 보여주는 간이 한반도 지도.
+import '../theme.dart';
+
+/// 카카오 지도를 못 쓸 때(키 없음, 오프라인) 보여주는 간이 한반도 지도
 class KoreaMapPainter extends CustomPainter {
-  /// 위도·경도를 이 간이 지도 위의 위치로 대략 변환합니다.
+  /// 그릴 때의 모드. 모드가 바뀌면 다시 그림
+  final bool dark = AppColors.dark;
+
+  /// 위도·경도 → 간이 지도 위 위치로 대략 변환
   ///
-  /// 그려진 육지 모양에 맞춘 근사치라 실제 지도처럼 정확하지는 않습니다.
+  /// 그려진 육지 모양에 맞춘 근사치라 실제 지도만큼 정확하진 않음
   static Offset project(double latitude, double longitude, Size size) {
     const minLongitude = 126.0;
     const maxLatitude = 38.6;
@@ -15,10 +20,10 @@ class KoreaMapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final background = Paint()..color = const Color(0xFFEFF6E6);
+    final background = Paint()..color = AppColors.mapWater;
     canvas.drawRect(Offset.zero & size, background);
 
-    final water = Paint()..color = const Color(0xFFBFE3F2);
+    final water = Paint()..color = AppColors.mapWater;
     final coast = Path()
       ..moveTo(size.width * .62, 0)
       ..lineTo(size.width, 0)
@@ -43,9 +48,9 @@ class KoreaMapPainter extends CustomPainter {
       ..close();
     canvas.drawPath(coast, water);
 
-    final land = Paint()..color = const Color(0xFFFFFCF5);
+    final land = Paint()..color = AppColors.mapLand;
     final outline = Paint()
-      ..color = const Color(0xFFD6E3C3)
+      ..color = AppColors.mapLandEdge
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     final korea = Path()
@@ -111,7 +116,7 @@ class KoreaMapPainter extends CustomPainter {
     canvas.drawPath(korea, outline);
 
     final road = Paint()
-      ..color = const Color(0xFFF0D9A8)
+      ..color = AppColors.divider
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     for (var i = 0; i < 7; i++) {
@@ -142,7 +147,7 @@ class KoreaMapPainter extends CustomPainter {
     }
 
     final smallRoad = Paint()
-      ..color = const Color(0xFFF2E6CC)
+      ..color = AppColors.surfaceSoft
       ..style = PaintingStyle.stroke
       ..strokeWidth = .8;
     for (var i = 0; i < 12; i++) {
@@ -153,9 +158,9 @@ class KoreaMapPainter extends CustomPainter {
       );
     }
 
-    final labelStyle = const TextStyle(
-      color: Color(0xFF9AA58F),
-      fontSize: 10,
+    final labelStyle = TextStyle(
+      color: AppColors.textSubtle,
+      fontSize: 11,
       fontWeight: FontWeight.w600,
     );
     _paintLabel(
@@ -187,5 +192,6 @@ class KoreaMapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant KoreaMapPainter oldDelegate) =>
+      oldDelegate.dark != dark;
 }

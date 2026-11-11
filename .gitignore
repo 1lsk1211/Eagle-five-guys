@@ -1,6 +1,11 @@
 # API 키 (env.example.json을 복사해서 각자 만듭니다)
 env.json
 
+# 릴리스 서명 키 (android/key.properties.example 참고)
+/android/key.properties
+*.jks
+*.keystore
+
 # Miscellaneous
 *.class
 *.log
@@ -50,3 +55,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+*Zone.Identifier
+
+# 테스트 결과 임시 파일
+test_log.txt
+
+# Supabase CLI가 연결 정보를 저장하는 폴더 (각자 PC에만)
+supabase/.temp/

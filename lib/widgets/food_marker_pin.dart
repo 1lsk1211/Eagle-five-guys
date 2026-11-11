@@ -11,7 +11,7 @@ class FoodMarkerPin extends StatelessWidget {
     required this.selected,
   });
 
-  /// 핀에 그릴 대표 음식(이모지·색).
+  /// 핀에 그릴 대표 음식 (이모지·색)
   final FoodSpot spot;
   final String label;
   final bool selected;
@@ -22,7 +22,8 @@ class FoodMarkerPin extends StatelessWidget {
       children: [
         AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          width: selected ? 54 : 46,
+          // 핀만 눌러도 48 너비가 되게
+          width: selected ? 54 : 48,
           height: selected ? 60 : 52,
           alignment: Alignment.topCenter,
           child: Stack(
@@ -36,19 +37,19 @@ class FoodMarkerPin extends StatelessWidget {
                     width: selected ? 47 : 40,
                     height: selected ? 47 : 40,
                     decoration: BoxDecoration(
-                      color: spot.color,
+                      color: AppColors.categoryTile(spot.category),
                       borderRadius: const BorderRadius.only(
                         topLeft: Radius.circular(25),
                         topRight: Radius.circular(25),
                         bottomRight: Radius.circular(25),
                       ),
                       border: Border.all(
-                        color: AppColors.primary,
+                        color: spot.color,
                         width: selected ? 3 : 2,
                       ),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x260F3220),
+                          color: Color(0x261C1B19),
                           blurRadius: 7,
                           offset: Offset(0, 3),
                         ),
@@ -71,19 +72,19 @@ class FoodMarkerPin extends StatelessWidget {
         ),
         Container(
           margin: const EdgeInsets.only(top: 3),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .94),
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.card.withValues(alpha: .97),
+            borderRadius: BorderRadius.circular(100),
             boxShadow: const [
-              BoxShadow(color: Color(0x150F3220), blurRadius: 3),
+              BoxShadow(color: Color(0x1A1C1B19), blurRadius: 4),
             ],
           ),
           child: Text(
             label,
             style: TextStyle(
               color: selected ? AppColors.textStrong : AppColors.textMuted,
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
             ),
           ),

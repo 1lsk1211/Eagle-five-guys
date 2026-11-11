@@ -2,23 +2,28 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import '../utils/dates.dart';
+import 'common.dart';
 
-/// 선택한 날짜가 속한 한 주(일~토)를 보여주고, 화살표로 주 단위 이동합니다.
+/// 선택한 날짜가 있는 한 주(일~토)를 보여주고, 화살표로 주 단위 이동
+///
+/// 일요일은 빨강, 토요일은 파랑, 선택한 날은 요일·날짜를
+/// 같이 감싸는 감빛 알약
 class WeekStrip extends StatelessWidget {
   const WeekStrip({
     super.key,
     required this.selectedDate,
     required this.onChanged,
+    this.today,
   });
 
   final DateTime selectedDate;
   final ValueChanged<DateTime> onChanged;
 
-  DateTime _shift(int days) => DateTime(
-    selectedDate.year,
-    selectedDate.month,
-    selectedDate.day + days,
-  );
+  /// 주면 선택한 날이 오늘이 아닐 때 '오늘' 버튼을 보여줌
+  final DateTime? today;
+
+  DateTime _shift(int days) =>
+      DateTime(selectedDate.year, selectedDate.month, selectedDate.day + days);
 
   @override
   Widget build(BuildContext context) {
@@ -28,52 +33,56 @@ class WeekStrip extends StatelessWidget {
       (i) => DateTime(weekStart.year, weekStart.month, weekStart.day + i),
     );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: cardShadow,
-      ),
-      child: Row(
+    // 둥근 카드 안에 담음 (대시보드 스타일)
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 2, 6, 10),
+      child: Column(
         children: [
-          IconButton(
-            tooltip: '이전 주',
-            onPressed: () => onChanged(_shift(-7)),
-            icon: const Icon(Icons.chevron_left_rounded),
-            color: AppColors.icon,
-          ),
-          Expanded(
-            child: Column(
-              children: [
-                Text(
-                  '${selectedDate.year}년 ${selectedDate.month}월',
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  container: true,
+                  liveRegion: true,
+                  child: Text(
+                    '${selectedDate.year}년 ${selectedDate.month}월',
+                    style: TextStyle(
+                      color: AppColors.textStrong,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 7),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    for (final day in days)
-                      _DayCell(
-                        day: day,
-                        selected: isSameDay(day, selectedDate),
-                        onTap: () => onChanged(day),
-                      ),
-                  ],
+              ),
+              if (today case final today? when !isSameDay(today, selectedDate))
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: TodayButton(onPressed: () => onChanged(today)),
                 ),
-              ],
-            ),
+              CircleArrowButton(
+                tooltip: '이전 주',
+                icon: Icons.chevron_left_rounded,
+                onPressed: () => onChanged(_shift(-7)),
+              ),
+              CircleArrowButton(
+                tooltip: '다음 주',
+                icon: Icons.chevron_right_rounded,
+                onPressed: () => onChanged(_shift(7)),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: '다음 주',
-            onPressed: () => onChanged(_shift(7)),
-            icon: const Icon(Icons.chevron_right_rounded),
-            color: AppColors.icon,
+          Row(
+            children: [
+              for (final day in days)
+                Expanded(
+                  child: _DayCell(
+                    day: day,
+                    selected: isSameDay(day, selectedDate),
+                    onTap: () => onChanged(day),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -94,35 +103,58 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final weekday = weekdayLabels[day.weekday % 7];
+    final weekdayColor = switch (day.weekday) {
+      DateTime.sunday => AppColors.sunday,
+      DateTime.saturday => AppColors.saturday,
+      _ => AppColors.textMuted,
+    };
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: '${day.month}월 ${day.day}일 $weekday요일',
+      excludeSemantics: true,
       onTap: onTap,
-      child: Column(
-        children: [
-          Text(
-            weekdayLabels[day.weekday % 7],
-            style: const TextStyle(fontSize: 10, color: AppColors.textSubtle),
-          ),
-          const SizedBox(height: 3),
-          AnimatedContainer(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
               color: selected ? AppColors.primary : Colors.transparent,
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Text(
-              '${day.day}',
-              style: TextStyle(
-                color: selected ? Colors.white : AppColors.text,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-              ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  weekday,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? AppColors.onPrimary : weekdayColor,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${day.day}',
+                  style: TextStyle(
+                    color: selected
+                        ? AppColors.onPrimary
+                        : AppColors.textStrong,
+                    fontSize: 17,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

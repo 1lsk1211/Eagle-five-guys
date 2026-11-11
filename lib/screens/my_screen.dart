@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../data/account.dart';
 import '../data/food_repository.dart';
 import '../data/saved_foods.dart';
+import '../models/food_spot.dart';
 import '../supabase_service.dart';
 import '../theme.dart';
+import '../theme_mode.dart';
 import '../widgets/common.dart';
+import 'login_screen.dart';
 
 class MyScreen extends StatelessWidget {
   const MyScreen({
@@ -13,6 +17,10 @@ class MyScreen extends StatelessWidget {
     required this.onReload,
     required this.savedFoods,
     required this.onOpenSaved,
+    required this.onShowDetails,
+    required this.month,
+    required this.account,
+    this.themeMode,
   });
 
   final FoodData data;
@@ -20,41 +28,96 @@ class MyScreen extends StatelessWidget {
   final SavedFoods savedFoods;
   final VoidCallback onOpenSaved;
 
+  /// 관심 식재료 카드 누르면 상세 열기
+  final ValueChanged<FoodSpot> onShowDetails;
+
+  /// 지금 보는 달. "지금 제철"/"N월부터" 판단용
+  final int month;
+  final Account account;
+
+  /// 화면 모드 설정. 없으면 설정 카드 숨김
+  final ThemeModeController? themeMode;
+
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, kFloatingNavSpace),
       children: [
-        const PageTitle(title: 'MY', subtitle: '제철밥상을 더 편하게 이용해 보세요.'),
-        const SizedBox(height: 18),
-        const _ProfileCard(),
-        const SizedBox(height: 20),
+        const PageTitle(
+          title: 'MY',
+          semanticsLabel: '내 정보',
+          subtitle: '제철밥상을 더 편하게 이용해 보세요.',
+        ),
+        const SizedBox(height: 16),
         ListenableBuilder(
           listenable: savedFoods,
           builder: (context, _) {
-            final count = savedFoods.savedIn(data.spots).length;
-            return InfoRow(
-              leading: const Icon(
-                Icons.bookmark_border_rounded,
-                color: AppColors.primary,
-              ),
-              title: '저장한 제철 음식',
-              subtitle: count == 0 ? '아직 저장한 음식이 없어요' : '$count개 저장됨',
-              onTap: onOpenSaved,
+            final saved = savedFoods.savedIn(data.spots);
+            final seasonalGroups = {
+              for (final spot in data.spots)
+                if (spot.isInSeason(month)) spot.groupName,
+            };
+            return _ProfileCard(
+              account: account,
+              stats: [
+                (saved.length, '관심 식재료'),
+                (saved.where((s) => s.isInSeason(month)).length, '지금 제철'),
+                (seasonalGroups.length, '이번 달 제철'),
+              ],
             );
           },
         ),
-        for (final (icon, title, subtitle) in const [
-          (Icons.notifications_none_rounded, '알림 설정', '제철 알림을 받아보세요'),
-          (Icons.info_outline_rounded, '앱 이용 안내', '제철밥상 서비스 소개'),
-        ])
-          InfoRow(
-            leading: Icon(icon, color: AppColors.primary),
-            title: title,
-            subtitle: subtitle,
-            onTap: () => showComingSoon(context),
+        const SizedBox(height: 12),
+        ListenableBuilder(
+          listenable: savedFoods,
+          builder: (context, _) =>
+              _AlertPromo(names: savedFoods.savedIn(data.spots)),
+        ),
+        const SizedBox(height: 12),
+        ListenableBuilder(
+          listenable: savedFoods,
+          builder: (context, _) => AppCard(
+            padding: const EdgeInsets.fromLTRB(16, 6, 0, 16),
+            child: _FavoriteFoods(
+              spots: savedFoods.savedIn(data.spots),
+              month: month,
+              onEdit: onOpenSaved,
+              onShowDetails: onShowDetails,
+            ),
           ),
-        const SizedBox(height: 8),
+        ),
+        const SizedBox(height: 12),
+        if (themeMode case final controller?) ...[
+          _ThemeModeCard(controller: controller),
+          const SizedBox(height: 12),
+        ],
+        // 메뉴 행은 카드 하나에 담고 가는 선으로 나눔
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Column(
+            children: [
+              _MenuRow(
+                icon: Icons.favorite_rounded,
+                title: '저장한 제철 음식',
+                onTap: onOpenSaved,
+              ),
+              Divider(height: 1, indent: 58, color: AppColors.divider),
+              _MenuRow(
+                icon: Icons.notifications_none_rounded,
+                title: '알림 설정',
+                onTap: () => showComingSoon(context),
+              ),
+              Divider(height: 1, indent: 58, color: AppColors.divider),
+              _MenuRow(
+                icon: Icons.info_outline_rounded,
+                title: '앱 이용 안내',
+                subtitle: '제철밥상 서비스 소개',
+                onTap: () => showComingSoon(context),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         _buildDataStatus(),
       ],
     );
@@ -75,74 +138,532 @@ class MyScreen extends StatelessWidget {
       detail = '실행 시 SUPABASE_URL과 SUPABASE_PUBLISHABLE_KEY를 전달하세요.';
     }
 
-    final source = data.source == FoodDataSource.supabase
-        ? '서버 데이터'
-        : '앱 기본 데이터';
+    final source = switch (data.source) {
+      FoodDataSource.supabase => '서버 데이터',
+      FoodDataSource.cached => '저장된 서버 데이터',
+      FoodDataSource.local => '앱 기본 데이터',
+    };
     final notice = data.notice == null ? '' : '\n${data.notice}';
 
     return InfoRow(
       leading: Icon(
         connected ? Icons.cloud_done_rounded : Icons.cloud_outlined,
-        color: connected ? AppColors.primary : AppColors.inactive,
+        color: connected ? AppColors.success : AppColors.inactive,
       ),
       title: 'Supabase · $status',
       subtitle: '$detail\n$source ${data.spots.length}개 사용 중$notice',
       subtitleMaxLines: 5,
       onTap: onReload,
-      trailing: const Tooltip(
+      trailing: Tooltip(
         message: '다시 불러오기',
-        child: Icon(Icons.refresh_rounded, color: AppColors.chevron),
+        child: Icon(Icons.refresh_rounded, color: AppColors.icon),
       ),
     );
   }
 }
 
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard();
+  const _ProfileCard({required this.account, required this.stats});
+
+  final Account account;
+
+  /// 프로필 아래 숫자 3칸 요약 (숫자, 이름)
+  final List<(int, String)> stats;
+
+  void _openLogin(BuildContext context) {
+    if (!account.isAvailable) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('로그인하려면 Supabase 설정이 필요해요.')),
+        );
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => LoginScreen(account: account)),
+    );
+  }
+
+  Future<void> _signOut(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await account.signOut();
+      messenger.showSnackBar(const SnackBar(content: Text('로그아웃했어요.')));
+    } on AccountException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person_rounded,
-              color: AppColors.primary,
-              size: 28,
-            ),
+    return ListenableBuilder(
+      listenable: account,
+      builder: (context, _) {
+        final signedIn = account.isSignedIn;
+        return AppCard(
+          child: Column(
+            children: [
+              _buildProfileRow(context, signedIn),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  for (final (index, (value, label)) in stats.indexed) ...[
+                    if (index > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: _StatBox(value: value, label: label),
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          const Column(
+        );
+      },
+    );
+  }
+
+  Widget _buildProfileRow(BuildContext context, bool signedIn) {
+    return Row(
+      children: [
+        Container(
+          width: 50,
+          height: 50,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.accentSoft,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(Icons.person_rounded, color: AppColors.primary, size: 28),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '반가워요!',
+                signedIn ? '${account.username ?? ''}님, 반가워요!' : '반가워요!',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.textStrong,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
-                '나만의 제철 식재료를 찾아보세요.',
+                signedIn ? '나만의 제철 식재료를 찾아보세요.' : '로그인하고 제철밥상을 더 편하게 이용해 보세요.',
                 style: TextStyle(color: AppColors.textMuted, fontSize: 11),
               ),
             ],
           ),
+        ),
+        const SizedBox(width: 8),
+        if (signedIn)
+          OutlinedButton(
+            onPressed: () => _signOut(context),
+            child: const Text('로그아웃'),
+          )
+        else
+          FilledButton(
+            onPressed: () => _openLogin(context),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.warm,
+              foregroundColor: AppColors.warmInk,
+            ),
+            child: const Text('로그인'),
+          ),
+      ],
+    );
+  }
+}
+
+class _StatBox extends StatelessWidget {
+  const _StatBox({required this.value, required this.label});
+
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$label $value',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$value',
+              style: TextStyle(
+                color: AppColors.textStrong,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 감빛 그라데이션 안내 카드: 관심 식재료 제철 알림 (알림 기능은 준비 중)
+class _AlertPromo extends StatelessWidget {
+  const _AlertPromo({required this.names});
+
+  final List<FoodSpot> names;
+
+  @override
+  Widget build(BuildContext context) {
+    final picks = {for (final s in names) s.groupName}.take(2).toList();
+    final subtitle = picks.isEmpty
+        ? '관심 식재료의 제철이 시작되면 알려 드려요'
+        : '${picks.join('·')} 제철이 시작되면 알려 드려요';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        // 홈 강조 카드와 같은 감빛 그라데이션
+        gradient: LinearGradient(
+          // 글자 있는 왼쪽은 진하게, 오른쪽 위만 밝게 (흰 글자 잘 보이게)
+          begin: Alignment.centerLeft,
+          end: Alignment.topRight,
+          colors: [AppColors.warm, AppColors.warmStrong],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '관심 식재료 제철 알림',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: const TextStyle(color: Colors.white, fontSize: 12),
+          ),
+          const SizedBox(height: 4),
+          FilledButton(
+            onPressed: () => showComingSoon(context),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFFA8380B),
+              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              minimumSize: const Size(0, 48),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('알림 켜기'),
+                SizedBox(width: 4),
+                Icon(Icons.north_east_rounded, size: 16),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// 메뉴 한 줄 (카드 안에서 가는 선으로 나뉨)
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, size: 19, color: AppColors.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (subtitle case final subtitle?) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              ExcludeSemantics(
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.chevron,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "관심 식재료": 상세에서 하트(♥) 누른 음식. 가로로 넘겨 봄
+class _FavoriteFoods extends StatelessWidget {
+  const _FavoriteFoods({
+    required this.spots,
+    required this.month,
+    required this.onEdit,
+    required this.onShowDetails,
+  });
+
+  final List<FoodSpot> spots;
+  final int month;
+  final VoidCallback onEdit;
+  final ValueChanged<FoodSpot> onShowDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionTitle(
+          title: '관심 식재료 ${spots.length}',
+          action: '편집',
+          onAction: onEdit,
+        ),
+        const SizedBox(height: 6),
+        if (spots.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            margin: const EdgeInsets.only(right: 16),
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              '아직 관심 식재료가 없어요.\n음식 상세에서 ♥를 눌러 추가해 보세요.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+          )
+        else
+          SizedBox(
+            height: 160,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 16),
+              itemCount: spots.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, index) => _FavoriteCard(
+                spot: spots[index],
+                month: month,
+                onTap: () => onShowDetails(spots[index]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FavoriteCard extends StatelessWidget {
+  const _FavoriteCard({
+    required this.spot,
+    required this.month,
+    required this.onTap,
+  });
+
+  final FoodSpot spot;
+  final int month;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final inSeason = spot.isInSeason(month);
+    final status = inSeason ? '지금 제철' : '${spot.nextSeasonMonth(month)}월부터';
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${spot.regionalName}, $status',
+      hint: '자세히 보기',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          width: 118,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 100,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.categoryTile(spot.category),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(spot.emoji, style: const TextStyle(fontSize: 44)),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                spot.groupName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textStrong,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                status,
+                style: TextStyle(
+                  color: inSeason
+                      ? AppColors.categoryInk(spot.category)
+                      : AppColors.textMuted,
+                  fontSize: 12,
+                  fontWeight: inSeason ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 화면 모드 고르기: 라이트 / 다크 / 시스템 (휴대폰 설정 따라감)
+class _ThemeModeCard extends StatelessWidget {
+  const _ThemeModeCard({required this.controller});
+
+  final ThemeModeController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.dark_mode_outlined,
+                  size: 19,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Semantics(
+                  container: true,
+                  header: true,
+                  child: Text(
+                    '화면 모드',
+                    style: TextStyle(
+                      color: AppColors.textStrong,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    icon: Icon(Icons.light_mode_outlined, size: 18),
+                    label: Text('라이트'),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    icon: Icon(Icons.dark_mode_outlined, size: 18),
+                    label: Text('다크'),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    icon: Icon(Icons.phone_iphone_rounded, size: 18),
+                    label: Text('시스템'),
+                  ),
+                ],
+                selected: {controller.mode},
+                showSelectedIcon: false,
+                onSelectionChanged: (value) => controller.setMode(value.first),
+                style: SegmentedButton.styleFrom(
+                  backgroundColor: AppColors.surfaceSoft,
+                  foregroundColor: AppColors.textMuted,
+                  selectedBackgroundColor: AppColors.warm,
+                  selectedForegroundColor: AppColors.warmInk,
+                  side: BorderSide(color: AppColors.border),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
