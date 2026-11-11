@@ -187,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
             _field(
               controller: _password,
               label: '비밀번호',
-              helper: _signUpMode ? '6자 이상' : null,
+              helper: _signUpMode ? '8자 이상' : null,
               icon: Icons.lock_outline_rounded,
               obscure: true,
               autofill: _signUpMode
