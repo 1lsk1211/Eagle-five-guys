@@ -1,8 +1,8 @@
--- 제철밥상 Supabase 스키마 (2026-10-28 운영 DB 기준)
+-- 제철밥상 Supabase 스키마 (2026-11-11 운영 DB 기준)
 -- 새 Supabase 프로젝트에서 Dashboard > SQL Editor에 붙여넣어 실행하면 같은 구조가 만들어집니다.
 -- 데이터는 들어 있지 않습니다. 운영 DB에 이미 반영된 변경 이력은 supabase/migrations/,
 -- 데이터 정제 기록은 supabase/data_*.sql을 보세요.
--- 로그인용 profiles 테이블과 함수는 supabase_setup.sql에 있습니다.
+-- 로그인용 profiles 테이블과 함수도 이 파일 아래쪽에 들어 있습니다.
 --
 -- 앱은 foods + food_groups + food_seasons + food_regions(regions)를 한 번에 조회합니다
 -- (lib/data/food_repository.dart).
@@ -36,7 +36,6 @@ create table if not exists foods (
   group_id bigint not null references food_groups (id) on delete restrict,
   category food_category,
   description text,
-  cooking_tips text,
   is_visible boolean default true, -- false면 앱에서 숨김
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -54,12 +53,12 @@ create table if not exists regions (
   constraint uq_regions_sido_sigungu unique (sido, sigungu)
 );
 
--- 품목별 제철 월. is_estimated = true는 같은 그룹 품목들의 제철로 추정해 채운 값입니다.
+-- 품목별 제철 월. 일부는 같은 그룹 품목들의 제철로 추정해 채운 값입니다
+-- (supabase/data_fill_seasons_20261028.sql 참고. 추정 여부 컬럼은 지워서 지금은 구분되지 않음).
 create table if not exists food_seasons (
   food_id bigint not null references foods (id) on delete cascade,
   month smallint not null check (month >= 1 and month <= 12),
   is_peak boolean not null default false, -- 가장 맛있는 달
-  is_estimated boolean not null default false,
   primary key (food_id, month)
 );
 
@@ -76,10 +75,11 @@ create index if not exists idx_regions_sido on regions (sido);
 create index if not exists idx_food_seasons_month on food_seasons (month);
 create index if not exists idx_food_regions_region on food_regions (region_id);
 
--- foods 수정 시 updated_at 자동 갱신
+-- foods·food_groups 수정 시 updated_at 자동 갱신
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at = now();
@@ -90,6 +90,11 @@ $$;
 drop trigger if exists trg_foods_updated_at on foods;
 create trigger trg_foods_updated_at
   before update on foods
+  for each row execute function set_updated_at();
+
+drop trigger if exists trg_food_groups_updated_at on food_groups;
+create trigger trg_food_groups_updated_at
+  before update on food_groups
   for each row execute function set_updated_at();
 
 -- 앱(publishable key)에는 읽기만 허용합니다. 데이터 입력은 대시보드/SQL로 합니다.
@@ -110,21 +115,103 @@ create policy "public read food_seasons" on food_seasons for select using (true)
 drop policy if exists "public read food_regions" on food_regions;
 create policy "public read food_regions" on food_regions for select using (true);
 
+-- Supabase 기본값은 anon/authenticated에 모든 권한을 주므로 걷어내고 읽기만 줍니다.
+revoke all on food_groups, foods, regions, food_seasons, food_regions from anon, authenticated;
 grant select on food_groups, foods, regions, food_seasons, food_regions to anon, authenticated;
+revoke all on sequence foods_id_seq, food_groups_id_seq, regions_id_seq from anon, authenticated;
 
 -- 특정 달의 제철 품목 (기본값: 한국 시간 기준 이번 달). 지금 앱에서는 쓰지 않습니다.
 create or replace function public.get_seasonal_foods(
   p_month smallint default (extract(month from (now() at time zone 'Asia/Seoul')))::smallint
 )
-returns table (id bigint, name text, category food_category, is_peak boolean)
+returns table (
+  id bigint,
+  name text,
+  category public.food_category,
+  is_peak boolean,
+  group_id bigint,
+  group_name text
+)
 language sql
 stable
+set search_path = ''
 as $$
-  select f.id, f.name, f.category, s.is_peak
-  from foods f
-  join food_seasons s on s.food_id = f.id
+  select f.id, f.name, f.category, s.is_peak, g.id, g.name
+  from public.foods f
+  join public.food_seasons s on s.food_id = f.id
+  join public.food_groups g on g.id = f.group_id
   where s.month = p_month
-  order by s.is_peak desc, f.name;
+    and f.is_visible is not false
+  order by s.is_peak desc, g.name, f.name;
 $$;
 
 grant execute on function public.get_seasonal_foods(smallint) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 로그인 (lib/data/account.dart)
+-- 가입은 이메일로 하고, 아이디(username)는 profiles에 저장합니다.
+-- ---------------------------------------------------------------------------
+
+-- unique로 아이디 중복 방지
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  username text not null unique,
+  created_at timestamptz default now()
+);
+
+-- 누구나 조회 가능(아이디 중복 확인용), 수정은 본인만
+alter table public.profiles enable row level security;
+
+drop policy if exists "프로필 조회" on public.profiles;
+create policy "프로필 조회" on public.profiles
+  for select using (true);
+
+drop policy if exists "본인 프로필 수정" on public.profiles;
+create policy "본인 프로필 수정" on public.profiles
+  for update to authenticated
+  using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
+
+revoke all on public.profiles from anon, authenticated;
+grant select on public.profiles to anon, authenticated;
+grant update on public.profiles to authenticated;
+
+-- 회원가입 시 가입 정보의 username으로 프로필 행을 자동 생성
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, username)
+  values (new.id, new.raw_user_meta_data->>'username');
+  return new;
+end;
+$$;
+
+-- 트리거 전용 함수라 RPC로는 호출하지 못하게 막음
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 아이디로 로그인: Supabase Auth는 이메일 로그인만 지원하므로 아이디 -> 이메일 변환
+-- 주의: anon도 호출 가능해서 아이디만 알면 이메일 조회 가능 (실사용자 없는 과제용이라 허용)
+create or replace function public.email_for_username(p_username text)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select u.email
+  from auth.users u
+  join public.profiles p on p.id = u.id
+  where p.username = p_username;
+$$;
+
+revoke execute on function public.email_for_username(text) from public;
+grant execute on function public.email_for_username(text) to anon, authenticated;
