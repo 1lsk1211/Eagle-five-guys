@@ -97,12 +97,36 @@ AI 메뉴 추천은 앱이 NVIDIA API를 직접 부르지 않고 Supabase Edge F
 npx supabase login
 npx supabase link --project-ref <프로젝트 ref>   # Dashboard URL의 /project/<ref>
 npx supabase secrets set NVIDIA_API_KEY=nvapi-...
-npx supabase functions deploy ai-chef --no-verify-jwt
+npx supabase functions deploy ai-chef
 ```
 
-`--no-verify-jwt`는 로그인하지 않은 사용자도 AI 셰프를 쓸 수 있게 하려는 설정입니다.
+[supabase/config.toml](supabase/config.toml)에 `verify_jwt = false`가 들어 있어 로그인하지 않은 사용자도 AI 셰프를 쓸 수 있습니다
+(전에 쓰던 `--no-verify-jwt` 옵션과 같은 효과).
 대신 함수가 요청 크기(식재료 40개, 대화 6턴, 답변 1500토큰)를 서버에서 제한합니다.
 모델을 바꾸려면 `npx supabase secrets set NVIDIA_MODEL=...`을 설정합니다.
+
+### DB 변경 반영
+
+스키마를 바꿀 때는 `supabase/migrations/`에 파일을 추가하고 운영 DB에 올립니다.
+이 CLI 버전은 기본 대상이 로컬 DB라서 `--remote`가 필요합니다.
+
+```powershell
+npx supabase db push --remote --dry-run   # 올라갈 파일 확인
+npx supabase db push --remote
+```
+
+`schema.sql`도 같이 고쳐 두면 새 프로젝트를 만들 때 바로 같은 구조가 됩니다.
+`supabase config push`는 쓰지 마세요(Auth 설정이 CLI 기본값으로 덮어써질 수 있음).
+
+### 보안 메모
+
+- 앱(publishable key)은 모든 테이블을 **읽기만** 할 수 있고, `profiles`는 로그인한 본인 행만 수정할 수 있습니다.
+  새 테이블을 만들면 Supabase 기본값으로 anon에게 모든 권한이 열리므로 RLS와 권한을 직접 정리하세요.
+- `foods.is_visible = false`인 품목은 RLS로 앱·API에서 숨겨집니다(대시보드에서는 보임).
+- `email_for_username`은 로그인 전에 불러야 해서 anon도 호출할 수 있습니다. 아이디를 알면 이메일을 알 수 있는데,
+  과제용이라 허용했습니다(Security Advisor 경고 2건은 이 때문).
+- 유출 비밀번호 검사(Leaked Password Protection)는 Pro 플랜 기능이라 꺼져 있습니다(Free 플랜).
+  대신 비밀번호는 최소 8자입니다(앱 검증 + Dashboard > Authentication > Providers > Email의 Minimum password length).
 
 ## 폴더 구조
 
@@ -117,6 +141,9 @@ lib/
   utils/dates.dart        날짜 계산 유틸
 supabase/schema.sql       DB 스키마 + RLS (현재 운영 DB 구조)
 supabase/migrations/      운영 DB 변경 이력
+supabase/seed.sql         운영 데이터 (회원 정보 제외)
+supabase/functions/       Edge Function (ai-chef)
+supabase/config.toml      CLI 설정 (함수 JWT 설정만)
 ```
 
 ## 출시 빌드 (Android)

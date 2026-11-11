@@ -31,7 +31,8 @@ String? validateEmail(String email) {
 }
 
 String? validatePassword(String password) {
-  if (password.length < 6) return '비밀번호는 6자 이상이어야 해요.';
+  // Supabase Auth의 Minimum password length와 같은 값 (README 보안 메모)
+  if (password.length < 8) return '비밀번호는 8자 이상이어야 해요.';
   return null;
 }
 

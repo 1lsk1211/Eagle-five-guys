@@ -11,8 +11,8 @@ void main() {
     expect(validateUsername('a' * 21), isNotNull);
     expect(validateEmail('me@example.com'), isNull);
     expect(validateEmail('me@example'), isNotNull);
-    expect(validatePassword('12345'), isNotNull);
-    expect(validatePassword('123456'), isNull);
+    expect(validatePassword('1234567'), isNotNull);
+    expect(validatePassword('12345678'), isNull);
   });
 
   test('turns Supabase auth errors into Korean messages', () {
