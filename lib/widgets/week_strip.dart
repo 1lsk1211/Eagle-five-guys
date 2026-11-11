@@ -13,10 +13,14 @@ class WeekStrip extends StatelessWidget {
     super.key,
     required this.selectedDate,
     required this.onChanged,
+    this.today,
   });
 
   final DateTime selectedDate;
   final ValueChanged<DateTime> onChanged;
+
+  /// 주면 선택한 날이 오늘이 아닐 때 '오늘' 버튼을 보여줌
+  final DateTime? today;
 
   DateTime _shift(int days) =>
       DateTime(selectedDate.year, selectedDate.month, selectedDate.day + days);
@@ -51,6 +55,11 @@ class WeekStrip extends StatelessWidget {
                   ),
                 ),
               ),
+              if (today case final today? when !isSameDay(today, selectedDate))
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: TodayButton(onPressed: () => onChanged(today)),
+                ),
               CircleArrowButton(
                 tooltip: '이전 주',
                 icon: Icons.chevron_left_rounded,

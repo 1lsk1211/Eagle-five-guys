@@ -18,6 +18,7 @@ class MapScreen extends StatefulWidget {
     super.key,
     required this.selectedDate,
     required this.onDateChanged,
+    this.today,
     required this.category,
     required this.onCategoryChanged,
     required this.spots,
@@ -30,6 +31,9 @@ class MapScreen extends StatefulWidget {
 
   final DateTime selectedDate;
   final ValueChanged<DateTime> onDateChanged;
+
+  /// 오늘 날짜. 주면 다른 날을 볼 때 '오늘' 버튼이 생김
+  final DateTime? today;
   final String category;
   final ValueChanged<String> onCategoryChanged;
 
@@ -138,6 +142,7 @@ class _MapScreenState extends State<MapScreen> {
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
           child: WeekStrip(
             selectedDate: widget.selectedDate,
+            today: widget.today,
             onChanged: widget.onDateChanged,
           ),
         ),

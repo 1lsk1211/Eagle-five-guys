@@ -367,6 +367,57 @@ class CircleArrowButton extends StatelessWidget {
   }
 }
 
+/// 날짜를 멀리 옮겼을 때 오늘로 돌아가는 작은 알약 버튼
+class TodayButton extends StatelessWidget {
+  const TodayButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '오늘로 돌아가기',
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: Material(
+        color: AppColors.accentSoft,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onPressed,
+          child: ConstrainedBox(
+            // 손가락으로 누르기 쉽게 최소 높이 확보
+            constraints: const BoxConstraints(minHeight: 32, minWidth: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.today_rounded,
+                    size: 15,
+                    color: AppColors.primaryDeep,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '오늘',
+                    style: TextStyle(
+                      color: AppColors.primaryDeep,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 void showComingSoon(BuildContext context) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
