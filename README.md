@@ -75,8 +75,10 @@ Supabase 값은 Supabase Dashboard의 **Project Settings → API**에서 확인�
 ### Supabase 데이터 준비
 
 1. 새 프로젝트라면 Supabase Dashboard > SQL Editor에서 [supabase/schema.sql](supabase/schema.sql)을 실행합니다.
-   (`food_groups`, `foods`, `regions`, `food_seasons`, `food_regions` 테이블과 읽기 전용 RLS 정책 생성 · 데이터는 없음)
+   (`food_groups`, `foods`, `regions`, `food_seasons`, `food_regions` 테이블과 읽기 전용 RLS 정책,
+   로그인용 `profiles` 테이블과 함수 생성 · 데이터는 없음)
    운영 DB에 반영된 변경 이력은 `supabase/migrations/`, 데이터 정제 기록은 `supabase/data_*.sql`에 있습니다.
+   운영 데이터까지 똑같이 넣으려면 이어서 [supabase/seed.sql](supabase/seed.sql)을 실행합니다(회원 정보 제외).
 2. 앱은 시작할 때 `foods`를 큰 분류(`food_groups`)·제철 월(`food_seasons`)·지역(`food_regions` → `regions`)과
    함께 한 번에 받아오고, 날짜·카테고리 필터는 앱 안에서 처리합니다. 검색 결과는 큰 분류별 폴더로 묶입니다.
 3. 키가 없거나, 연결에 실패하거나, 테이블이 비어 있으면 `lib/data/local_foods.dart`의 기본 데이터를 사용합니다.

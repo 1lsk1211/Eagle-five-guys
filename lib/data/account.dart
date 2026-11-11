@@ -54,7 +54,7 @@ String describeAuthError(AuthException error) {
 /// Supabase 로그인 상태. 로그인 안 해도 앱은 그대로 쓸 수 있음
 ///
 /// 계정은 웹(index.html)과 같은 방식: 이메일로 가입, 아이디는 `profiles` 테이블에 저장.
-/// 아이디로 로그인할 땐 `email_for_username` 함수(supabase_setup.sql)로 이메일을 찾음
+/// 아이디로 로그인할 땐 `email_for_username` 함수(supabase/schema.sql)로 이메일을 찾음
 class Account extends ChangeNotifier {
   Account({SupabaseClient? client})
     : _client =
@@ -170,7 +170,7 @@ class Account extends ChangeNotifier {
       // 함수가 아직 없으면(SQL 미실행) 원인을 알려 줌
       if (error.code == 'PGRST202') {
         throw const AccountException(
-          '아이디 로그인 준비가 안 됐어요. supabase_setup.sql의 4번을 실행해 주세요.',
+          '아이디 로그인 준비가 안 됐어요. supabase/schema.sql을 실행해 주세요.',
         );
       }
       throw const AccountException('서버에서 오류가 났어요. 잠시 후 다시 시도해 주세요.');
