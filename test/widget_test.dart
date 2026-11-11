@@ -7,6 +7,7 @@ import 'package:seasonal_table_seasonal_food/main.dart';
 import 'package:seasonal_table_seasonal_food/models/food_spot.dart';
 import 'package:seasonal_table_seasonal_food/theme.dart';
 import 'package:seasonal_table_seasonal_food/theme_mode.dart';
+import 'package:seasonal_table_seasonal_food/widgets/common.dart';
 
 void main() {
   setUp(() => KakaoConfig.useLiveMap = false);
@@ -37,6 +38,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('괴산 대추'), findsOneWidget);
     expect(find.text('고랭지 배추'), findsNothing);
+  });
+
+  testWidgets('today button returns to today after moving far away', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
+    await tester.pumpAndSettle();
+    final todayButton = find.byType(TodayButton);
+
+    // 오늘을 보고 있으면 버튼이 없음
+    expect(todayButton, findsNothing);
+
+    // 지도 탭: 몇 주 넘기면 버튼이 생기고, 누르면 오늘로 돌아옴
+    for (var i = 0; i < 6; i++) {
+      await tester.tap(find.byTooltip('다음 주'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('2026년 11월'), findsOneWidget);
+    expect(todayButton, findsOneWidget);
+    await tester.tap(todayButton);
+    await tester.pumpAndSettle();
+    expect(find.text('2026년 10월'), findsOneWidget);
+    expect(todayButton, findsNothing);
+
+    // 캘린더 탭: 몇 년 넘겨도 한 번에 돌아옴
+    await tester.tap(find.byKey(const ValueKey('nav-캘린더')));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 30; i++) {
+      await tester.tap(find.byTooltip('다음 달'));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('2029년 4월'), findsOneWidget);
+    await tester.tap(todayButton);
+    await tester.pumpAndSettle();
+    expect(find.text('2026년 10월'), findsOneWidget);
+    expect(todayButton, findsNothing);
   });
 
   testWidgets('calendar moves months and lists seasonal foods', (
@@ -90,10 +128,7 @@ void main() {
     // 칩이 아래쪽 떠 있는 메뉴 바에 안 가리게 화면 위쪽으로 올린 뒤 누름
     final fruitChip = find.text('과일 ${fruits.length}');
     // (drag는 관성 때문에 너무 멀리 밀릴 수 있어서 위치를 정해 바로 옮김)
-    await Scrollable.ensureVisible(
-      tester.element(fruitChip),
-      alignment: 0.2,
-    );
+    await Scrollable.ensureVisible(tester.element(fruitChip), alignment: 0.2);
     await tester.pumpAndSettle();
     await tester.tap(fruitChip);
     await tester.pumpAndSettle();

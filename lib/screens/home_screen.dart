@@ -14,6 +14,7 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.selectedDate,
     required this.onDateChanged,
+    this.today,
     required this.seasonalSpots,
     required this.onShowDetails,
     required this.onOpenCalendar,
@@ -23,6 +24,9 @@ class HomeScreen extends StatelessWidget {
 
   final DateTime selectedDate;
   final ValueChanged<DateTime> onDateChanged;
+
+  /// 오늘 날짜. 주면 다른 날을 볼 때 '오늘' 버튼이 생김
+  final DateTime? today;
 
   /// 선택한 달의 제철 음식 (카테고리 필터 없음)
   final List<FoodSpot> seasonalSpots;
@@ -50,7 +54,11 @@ class HomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, kFloatingNavSpace),
       children: [
-        WeekStrip(selectedDate: selectedDate, onChanged: onDateChanged),
+        WeekStrip(
+          selectedDate: selectedDate,
+          today: this.today,
+          onChanged: onDateChanged,
+        ),
         const SizedBox(height: 12),
         _AiChefCard(
           month: month,

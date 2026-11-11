@@ -242,6 +242,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       children: [
         HomeScreen(
           selectedDate: _selectedDate,
+          today: _today,
           onDateChanged: _setDate,
           seasonalSpots: seasonal,
           onShowDetails: _showDetails,
@@ -260,6 +261,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
         MapScreen(
           selectedDate: _selectedDate,
+          today: _today,
           onDateChanged: _setDate,
           category: _category,
           onCategoryChanged: _setCategory,

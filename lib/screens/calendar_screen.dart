@@ -220,18 +220,27 @@ class _MonthCalendar extends StatelessWidget {
                 icon: const Icon(Icons.chevron_left_rounded),
                 color: AppColors.icon,
               ),
-              Semantics(
-                container: true,
-                liveRegion: true,
-                child: Text(
-                  '$year년 $month월',
-                  style: TextStyle(
-                    color: AppColors.textStrong,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    container: true,
+                    liveRegion: true,
+                    child: Text(
+                      '$year년 $month월',
+                      style: TextStyle(
+                        color: AppColors.textStrong,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
                   ),
-                ),
+                  if (!isSameDay(today, selectedDate)) ...[
+                    const SizedBox(width: 8),
+                    TodayButton(onPressed: () => onDateChanged(today)),
+                  ],
+                ],
               ),
               IconButton(
                 tooltip: '다음 달',
