@@ -80,16 +80,16 @@ void main() {
       const Offset(0, -200),
     );
     expect(find.text('전체 ${october.length}'), findsOneWidget);
-    // 전체에서는 카테고리 소제목으로 묶어 보여줍니다.
-    // 소제목은 칩 바로 아래(화면 밖일 수도 있음)에 미리 그려져 있어요.
+    // 전체에선 카테고리 소제목으로 묶어서 보여줌.
+    // 소제목은 칩 바로 아래(화면 밖일 수도 있음)에 미리 그려져 있음
     expect(
       find.text('🍎 과일 ${fruits.length}', skipOffstage: false),
       findsOneWidget,
     );
 
-    // 칩이 아래쪽 떠 있는 메뉴 바에 가리지 않도록 화면 위쪽까지 올린 뒤 누릅니다.
+    // 칩이 아래쪽 떠 있는 메뉴 바에 안 가리게 화면 위쪽으로 올린 뒤 누름
     final fruitChip = find.text('과일 ${fruits.length}');
-    // (drag는 관성으로 너무 멀리 밀릴 수 있어, 위치를 정해서 바로 옮깁니다.)
+    // (drag는 관성 때문에 너무 멀리 밀릴 수 있어서 위치를 정해 바로 옮김)
     await Scrollable.ensureVisible(
       tester.element(fruitChip),
       alignment: 0.2,
@@ -115,7 +115,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('nav-MY')));
     await tester.pumpAndSettle();
-    // 데이터 상태 줄은 목록 맨 아래에 있어서 내려서 확인합니다.
+    // 데이터 상태 줄은 목록 맨 아래라 내려서 확인
     await tester.scrollUntilVisible(
       find.byIcon(Icons.cloud_outlined),
       200,
@@ -149,7 +149,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-홈')));
     await tester.pumpAndSettle();
 
-    // 주간 캘린더가 AI 도우미보다 위에 있어요.
+    // 주간 캘린더가 AI 도우미보다 위
     expect(
       tester.getTopLeft(find.text('2026년 10월')).dy,
       lessThan(tester.getTopLeft(find.text('AI 제철 도우미')).dy),
@@ -160,14 +160,14 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('오늘의 제철'), findsOneWidget);
-    // "이달에 끝나요"는 아래쪽이라 내려서 확인합니다.
+    // "이달에 끝나요"는 아래쪽이라 내려서 확인
     await tester.scrollUntilVisible(
       find.text('이달에 끝나요'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('이달에 끝나요'), findsOneWidget);
-    // 레시피 영역은 없어졌어요.
+    // 레시피 영역은 없어짐
     expect(find.textContaining('레시피'), findsNothing);
 
     await tester.ensureVisible(find.text(first.groupName).first);
@@ -195,7 +195,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    // 떠 있는 메뉴 바에 가리지 않게 조금 더 올립니다.
+    // 떠 있는 메뉴 바에 안 가리게 조금 더 올림
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
     await tester.pumpAndSettle();
     await tester.tap(find.text('다크'));

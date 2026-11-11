@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// 손가락으로 누르기 편한 최소 크기(Android 48dp, iOS 44pt 중 큰 쪽).
+/// 손가락으로 누르기 편한 최소 크기 (Android 48dp, iOS 44pt 중 큰 쪽)
 const double kMinTapSize = 48;
 
-/// 화면 아래 떠 있는 메뉴 바의 높이.
+/// 화면 아래 떠 있는 메뉴 바 높이
 const double kFloatingNavHeight = 64;
 
-/// 떠 있는 메뉴 바에 마지막 항목이 가려지지 않도록 목록 맨 아래에 두는 여백
-/// (바 높이 + 아래 띄움 + 숨 쉴 틈).
+/// 떠 있는 메뉴 바에 마지막 항목이 안 가려지게 목록 맨 아래 두는 여백
+/// (바 높이 + 아래 띄움 + 여유)
 const double kFloatingNavSpace = kFloatingNavHeight + 12 + 20;
 
 class SectionTitle extends StatelessWidget {
@@ -23,7 +23,7 @@ class SectionTitle extends StatelessWidget {
 
   final String title;
 
-  /// 제목 앞에 붙는 초록 아이콘.
+  /// 제목 앞에 붙는 초록 아이콘
   final IconData? icon;
   final String? action;
   final VoidCallback? onAction;
@@ -106,7 +106,7 @@ class PageTitle extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  /// 제목 글자와 다르게 읽혀야 할 때(예: "MY" → "내 정보").
+  /// 제목 글자와 다르게 읽혀야 할 때 (예: "MY" → "내 정보")
   final String? semanticsLabel;
 
   @override
@@ -138,10 +138,10 @@ class PageTitle extends StatelessWidget {
   }
 }
 
-/// 아이콘(또는 이모지) + 제목 + 설명 + 화살표로 이루어진 흰색 목록 행.
+/// 아이콘(또는 이모지) + 제목 + 설명 + 화살표로 된 목록 행
 ///
-/// [leading]은 장식으로 보고 스크린리더에서 읽지 않습니다(이모지가
-/// "빨간 사과"처럼 읽혀 이름과 겹치지 않도록).
+/// [leading]은 장식이라 스크린리더에서 안 읽음 (이모지가
+/// "빨간 사과"처럼 읽혀서 이름과 겹치지 않게)
 class InfoRow extends StatelessWidget {
   const InfoRow({
     super.key,
@@ -166,7 +166,7 @@ class InfoRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: AppColors.card,
-        // 흰 바탕 위에서도 카드가 구분되도록 가는 테두리를 둡니다.
+        // 바탕 위에서도 카드가 구분되게
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         clipBehavior: Clip.antiAlias,
         child: Semantics(
@@ -224,7 +224,7 @@ class InfoRow extends StatelessWidget {
 }
 
 /// 선택할 수 있는 알약 모양 칩. 보이는 높이는 작아도 누르는 영역은
-/// [kMinTapSize] 이상이고, 스크린리더에 "선택됨" 상태를 알려 줍니다.
+/// [kMinTapSize] 이상이고, 스크린리더에 "선택됨" 상태를 알려 줌
 class SelectChip extends StatelessWidget {
   const SelectChip({
     super.key,
@@ -239,10 +239,10 @@ class SelectChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  /// 화면 글자와 다르게 읽혀야 할 때(예: "과일 필터").
+  /// 화면 글자와 다르게 읽혀야 할 때 (예: "과일 필터")
   final String? semanticsLabel;
 
-  /// 지도 위처럼 바탕과 구분되도록 그림자를 줄 때.
+  /// 지도 위처럼 바탕과 구분되게 그림자를 줄 때
   final bool elevated;
 
   @override
@@ -289,11 +289,11 @@ class SelectChip extends StatelessWidget {
   }
 }
 
-/// 섹션 사이 가는 가로선. 흰 화면이 한 덩어리로 보이지 않게 나눕니다.
+/// 섹션 사이 가는 가로선. 화면이 한 덩어리로 안 보이게 나눔
 class SectionDivider extends StatelessWidget {
   const SectionDivider({super.key, this.space = 28});
 
-  /// 선 위아래 여백을 합친 높이.
+  /// 선 위아래 여백까지 합친 높이
   final double space;
 
   @override
@@ -302,7 +302,7 @@ class SectionDivider extends StatelessWidget {
   }
 }
 
-/// 연회색 바탕 위에 올리는 흰 둥근 카드(대시보드 스타일의 기본 단위).
+/// 연회색 바탕 위에 올리는 둥근 카드 (대시보드 스타일 기본 단위)
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -314,7 +314,7 @@ class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
 
-  /// 카드 색. 없으면 지금 모드의 카드 색입니다.
+  /// 카드 색. 없으면 지금 모드의 카드 색
   final Color? color;
 
   @override
@@ -331,7 +331,7 @@ class AppCard extends StatelessWidget {
   }
 }
 
-/// 카드 오른쪽 위의 동그란 `↗` 버튼. 보이는 원은 32, 누르는 영역은 48.
+/// 카드 오른쪽 위 동그란 `↗` 버튼. 보이는 원은 32, 누르는 영역은 48
 class CircleArrowButton extends StatelessWidget {
   const CircleArrowButton({
     super.key,
@@ -345,7 +345,7 @@ class CircleArrowButton extends StatelessWidget {
   final VoidCallback onPressed;
   final IconData icon;
 
-  /// 어두운 카드 위에 놓일 때.
+  /// 어두운 카드 위에 놓일 때
   final bool dark;
 
   @override

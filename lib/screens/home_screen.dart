@@ -6,9 +6,9 @@ import '../utils/dates.dart';
 import '../widgets/common.dart';
 import '../widgets/week_strip.dart';
 
-/// 홈 탭. 위에서부터 주간 캘린더 → AI 제철 도우미 → 숫자 요약 → 오늘의 제철 → 이달에 끝나요.
+/// 홈 탭. 위에서부터 주간 캘린더 → AI 제철 도우미 → 숫자 요약 → 오늘의 제철 → 이달에 끝나요
 ///
-/// 연회색 바탕 위에 흰 둥근 카드로 나눠 담는 대시보드 스타일입니다.
+/// 연회색 바탕 위에 둥근 카드로 나눠 담는 대시보드 스타일
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -24,15 +24,15 @@ class HomeScreen extends StatelessWidget {
   final DateTime selectedDate;
   final ValueChanged<DateTime> onDateChanged;
 
-  /// 선택한 달의 제철 음식(카테고리 필터 없음).
+  /// 선택한 달의 제철 음식 (카테고리 필터 없음)
   final List<FoodSpot> seasonalSpots;
   final ValueChanged<FoodSpot> onShowDetails;
   final VoidCallback onOpenCalendar;
 
-  /// AI 제철 셰프에게 보낸 질문.
+  /// AI 제철 셰프에게 보낸 질문
   final ValueChanged<String> onAskChef;
 
-  /// 지난달 제철 음식 수(큰 분류 기준). "지난달보다 +N"에 씁니다.
+  /// 지난달 제철 음식 수 (큰 분류 기준). "지난달보다 +N"에 씀
   final int? lastMonthCount;
 
   @override
@@ -40,7 +40,7 @@ class HomeScreen extends StatelessWidget {
     final month = selectedDate.month;
     final today = uniqueByGroup(seasonalSpots);
     final nextMonth = month % 12 + 1;
-    // 이번 달까지만 제철이고 다음 달에는 끝나는 음식.
+    // 이번 달까지만 제철이고 다음 달엔 끝나는 음식
     final ending = [
       for (final spot in today)
         if (!spot.isInSeason(nextMonth)) spot,
@@ -58,7 +58,7 @@ class HomeScreen extends StatelessWidget {
           onAsk: onAskChef,
         ),
         const SizedBox(height: 12),
-        // 숫자 요약 카드 두 개를 나란히.
+        // 숫자 요약 카드 두 개 나란히
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,7 +140,7 @@ class HomeScreen extends StatelessWidget {
               if (ending.isEmpty)
                 const _EmptyText('이번 달에 끝나는 제철 음식이 없어요.')
               else
-                // 한 줄에 하나씩.
+                // 한 줄에 하나씩
                 for (final spot in ending)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -157,7 +157,7 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// "이번 달 제철 N가지 · 지난달보다 ±k" 숫자 카드.
+/// "이번 달 제철 N가지 · 지난달보다 ±k" 숫자 카드
 class _CountCard extends StatelessWidget {
   const _CountCard({
     required this.count,
@@ -167,7 +167,7 @@ class _CountCard extends StatelessWidget {
 
   final int count;
 
-  /// 지난달 제철 음식 수. 모르면 null이라 비교 배지를 숨깁니다.
+  /// 지난달 제철 음식 수. 모르면 null이라 비교 배지 숨김
   final int? lastMonth;
   final VoidCallback onOpen;
 
@@ -240,7 +240,7 @@ class _CountCard extends StatelessWidget {
   }
 }
 
-/// 검정 요약 카드: "이달에 끝나요 N가지 · D-k".
+/// 감빛 요약 카드: "곧 끝나는 제철 N가지 · D-k"
 class _EndingSummaryCard extends StatelessWidget {
   const _EndingSummaryCard({required this.count, required this.daysLeft});
 
@@ -254,7 +254,7 @@ class _EndingSummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         gradient: LinearGradient(
-          // 글자가 있는 왼쪽은 진하게, 오른쪽 위만 밝게 해 흰 글자가 잘 읽히게 합니다.
+          // 글자 있는 왼쪽은 진하게, 오른쪽 위만 밝게 (흰 글자 잘 보이게)
           begin: Alignment.centerLeft,
           end: Alignment.topRight,
           colors: [AppColors.warm, AppColors.warmStrong],
@@ -295,7 +295,7 @@ class _EndingSummaryCard extends StatelessWidget {
   }
 }
 
-/// `32가지`처럼 큰 숫자 + 작은 단위.
+/// `32가지`처럼 큰 숫자 + 작은 단위
 class _BigNumber extends StatelessWidget {
   const _BigNumber(this.value, {required this.color});
 
@@ -326,7 +326,7 @@ class _BigNumber extends StatelessWidget {
   }
 }
 
-/// 같은 큰 분류(사과, 배 …)는 처음 나온 하나만 남깁니다.
+/// 같은 큰 분류(사과, 배 …)는 처음 나온 하나만 남김
 List<FoodSpot> uniqueByGroup(List<FoodSpot> spots) {
   final seen = <String>{};
   return [
@@ -377,7 +377,7 @@ class _Badge extends StatelessWidget {
   }
 }
 
-/// "오늘의 제철" 가로 카드. 타일 안에 음식 이모지를 크게 넣습니다.
+/// "오늘의 제철" 가로 카드. 타일 안에 음식 이모지를 크게
 class _SeasonCard extends StatelessWidget {
   const _SeasonCard({required this.spot, required this.onTap});
 
@@ -436,7 +436,7 @@ class _SeasonCard extends StatelessWidget {
   }
 }
 
-/// "이달에 끝나요" 카드(한 줄에 하나).
+/// "이달에 끝나요" 카드 (한 줄에 하나)
 class _EndingCard extends StatelessWidget {
   const _EndingCard({required this.spot, required this.onTap});
 
@@ -513,7 +513,7 @@ class _EndingCard extends StatelessWidget {
   }
 }
 
-/// "AI 제철 도우미" 입력 카드. 보낸 질문은 [onAsk]로 넘깁니다.
+/// "AI 제철 도우미" 입력 카드. 보낸 질문은 [onAsk]로 넘김
 class _AiChefCard extends StatefulWidget {
   const _AiChefCard({
     required this.month,
@@ -523,7 +523,7 @@ class _AiChefCard extends StatefulWidget {
 
   final int month;
 
-  /// 이 달의 대표 제철 음식(최대 2개). 추천 칩에 씁니다.
+  /// 이 달 대표 제철 음식 (최대 2개). 추천 칩에 씀
   final List<String> foods;
   final ValueChanged<String> onAsk;
 
@@ -565,15 +565,15 @@ class _AiChefCardState extends State<_AiChefCard> {
       '이번 주 장보기',
     ];
 
-    // MY 알림 카드처럼 감빛 그라데이션에 흰 글자를 쓰는 강조 카드.
+    // MY 알림 카드처럼 감빛 그라데이션 + 흰 글자 강조 카드
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-      // 옆으로 밀리는 예시 칩이 카드 밖으로 삐져나오지 않도록 카드 모양대로 자릅니다.
+      // 옆으로 밀리는 예시 칩이 카드 밖으로 안 삐져나오게 카드 모양대로 자름
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         gradient: LinearGradient(
-          // 글자가 있는 왼쪽은 진하게, 오른쪽 위만 밝게 해 흰 글자가 잘 읽히게 합니다.
+          // 글자 있는 왼쪽은 진하게, 오른쪽 위만 밝게 (흰 글자 잘 보이게)
           begin: Alignment.centerLeft,
           end: Alignment.topRight,
           colors: [AppColors.warm, AppColors.warmStrong],
@@ -610,7 +610,7 @@ class _AiChefCardState extends State<_AiChefCard> {
           const SizedBox(height: 14),
           _buildInput(),
           const SizedBox(height: 2),
-          // 예시 문구는 화면 폭과 상관없이 항상 한 줄. 넘치면 옆으로 밀어 봅니다.
+          // 예시 문구는 화면 폭 상관없이 항상 한 줄. 넘치면 옆으로 밀어서 봄
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
@@ -651,12 +651,12 @@ class _AiChefCardState extends State<_AiChefCard> {
                 hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
                 border: InputBorder.none,
                 isDense: true,
-                // 입력칸 자체도 48 높이로 눌리게 합니다.
+                // 입력칸 자체도 48 높이로 눌리게
                 constraints: const BoxConstraints(minHeight: kMinTapSize),
               ),
             ),
           ),
-          // 보이는 버튼은 42, 누르는 영역은 48입니다.
+          // 보이는 버튼은 42, 누르는 영역은 48
           IconButton(
             tooltip: '보내기',
             onPressed: _submit,
@@ -684,7 +684,7 @@ String _seasonOf(int month) => switch (month) {
   _ => '겨울',
 };
 
-/// `사과` → `로`, `감귤` → `로`, `밤` → `으로`.
+/// `사과` → `로`, `감귤` → `로`, `밤` → `으로`
 String _withParticle(String word) {
   final code = word.codeUnitAt(word.length - 1) - 0xAC00;
   if (code < 0 || code > 11171) return '로';
@@ -700,7 +700,7 @@ class _SuggestionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 보이는 칩은 작지만 위아래 투명 여백까지 눌리도록 해 48 높이를 확보합니다.
+    // 보이는 칩은 작아도 위아래 투명 여백까지 눌려서 48 높이 확보
     return Semantics(
       container: true,
       button: true,

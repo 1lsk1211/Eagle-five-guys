@@ -4,10 +4,10 @@ import '../theme.dart';
 import '../utils/dates.dart';
 import 'common.dart';
 
-/// 선택한 날짜가 속한 한 주(일~토)를 보여주고, 화살표로 주 단위 이동합니다.
+/// 선택한 날짜가 있는 한 주(일~토)를 보여주고, 화살표로 주 단위 이동
 ///
-/// 디자인 시안처럼 일요일은 빨강, 토요일은 파랑으로, 선택한 날은 요일과 날짜를
-/// 함께 감싸는 감빛 알약으로 보여줍니다.
+/// 일요일은 빨강, 토요일은 파랑, 선택한 날은 요일·날짜를
+/// 같이 감싸는 감빛 알약
 class WeekStrip extends StatelessWidget {
   const WeekStrip({
     super.key,
@@ -29,7 +29,7 @@ class WeekStrip extends StatelessWidget {
       (i) => DateTime(weekStart.year, weekStart.month, weekStart.day + i),
     );
 
-    // 흰 둥근 카드 안에 담습니다(대시보드 스타일).
+    // 둥근 카드 안에 담음 (대시보드 스타일)
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 2, 6, 10),
       child: Column(

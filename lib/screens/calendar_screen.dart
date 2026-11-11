@@ -21,7 +21,7 @@ class CalendarScreen extends StatefulWidget {
   final DateTime today;
   final ValueChanged<DateTime> onDateChanged;
 
-  /// 선택한 달의 제철 음식(카테고리 필터 없음).
+  /// 선택한 달의 제철 음식 (카테고리 필터 없음)
   final List<FoodSpot> seasonalSpots;
   final ValueChanged<FoodSpot> onShowDetails;
 
@@ -30,7 +30,7 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  /// 목록에서 볼 카테고리. 지도 탭의 카테고리 필터와는 따로 움직입니다.
+  /// 목록에서 볼 카테고리. 지도 탭 필터와는 따로 움직임
   String _category = allCategory;
 
   @override
@@ -43,7 +43,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             if (spot.category == category) spot,
         ],
     }..removeWhere((_, list) => list.isEmpty);
-    // 달을 바꿔 고른 카테고리가 없어지면 전체를 보여줍니다.
+    // 달을 바꿔서 고른 카테고리가 없어지면 전체 보기
     final category = byCategory.containsKey(_category)
         ? _category
         : allCategory;
@@ -106,7 +106,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   ];
 
   /// 검색과 같은 폴더 구조. 같은 큰 분류(사과, 배 …)를 한 폴더로 묶고,
-  /// 폴더를 누르면 지역 목록이 열리고, 지역을 고르면 상세를 보여줍니다.
+  /// 폴더 누르면 지역 목록, 지역 고르면 상세
   List<Widget> _buildFolders(List<FoodSpot> spots) {
     final groups = <String, List<FoodSpot>>{};
     for (final spot in spots) {
@@ -140,7 +140,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 }
 
-/// 카테고리별 개수가 붙은 가로 스크롤 칩 줄.
+/// 카테고리별 개수가 붙은 가로 스크롤 칩 줄
 class _CategoryChips extends StatelessWidget {
   const _CategoryChips({
     required this.counts,
@@ -148,7 +148,7 @@ class _CategoryChips extends StatelessWidget {
     required this.onSelected,
   });
 
-  /// 보여줄 카테고리와 개수. 들어 있는 순서대로 칩을 그립니다.
+  /// 보여줄 카테고리와 개수. 들어 있는 순서대로 칩을 그림
   final Map<String, int> counts;
   final String selected;
   final ValueChanged<String> onSelected;
@@ -197,7 +197,7 @@ class _MonthCalendar extends StatelessWidget {
     final dayCount = daysInMonth(year, month);
     final leadingDays = DateTime(year, month).weekday % 7;
     final totalCells = ((leadingDays + dayCount) / 7).ceil() * 7;
-    // 글자 크기를 키우면 날짜 동그라미도 같이 커지도록 합니다(칸 높이 안에서).
+    // 글자 크기를 키우면 날짜 동그라미도 같이 커짐 (칸 높이 안에서)
     final circle = MediaQuery.textScalerOf(context)
         .scale(36)
         .clamp(36, 46)
@@ -243,7 +243,7 @@ class _MonthCalendar extends StatelessWidget {
           ),
           Divider(height: 1, color: AppColors.border),
           const SizedBox(height: 12),
-          // 요일은 날짜 칸마다 읽어 주므로 머리글은 스크린리더에서 뺍니다.
+          // 요일은 날짜 칸마다 읽어 줘서 머리글은 스크린리더에서 뺌
           ExcludeSemantics(
             child: Row(
               children: [
@@ -304,7 +304,7 @@ class _MonthCalendar extends StatelessWidget {
                             ? AppColors.accentSoft
                             : Colors.transparent,
                         shape: BoxShape.circle,
-                        // 오늘은 색만이 아니라 테두리 모양으로도 구분합니다.
+                        // 오늘은 색뿐 아니라 테두리 모양으로도 구분
                         border: isToday
                             ? Border.all(color: AppColors.accent, width: 2.5)
                             : null,

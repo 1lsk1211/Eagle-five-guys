@@ -21,8 +21,8 @@ import 'my_screen.dart';
 import 'saved_screen.dart';
 import 'search_screen.dart';
 
-/// 앱 전체가 공유하는 상태(선택 날짜, 카테고리, 선택한 핀, 데이터)를 들고
-/// 하단 탭 4개를 보여줍니다.
+/// 앱 전체가 같이 쓰는 상태(선택 날짜, 카테고리, 선택한 핀, 데이터)를 들고
+/// 하단 탭 4개를 보여줌
 class HomeShell extends StatefulWidget {
   const HomeShell({
     super.key,
@@ -34,7 +34,7 @@ class HomeShell extends StatefulWidget {
   final FoodRepository repository;
   final DateTime initialDate;
 
-  /// 화면 모드(라이트·다크·시스템) 설정. MY 화면에서 바꿉니다.
+  /// 화면 모드(라이트·다크·시스템) 설정. MY에서 바꿈
   final ThemeModeController? themeMode;
 
   @override
@@ -55,10 +55,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final _aiChef = AiChef();
   final _account = Account();
 
-  /// 검색에서 음식을 고를 때마다 1씩 올려 지도가 그 핀으로 이동하게 합니다.
+  /// 검색에서 음식 고를 때마다 1씩 올려서 지도가 그 핀으로 이동
   int _mapFocusRequest = 0;
 
-  // setState 콜백이 Future를 반환하면 예외가 나므로 화살표 대신 블록으로 씁니다.
+  // setState 콜백이 Future를 반환하면 예외가 나서 화살표 대신 블록으로 씀
   void _reload() => setState(() {
     _dataFuture = widget.repository.load();
   });
@@ -73,8 +73,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
   }
 
-  /// 앱으로 돌아올 때, 지금 인터넷 없이 보던 중이면 조용히 다시 받아 봅니다.
-  /// 받는 동안에도 보던 화면은 그대로 두고, 성공했을 때만 바꿉니다.
+  /// 앱으로 돌아왔을 때 인터넷 없이 보던 중이면 몰래 다시 받아 봄.
+  /// 받는 동안 보던 화면은 그대로, 성공했을 때만 바꿈
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _retryIfOffline();
@@ -98,7 +98,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// 상세 시트를 엽니다. "다른 산지"를 보여주려고 전체 목록도 넘깁니다.
+  /// 상세 시트 열기. "다른 산지" 보여주려고 전체 목록도 넘김
   Future<void> _showDetails(FoodSpot spot) async {
     final data = await _dataFuture;
     if (!mounted) return;
@@ -129,7 +129,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         builder: (_) => AiChefScreen(
           chef: _aiChef,
           month: _selectedDate.month,
-          // `성주 토마토`, `논공 찰토마토`처럼 지역별로 흩어진 이름 대신 큰 분류로 보냅니다.
+          // `성주 토마토`, `논공 찰토마토`처럼 지역별로 흩어진 이름 대신 큰 분류로 보냄
           foods: [for (final spot in seasonal) spot.groupName],
           initialQuestion: question,
         ),
@@ -150,8 +150,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (spot != null) _showOnMap(spot);
   }
 
-  /// 고른 음식을 지도에서 보여줍니다. 지금 제철이 아니면 지도에 핀이 없으므로
-  /// 다음 제철 달의 1일로 날짜를 옮깁니다.
+  /// 고른 음식을 지도에서 보여줌. 지금 제철이 아니면 지도에 핀이 없어서
+  /// 다음 제철 달 1일로 날짜를 옮김
   void _showOnMap(FoodSpot spot) => setState(() {
     final current = _selectedDate.month;
     if (!spot.isInSeason(current)) {
@@ -167,7 +167,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _mapFocusRequest++;
   });
 
-  /// 선택한 핀이 지금 필터에 없으면 첫 번째 핀을 대신 보여줍니다.
+  /// 선택한 핀이 지금 필터에 없으면 첫 번째 핀을 대신 보여줌
   FoodSpot? _resolveSelected(List<FoodSpot> visible) {
     if (visible.isEmpty) return null;
     return visible.firstWhere(
@@ -178,7 +178,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    // 상태 표시줄 아이콘도 모드에 맞춰 밝게/어둡게 바꿉니다.
+    // 상태 표시줄 아이콘도 모드에 맞춰 밝게/어둡게
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppColors.dark
           ? SystemUiOverlayStyle.light
@@ -188,8 +188,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           child: Column(
             children: [
               _Header(today: _today, onSearch: _openSearch),
-              // 메뉴 바는 화면 위에 떠 있고, 뒤로 콘텐츠가 비쳐 보입니다.
-              // 각 화면은 맨 아래에 kFloatingNavSpace만큼 여백을 둡니다.
+              // 메뉴 바는 화면 위에 떠 있고 뒤로 콘텐츠가 비쳐 보임.
+              // 각 화면은 맨 아래에 kFloatingNavSpace만큼 여백을 둠
               Expanded(
                 child: Stack(
                   children: [
@@ -235,8 +235,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       category: _category,
     );
 
-    // IndexedStack은 탭을 바꿔도 화면을 유지하므로 카카오 지도(WebView)가
-    // 매번 다시 로드되지 않습니다.
+    // IndexedStack은 탭을 바꿔도 화면을 유지해서 카카오 지도(WebView)가
+    // 매번 다시 로딩되지 않음
     return IndexedStack(
       index: _tabIndex,
       children: [
@@ -268,7 +268,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           onSpotSelected: (id) => setState(() => _selectedSpotId = id),
           onShowDetails: _showDetails,
           focusRequest: _mapFocusRequest,
-          // 서버에 못 닿았으면 카카오 지도도 못 불러오니 앱에 그려 둔 지도를 씁니다.
+          // 서버에 못 닿았으면 카카오 지도도 못 불러오니 앱에 그린 지도 사용
           offline: data.offline,
         ),
         MyScreen(
@@ -286,7 +286,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 }
 
-/// 맨 위 머리글(디자인 시안처럼 오늘 날짜 + 앱 이름 + 검색).
+/// 맨 위 머리글 (오늘 날짜 + 앱 이름 + 검색)
 class _Header extends StatelessWidget {
   const _Header({required this.today, required this.onSearch});
 
@@ -341,7 +341,7 @@ class _Header extends StatelessWidget {
     );
   }
 
-  /// 보이는 동그라미는 40, 누르는 영역은 테마 설정(padded)으로 48입니다.
+  /// 보이는 동그라미는 40, 누르는 영역은 테마 설정(padded)으로 48
   Widget _headerButton(IconData icon, String tooltip, VoidCallback onTap) {
     return IconButton(
       tooltip: tooltip,
@@ -356,10 +356,10 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// 화면 아래에 떠 있는 알약 모양 메뉴 바.
+/// 화면 아래 떠 있는 알약 모양 메뉴 바
 ///
-/// 하나로 이어진 반투명 바 안에 탭 4개가 있고, 고른 탭만 감빛 알약으로
-/// 넓어지며 이름이 보입니다. 나머지 탭은 아이콘만 보여줍니다.
+/// 하나로 이어진 반투명 바 안에 탭 4개. 고른 탭만 감빛 알약으로
+/// 넓어지면서 이름이 보이고, 나머지는 아이콘만
 class _BottomNavigation extends StatelessWidget {
   const _BottomNavigation({required this.currentIndex, required this.onTap});
 
@@ -374,13 +374,13 @@ class _BottomNavigation extends StatelessWidget {
     (Icons.person_outline_rounded, Icons.person_rounded, 'MY', '내 정보'),
   ];
 
-  /// 고른 탭이 다른 탭보다 몇 배 넓은지.
+  /// 고른 탭이 다른 탭보다 몇 배 넓은지
   static const _selectedFlex = 2.1;
 
   @override
   Widget build(BuildContext context) {
     const radius = BorderRadius.all(Radius.circular(kFloatingNavHeight / 2));
-    // 그림자는 잘리지 않게 바깥에, 흐림 효과는 둥근 모양 안쪽에 둡니다.
+    // 그림자는 안 잘리게 바깥에, 흐림 효과는 둥근 모양 안쪽에
     return DecoratedBox(
       decoration: const BoxDecoration(
         borderRadius: radius,
@@ -473,7 +473,7 @@ class _NavItem extends StatelessWidget {
           width: width,
           height: kFloatingNavHeight,
           alignment: Alignment.center,
-          // 보이는 알약(50)은 바(64)보다 조금 작게, 누르는 영역은 바 높이 전체.
+          // 보이는 알약(50)은 바(64)보다 조금 작게, 누르는 영역은 바 높이 전체
           child: AnimatedContainer(
             duration: _duration,
             curve: Curves.easeOutCubic,
@@ -501,7 +501,7 @@ class _NavItem extends StatelessWidget {
                     size: 23,
                     color: selected ? AppColors.onPrimary : AppColors.inactive,
                   ),
-                  // 고른 탭만 이름이 나타납니다.
+                  // 고른 탭만 이름이 나옴
                   AnimatedSize(
                     duration: _duration,
                     curve: Curves.easeOutCubic,

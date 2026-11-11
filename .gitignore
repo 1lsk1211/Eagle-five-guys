@@ -56,3 +56,9 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 *Zone.Identifier
+
+# 테스트 결과 임시 파일
+test_log.txt
+
+# Supabase CLI가 연결 정보를 저장하는 폴더 (각자 PC에만)
+supabase/.temp/

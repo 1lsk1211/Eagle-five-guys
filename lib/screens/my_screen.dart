@@ -28,14 +28,14 @@ class MyScreen extends StatelessWidget {
   final SavedFoods savedFoods;
   final VoidCallback onOpenSaved;
 
-  /// 관심 식재료 카드를 누르면 상세를 엽니다.
+  /// 관심 식재료 카드 누르면 상세 열기
   final ValueChanged<FoodSpot> onShowDetails;
 
-  /// 지금 보고 있는 달. "지금 제철"/"N월부터"를 정합니다.
+  /// 지금 보는 달. "지금 제철"/"N월부터" 판단용
   final int month;
   final Account account;
 
-  /// 화면 모드 설정. 없으면 설정 카드를 숨깁니다.
+  /// 화면 모드 설정. 없으면 설정 카드 숨김
   final ThemeModeController? themeMode;
 
   @override
@@ -91,7 +91,7 @@ class MyScreen extends StatelessWidget {
           _ThemeModeCard(controller: controller),
           const SizedBox(height: 12),
         ],
-        // 메뉴 행은 카드 하나에 담고 가는 선으로 나눕니다.
+        // 메뉴 행은 카드 하나에 담고 가는 선으로 나눔
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Column(
@@ -167,7 +167,7 @@ class _ProfileCard extends StatelessWidget {
 
   final Account account;
 
-  /// 프로필 아래 숫자 3칸 요약 (숫자, 이름).
+  /// 프로필 아래 숫자 3칸 요약 (숫자, 이름)
   final List<(int, String)> stats;
 
   void _openLogin(BuildContext context) {
@@ -320,7 +320,7 @@ class _StatBox extends StatelessWidget {
   }
 }
 
-/// 감빛 그라데이션 안내 카드 — 관심 식재료 제철 알림(알림 기능은 준비 중).
+/// 감빛 그라데이션 안내 카드: 관심 식재료 제철 알림 (알림 기능은 준비 중)
 class _AlertPromo extends StatelessWidget {
   const _AlertPromo({required this.names});
 
@@ -336,9 +336,9 @@ class _AlertPromo extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        // 홈 강조 카드와 같은 감빛 그라데이션.
+        // 홈 강조 카드와 같은 감빛 그라데이션
         gradient: LinearGradient(
-          // 글자가 있는 왼쪽은 진하게, 오른쪽 위만 밝게 해 흰 글자가 잘 읽히게 합니다.
+          // 글자 있는 왼쪽은 진하게, 오른쪽 위만 밝게 (흰 글자 잘 보이게)
           begin: Alignment.centerLeft,
           end: Alignment.topRight,
           colors: [AppColors.warm, AppColors.warmStrong],
@@ -385,7 +385,7 @@ class _AlertPromo extends StatelessWidget {
   }
 }
 
-/// 메뉴 한 줄(카드 안에서 가는 선으로 나뉨).
+/// 메뉴 한 줄 (카드 안에서 가는 선으로 나뉨)
 class _MenuRow extends StatelessWidget {
   const _MenuRow({
     required this.icon,
@@ -460,7 +460,7 @@ class _MenuRow extends StatelessWidget {
   }
 }
 
-/// "관심 식재료" — 상세에서 하트(♥)를 누른 음식. 가로로 넘겨 봅니다.
+/// "관심 식재료": 상세에서 하트(♥) 누른 음식. 가로로 넘겨 봄
 class _FavoriteFoods extends StatelessWidget {
   const _FavoriteFoods({
     required this.spots,
@@ -593,7 +593,7 @@ class _FavoriteCard extends StatelessWidget {
   }
 }
 
-/// 화면 모드 고르기: 라이트 / 다크 / 시스템(휴대폰 설정 따라감).
+/// 화면 모드 고르기: 라이트 / 다크 / 시스템 (휴대폰 설정 따라감)
 class _ThemeModeCard extends StatelessWidget {
   const _ThemeModeCard({required this.controller});
 
