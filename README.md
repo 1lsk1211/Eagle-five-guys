@@ -126,7 +126,7 @@ npx supabase db push --remote
 - `email_for_username`은 로그인 전에 불러야 해서 anon도 호출할 수 있습니다. 아이디를 알면 이메일을 알 수 있는데,
   과제용이라 허용했습니다(Security Advisor 경고 2건은 이 때문).
 - 유출 비밀번호 검사(Leaked Password Protection)는 Pro 플랜 기능이라 꺼져 있습니다(Free 플랜).
-  대신 비밀번호는 최소 8자입니다(앱 검증 + Dashboard > Authentication > Providers > Email의 Minimum password length).
+  대신 비밀번호는 최소 8자입니다(앱 검증 + Dashboard > Authentication > Sign In / Providers > Email의 Minimum password length, 현재 8).
 
 ## 폴더 구조
 
