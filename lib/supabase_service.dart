@@ -10,7 +10,7 @@ abstract final class SupabaseService {
   static bool get isConfigured => SupabaseConfig.isConfigured;
   static bool get isInitialized => _isInitialized;
 
-  /// 초기화가 실패했다면 그 원인. 실패해도 앱은 기본 데이터로 계속 동작합니다.
+  /// 초기화 실패 원인. 실패해도 앱은 기본 데이터로 계속 동작
   static Object? get initError => _initError;
 
   static SupabaseClient get client {

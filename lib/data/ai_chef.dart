@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../supabase_service.dart';
 
-/// 대화 한 마디. [fromUser]가 false면 AI의 답입니다.
+/// 대화 한 마디. [fromUser]가 false면 AI 답
 class ChatTurn {
   const ChatTurn({required this.text, required this.fromUser});
 
@@ -12,7 +12,7 @@ class ChatTurn {
   final bool fromUser;
 }
 
-/// 사용자에게 그대로 보여줄 수 있는 문구를 담은 오류.
+/// 화면에 그대로 보여줄 문구를 담은 오류
 class AiChefException implements Exception {
   const AiChefException(this.message);
 
@@ -22,18 +22,17 @@ class AiChefException implements Exception {
   String toString() => message;
 }
 
-/// 제철 식재료 기반 메뉴를 추천받습니다.
+/// 제철 식재료로 메뉴 추천받기
 ///
-/// NVIDIA API 키를 앱에 넣지 않으려고, 실제 호출은 Supabase Edge Function
-/// (`supabase/functions/ai-chef`)이 서버에서 합니다.
+/// NVIDIA API 키를 앱에 안 넣으려고, 실제 호출은 Supabase Edge Function
+/// (`supabase/functions/ai-chef`)이 서버에서 함
 class AiChef {
-  /// [functions]를 주지 않으면 앱의 Supabase client를 씁니다(테스트에서 바꿔 끼움).
+  /// [functions]를 안 주면 앱의 Supabase client 사용 (테스트에서 바꿔 끼움)
   AiChef({this._functions});
 
   static const functionName = 'ai-chef';
 
-  /// 토큰을 아끼려고 보내는 제철 식재료와 대화 기록의 수를 제한합니다.
-  /// 서버(Edge Function)에서도 같은 제한을 한 번 더 겁니다.
+  /// 토큰 아끼려고 보내는 식재료·대화 수 제한 (서버에서도 한 번 더 제한)
   static const _maxFoods = 40;
   static const _maxTurns = 6;
 
@@ -75,7 +74,7 @@ class AiChef {
     } on TimeoutException {
       throw const AiChefException('응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.');
     } on FunctionsFetchException {
-      // 응답을 받기 전에 실패(네트워크 끊김 등)
+      // 응답 받기 전에 실패 (네트워크 끊김 등)
       throw const AiChefException('인터넷 연결을 확인해 주세요.');
     } on FunctionException catch (error) {
       throw AiChefException(_describe(error));

@@ -5,7 +5,7 @@ bool isSameDay(DateTime a, DateTime b) =>
 
 int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
 
-/// [months]만큼 이동하되, 31일 → 2월처럼 없는 날짜는 그 달의 마지막 날로 맞춥니다.
+/// [months]만큼 이동. 31일 → 2월처럼 없는 날짜는 그 달 마지막 날로
 DateTime addMonths(DateTime date, int months) {
   final firstOfMonth = DateTime(date.year, date.month + months);
   final lastDay = daysInMonth(firstOfMonth.year, firstOfMonth.month);

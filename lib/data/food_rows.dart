@@ -4,10 +4,10 @@ import '../models/food_spot.dart';
 import 'region_coords.dart';
 
 /// Supabase `foods` 행 하나(`food_seasons`, `food_regions(regions)` 포함)를
-/// 지도용 [FoodSpot] 목록으로 바꿉니다. 지역마다 하나씩 만들어집니다.
+/// 지도용 [FoodSpot] 목록으로 변환. 지역마다 하나씩 생김
 ///
-/// 제철 월은 가장 맛있는 달(`is_peak`)만 씁니다. peak 달이 없으면 등록된 달 전체를 씁니다.
-/// 제철 월이 없거나 좌표를 모르는 지역은 지도에 올릴 수 없어 건너뜁니다.
+/// 제철 월은 가장 맛있는 달(`is_peak`)만 씀. peak 달이 없으면 등록된 달 전체.
+/// 제철 월이 없거나 좌표를 모르는 지역은 지도에 못 올려서 건너뜀
 List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
   final seasons = (row['food_seasons'] as List? ?? const [])
       .cast<Map<String, dynamic>>();
@@ -38,7 +38,7 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
     }
     spots.add(
       FoodSpot(
-        // 한 음식이 여러 지역에 있을 수 있어 지역 id를 섞어 고유하게 만듭니다.
+        // 한 음식이 여러 지역에 있을 수 있어서 지역 id를 섞어 고유하게 만듦
         id: foodId * 1000 + (region['id'] as num).toInt(),
         name: name,
         mainName: _nonEmpty(group?['name']),
@@ -64,7 +64,7 @@ String? _nonEmpty(Object? value) {
   return text == null || text.isEmpty ? null : text;
 }
 
-/// DB의 영문 카테고리 → 앱에서 쓰는 한글 카테고리.
+/// DB 영문 카테고리 → 앱에서 쓰는 한글 카테고리
 const categoryLabels = {
   'fruit': '과일',
   'vegetable': '채소',
@@ -75,7 +75,7 @@ const categoryLabels = {
   'etc': '기타',
 };
 
-/// `경상북도 > 영양군` → `영양`, `대구광역시` → `대구`.
+/// `경상북도 > 영양군` → `영양`, `대구광역시` → `대구`
 String shortRegionName(String name) {
   var last = name.split('>').last.trim();
   last = last.replaceFirst(RegExp(r'(광역시|통합특별시|특별자치도|특별시)$'), '');
@@ -83,8 +83,8 @@ String shortRegionName(String name) {
   return last;
 }
 
-/// `경상북도 > 영양군` → `경북`, `대구광역시` → `대구`.
-/// 목록에 없는 시·도는 접미사만 떼어 씁니다.
+/// `경상북도 > 영양군` → `경북`, `대구광역시` → `대구`
+/// 목록에 없는 시·도는 접미사만 뗌
 String shortProvinceName(String name) {
   final first = name.split('>').first.trim();
   return _provinceNames[first] ??
@@ -122,8 +122,8 @@ String _defaultDescription(
   return '$peak에 가장 맛있는 $region의 $kind';
 }
 
-/// DB에 이모지가 없어 이름으로 추측합니다. 앞쪽 항목이 우선입니다.
-/// 한 글자 키워드는 다른 이름에 섞이기 쉬워(배추의 '배') 끝 글자로만 봅니다.
+/// DB에 이모지가 없어서 이름으로 추측. 앞쪽 항목이 우선.
+/// 한 글자 키워드는 다른 이름에 섞이기 쉬워서(배추의 '배') 끝 글자로만 봄
 const _emojiKeywords = [
   ('막걸리', '🍶'),
   ('주', '🍶'),

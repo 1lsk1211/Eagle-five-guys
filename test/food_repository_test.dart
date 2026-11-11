@@ -69,7 +69,7 @@ void main() {
       expect(spot.emoji, '🍎');
       expect(spot.region, '영양');
       expect(spot.province, '경북');
-      // 9월은 peak가 아니라 제철에서 빠집니다.
+      // 9월은 peak가 아니라 제철에서 빠짐
       expect(spot.months, [10]);
       expect(spot.description, '10월에 가장 맛있는 경상북도 영양군의 과일');
     });
@@ -89,7 +89,7 @@ void main() {
       expect([for (final s in data.spots) s.groupName], ['사과', '사과']);
       final grouped = data.spots.first;
       expect(grouped.mainName, '사과');
-      // 빈 설명은 없는 것으로 봅니다.
+      // 빈 설명은 없는 걸로 봄
       expect(grouped.groupDescription, isNull);
       expect(data.spots.last.mainName, isNull);
     });
