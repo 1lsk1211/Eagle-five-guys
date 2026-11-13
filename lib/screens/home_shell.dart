@@ -5,8 +5,14 @@ import 'package:flutter/services.dart';
 
 import '../data/account.dart';
 import '../data/ai_chef.dart';
+import '../data/body_profile_store.dart';
+import '../data/demo_composition.dart';
+import '../data/feedback_uploader.dart';
 import '../data/food_repository.dart';
+import '../data/meal_plan_api.dart';
+import '../data/meal_plan_cache.dart';
 import '../data/saved_foods.dart';
+import '../data/taste_model.dart';
 import '../models/food_spot.dart';
 import '../theme.dart';
 import '../theme_mode.dart';
@@ -14,12 +20,16 @@ import '../utils/dates.dart';
 import '../widgets/common.dart';
 import '../widgets/food_detail_sheet.dart';
 import 'ai_chef_screen.dart';
+import 'body_profile_screen.dart';
 import 'calendar_screen.dart';
 import 'home_screen.dart';
 import 'map_screen.dart';
+import 'meal_input_screen.dart';
+import 'meal_result_screen.dart';
 import 'my_screen.dart';
 import 'saved_screen.dart';
 import 'search_screen.dart';
+import 'taste_screen.dart';
 
 /// 앱 전체가 같이 쓰는 상태(선택 날짜, 카테고리, 선택한 핀, 데이터)를 들고
 /// 하단 탭 4개를 보여줌
@@ -29,6 +39,7 @@ class HomeShell extends StatefulWidget {
     required this.repository,
     required this.initialDate,
     this.themeMode,
+    this.mealPlanApi,
   });
 
   final FoodRepository repository;
@@ -36,6 +47,9 @@ class HomeShell extends StatefulWidget {
 
   /// 화면 모드(라이트·다크·시스템) 설정. MY에서 바꿈
   final ThemeModeController? themeMode;
+
+  /// 식단 후보 받아오는 곳. 없으면 설정에 따라 서버 또는 예시 계산기
+  final MealPlanApi? mealPlanApi;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -54,6 +68,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final _savedFoods = SavedFoods()..load();
   final _aiChef = AiChef();
   final _account = Account();
+  final _bodyProfile = BodyProfileStore()..load();
+  final _mealCache = MealPlanCache()..load();
+  final _taste = TasteModel();
+  final _feedback = FeedbackUploader();
+  late final _mealServices = MealPlanServices(
+    api: widget.mealPlanApi ?? MealPlanApi.create(),
+    cache: _mealCache,
+    taste: _taste,
+    feedback: _feedback,
+    bodyProfile: _bodyProfile,
+  );
 
   /// 검색에서 음식 고를 때마다 1씩 올려서 지도가 그 핀으로 이동
   int _mapFocusRequest = 0;
@@ -71,6 +96,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadTaste();
+  }
+
+  /// 내 취향 불러오고, 아직 피드백이 없으면 서버의 전체 평균으로 시작.
+  /// 못 보낸 피드백이 있으면 다시 보냄
+  Future<void> _loadTaste() async {
+    await _taste.load();
+    await _feedback.seedTaste(_taste);
+    await _feedback.flush();
   }
 
   /// 앱으로 돌아왔을 때 인터넷 없이 보던 중이면 몰래 다시 받아 봄.
@@ -95,6 +129,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _savedFoods.dispose();
     _account.dispose();
+    _bodyProfile.dispose();
+    _mealCache.dispose();
+    _taste.dispose();
     super.dispose();
   }
 
@@ -136,6 +173,46 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
     );
   }
+
+  /// 식단 짜기. 내 정보가 없으면 처음 한 번만 먼저 물어봄 (건너뛰기 가능)
+  Future<void> _openMealPlan(FoodData data) async {
+    final navigator = Navigator.of(context);
+    if (_bodyProfile.profile == null && !_bodyProfile.skipped) {
+      final done = await navigator.push<bool>(
+        MaterialPageRoute(
+          builder: (_) =>
+              BodyProfileScreen(store: _bodyProfile, onboarding: true),
+        ),
+      );
+      if (done != true || !mounted) return;
+    }
+    final month = _selectedDate.month;
+    final seasonal = uniqueByGroup(filterSpots(data.spots, month: month));
+    final known = {
+      for (final spot in data.spots) spot.groupName,
+      for (final c in demoCompositions) c.name,
+    }.toList()..sort();
+    await navigator.push<void>(
+      MaterialPageRoute(
+        builder: (_) => MealInputScreen(
+          services: _mealServices,
+          month: month,
+          seasonalNames: [for (final spot in seasonal) spot.groupName],
+          knownNames: known,
+        ),
+      ),
+    );
+    // 홈 카드의 "최근 추천" 한 줄 새로 고침
+    if (mounted) setState(() {});
+  }
+
+  void _openProfile() => Navigator.of(context).push<bool>(
+    MaterialPageRoute(builder: (_) => BodyProfileScreen(store: _bodyProfile)),
+  );
+
+  void _openTaste() => Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (_) => TasteScreen(taste: _taste)),
+  );
 
   Future<void> _openSaved(FoodData data) async {
     final spot = await Navigator.of(context).push<FoodSpot>(
@@ -251,6 +328,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           lastMonthCount: uniqueByGroup(
             filterSpots(data.spots, month: (month + 10) % 12 + 1),
           ).length,
+          onOpenMealPlan: () => _openMealPlan(data),
+          mealPlanHint: _mealCache.lastMenuName == null
+              ? null
+              : '최근 추천: ${_mealCache.lastMenuName}',
         ),
         CalendarScreen(
           selectedDate: _selectedDate,
@@ -282,6 +363,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           month: month,
           account: _account,
           themeMode: widget.themeMode,
+          bodyProfile: _bodyProfile,
+          onEditProfile: _openProfile,
+          onOpenTaste: _openTaste,
         ),
       ],
     );

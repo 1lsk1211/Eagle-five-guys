@@ -20,6 +20,8 @@ class HomeScreen extends StatelessWidget {
     required this.onOpenCalendar,
     required this.onAskChef,
     this.lastMonthCount,
+    this.onOpenMealPlan,
+    this.mealPlanHint,
   });
 
   final DateTime selectedDate;
@@ -38,6 +40,12 @@ class HomeScreen extends StatelessWidget {
 
   /// 지난달 제철 음식 수 (큰 분류 기준). "지난달보다 +N"에 씀
   final int? lastMonthCount;
+
+  /// "제철 식단 짜기" 카드 누를 때. 없으면 카드 숨김
+  final VoidCallback? onOpenMealPlan;
+
+  /// 식단 카드에 보여줄 한 줄 (마지막 추천 메뉴 등)
+  final String? mealPlanHint;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +74,10 @@ class HomeScreen extends StatelessWidget {
           onAsk: onAskChef,
         ),
         const SizedBox(height: 12),
+        if (onOpenMealPlan case final open?) ...[
+          _MealPlanCard(hint: mealPlanHint, onOpen: open),
+          const SizedBox(height: 12),
+        ],
         // 숫자 요약 카드 두 개 나란히
         IntrinsicHeight(
           child: Row(
@@ -747,6 +759,78 @@ class _SuggestionChip extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "제철 식단 짜기" 입구 카드. 집 재료 + 제철 재료로 한 끼 식단을 짜 줌
+class _MealPlanCard extends StatelessWidget {
+  const _MealPlanCard({required this.hint, required this.onOpen});
+
+  final String? hint;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: '제철 식단 짜기${hint == null ? '' : ', $hint'}',
+      excludeSemantics: true,
+      onTap: onOpen,
+      child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          key: const ValueKey('meal-plan-card'),
+          onTap: onOpen,
+          borderRadius: BorderRadius.circular(22),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Text('🥗', style: TextStyle(fontSize: 24)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '제철 식단 짜기',
+                        style: TextStyle(
+                          color: AppColors.textStrong,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        hint ?? '집에 있는 재료로 영양 맞춘 한 끼를 추천해요',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: AppColors.chevron),
+              ],
             ),
           ),
         ),

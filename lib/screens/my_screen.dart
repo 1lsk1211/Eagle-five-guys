@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../data/account.dart';
+import '../data/body_profile_store.dart';
 import '../data/food_repository.dart';
 import '../data/saved_foods.dart';
 import '../models/food_spot.dart';
 import '../supabase_service.dart';
 import '../theme.dart';
 import '../theme_mode.dart';
+import '../utils/intake_target.dart';
 import '../widgets/common.dart';
 import 'login_screen.dart';
 
@@ -21,6 +23,9 @@ class MyScreen extends StatelessWidget {
     required this.month,
     required this.account,
     this.themeMode,
+    this.bodyProfile,
+    this.onEditProfile,
+    this.onOpenTaste,
   });
 
   final FoodData data;
@@ -37,6 +42,13 @@ class MyScreen extends StatelessWidget {
 
   /// 화면 모드 설정. 없으면 설정 카드 숨김
   final ThemeModeController? themeMode;
+
+  /// 내 정보 (식단 영양 목표용). 없으면 카드 숨김
+  final BodyProfileStore? bodyProfile;
+  final VoidCallback? onEditProfile;
+
+  /// "AI가 배우는 중" 화면 열기. 없으면 메뉴 숨김
+  final VoidCallback? onOpenTaste;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +80,17 @@ class MyScreen extends StatelessWidget {
           },
         ),
         const SizedBox(height: 12),
+        if ((bodyProfile, onEditProfile) case (
+          final store?,
+          final onEdit?,
+        )) ...[
+          ListenableBuilder(
+            listenable: store,
+            builder: (context, _) =>
+                _BodyProfileCard(store: store, onEdit: onEdit),
+          ),
+          const SizedBox(height: 12),
+        ],
         ListenableBuilder(
           listenable: savedFoods,
           builder: (context, _) =>
@@ -96,6 +119,15 @@ class MyScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Column(
             children: [
+              if (onOpenTaste case final openTaste?) ...[
+                _MenuRow(
+                  icon: Icons.psychology_outlined,
+                  title: 'AI가 배우는 중',
+                  subtitle: '식단 취향 학습 기록',
+                  onTap: openTaste,
+                ),
+                Divider(height: 1, indent: 58, color: AppColors.divider),
+              ],
               _MenuRow(
                 icon: Icons.favorite_rounded,
                 title: '저장한 제철 음식',
@@ -664,6 +696,31 @@ class _ThemeModeCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 내 정보 요약 카드. 누르면 내 정보 화면
+class _BodyProfileCard extends StatelessWidget {
+  const _BodyProfileCard({required this.store, required this.onEdit});
+
+  final BodyProfileStore store;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = store.profile;
+    final detail = profile == null
+        ? '입력하면 나에게 맞춘 영양 목표로 식단을 짜요'
+        : '${profile.sex.label} · ${profile.age}세 · 하루 약 ${dailyEnergy(profile)}kcal';
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: _MenuRow(
+        icon: Icons.monitor_weight_outlined,
+        title: profile == null ? '내 정보 입력하기' : '내 정보',
+        subtitle: detail,
+        onTap: onEdit,
       ),
     );
   }
