@@ -5,6 +5,7 @@ import 'package:seasonal_table_seasonal_food/data/local_foods.dart';
 import 'package:seasonal_table_seasonal_food/kakao_config.dart';
 import 'package:seasonal_table_seasonal_food/main.dart';
 import 'package:seasonal_table_seasonal_food/models/food_spot.dart';
+import 'package:seasonal_table_seasonal_food/screens/calendar_screen.dart';
 import 'package:seasonal_table_seasonal_food/theme.dart';
 import 'package:seasonal_table_seasonal_food/theme_mode.dart';
 import 'package:seasonal_table_seasonal_food/widgets/common.dart';
@@ -57,6 +58,8 @@ void main() {
     }
     expect(find.text('2026년 11월'), findsOneWidget);
     expect(todayButton, findsOneWidget);
+    // 보이는 알약은 작아도 누르는 영역은 48 이상
+    expect(tester.getSize(todayButton).height, greaterThanOrEqualTo(48));
     await tester.tap(todayButton);
     await tester.pumpAndSettle();
     expect(find.text('2026년 10월'), findsOneWidget);
@@ -132,11 +135,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(fruitChip);
     await tester.pumpAndSettle();
+    // 다른 탭(홈·지도)에도 같은 이름이 있어서 캘린더 화면 안에서만 찾음
+    Finder inCalendar(String text) => find.descendant(
+      of: find.byType(CalendarScreen),
+      matching: find.text(text, skipOffstage: false),
+      skipOffstage: false,
+    );
     for (final spot in fruits) {
-      expect(find.text(spot.name, skipOffstage: false), findsOneWidget);
+      expect(inCalendar(spot.name), findsOneWidget);
     }
     for (final spot in others) {
-      expect(find.text(spot.name, skipOffstage: false), findsNothing);
+      expect(inCalendar(spot.name), findsNothing);
     }
     expect(
       find.text('🍎 과일 ${fruits.length}', skipOffstage: false),

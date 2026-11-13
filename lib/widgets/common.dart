@@ -375,40 +375,55 @@ class TodayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 보이는 알약은 32 높이, 누르는 영역은 위아래 투명 여백까지 48
     return Semantics(
+      container: true,
       button: true,
       label: '오늘로 돌아가기',
       excludeSemantics: true,
       onTap: onPressed,
-      child: Material(
-        color: AppColors.accentSoft,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onPressed,
-          child: ConstrainedBox(
-            // 손가락으로 누르기 쉽게 최소 높이 확보
-            constraints: const BoxConstraints(minHeight: 32, minWidth: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.today_rounded,
-                    size: 15,
-                    color: AppColors.primaryDeep,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: kMinTapSize,
+            minWidth: kMinTapSize,
+          ),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Material(
+              color: AppColors.accentSoft,
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: onPressed,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '오늘',
-                    style: TextStyle(
-                      color: AppColors.primaryDeep,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.today_rounded,
+                        size: 15,
+                        color: AppColors.primaryDeep,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '오늘',
+                        style: TextStyle(
+                          color: AppColors.primaryDeep,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

@@ -42,11 +42,11 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final month = selectedDate.month;
-    final today = uniqueByGroup(seasonalSpots);
+    final seasonal = uniqueByGroup(seasonalSpots);
     final nextMonth = month % 12 + 1;
     // 이번 달까지만 제철이고 다음 달엔 끝나는 음식
     final ending = [
-      for (final spot in today)
+      for (final spot in seasonal)
         if (!spot.isInSeason(nextMonth)) spot,
     ];
     final daysLeft = daysInMonth(selectedDate.year, month) - selectedDate.day;
@@ -56,13 +56,13 @@ class HomeScreen extends StatelessWidget {
       children: [
         WeekStrip(
           selectedDate: selectedDate,
-          today: this.today,
+          today: today,
           onChanged: onDateChanged,
         ),
         const SizedBox(height: 12),
         _AiChefCard(
           month: month,
-          foods: [for (final spot in today.take(2)) spot.groupName],
+          foods: [for (final spot in seasonal.take(2)) spot.groupName],
           onAsk: onAskChef,
         ),
         const SizedBox(height: 12),
@@ -73,7 +73,7 @@ class HomeScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: _CountCard(
-                  count: today.length,
+                  count: seasonal.length,
                   lastMonth: lastMonthCount,
                   onOpen: onOpenCalendar,
                 ),
@@ -96,11 +96,11 @@ class HomeScreen extends StatelessWidget {
             children: [
               SectionTitle(
                 title: '오늘의 제철',
-                action: '전체 ${today.length}',
+                action: '전체 ${seasonal.length}',
                 onAction: onOpenCalendar,
               ),
               const SizedBox(height: 4),
-              if (today.isEmpty)
+              if (seasonal.isEmpty)
                 const _EmptyText('이번 달에 등록된 제철 음식이 없어요.')
               else
                 SizedBox(
@@ -108,11 +108,11 @@ class HomeScreen extends StatelessWidget {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.only(right: 10),
-                    itemCount: today.length,
+                    itemCount: seasonal.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 10),
                     itemBuilder: (context, index) => _SeasonCard(
-                      spot: today[index],
-                      onTap: () => onShowDetails(today[index]),
+                      spot: seasonal[index],
+                      onTap: () => onShowDetails(seasonal[index]),
                     ),
                   ),
                 ),
