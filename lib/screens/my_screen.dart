@@ -4,6 +4,7 @@ import '../data/account.dart';
 import '../data/body_profile_store.dart';
 import '../data/food_repository.dart';
 import '../data/saved_foods.dart';
+import '../data/season_alert_center.dart';
 import '../models/food_spot.dart';
 import '../supabase_service.dart';
 import '../theme.dart';
@@ -26,6 +27,9 @@ class MyScreen extends StatelessWidget {
     this.bodyProfile,
     this.onEditProfile,
     this.onOpenTaste,
+    this.alerts,
+    this.onOpenAlerts,
+    this.onTurnOnAlerts,
   });
 
   final FoodData data;
@@ -49,6 +53,11 @@ class MyScreen extends StatelessWidget {
 
   /// "AI가 배우는 중" 화면 열기. 없으면 메뉴 숨김
   final VoidCallback? onOpenTaste;
+
+  /// 제철 알림 설정. 없으면 알림 버튼은 "준비 중"
+  final SeasonAlertCenter? alerts;
+  final VoidCallback? onOpenAlerts;
+  final VoidCallback? onTurnOnAlerts;
 
   @override
   Widget build(BuildContext context) {
@@ -92,9 +101,18 @@ class MyScreen extends StatelessWidget {
           const SizedBox(height: 12),
         ],
         ListenableBuilder(
-          listenable: savedFoods,
-          builder: (context, _) =>
-              _AlertPromo(names: savedFoods.savedIn(data.spots)),
+          listenable: Listenable.merge([savedFoods, ?alerts]),
+          builder: (context, _) {
+            final on = alerts?.enabled ?? false;
+            return _AlertPromo(
+              names: savedFoods.savedIn(data.spots),
+              enabled: on,
+              // 켜져 있으면 알림 화면으로, 꺼져 있으면 바로 켜기
+              onPressed:
+                  (on ? onOpenAlerts : onTurnOnAlerts) ??
+                  () => showComingSoon(context),
+            );
+          },
         ),
         const SizedBox(height: 12),
         ListenableBuilder(
@@ -137,7 +155,7 @@ class MyScreen extends StatelessWidget {
               _MenuRow(
                 icon: Icons.notifications_none_rounded,
                 title: '알림 설정',
-                onTap: () => showComingSoon(context),
+                onTap: onOpenAlerts ?? () => showComingSoon(context),
               ),
               Divider(height: 1, indent: 58, color: AppColors.divider),
               _MenuRow(
@@ -352,18 +370,27 @@ class _StatBox extends StatelessWidget {
   }
 }
 
-/// 감빛 그라데이션 안내 카드: 관심 식재료 제철 알림 (알림 기능은 준비 중)
+/// 감빛 그라데이션 안내 카드: 관심 식재료 제철 알림 켜기
 class _AlertPromo extends StatelessWidget {
-  const _AlertPromo({required this.names});
+  const _AlertPromo({
+    required this.names,
+    required this.enabled,
+    required this.onPressed,
+  });
 
   final List<FoodSpot> names;
+
+  /// 알림이 켜져 있는지
+  final bool enabled;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final picks = {for (final s in names) s.groupName}.take(2).toList();
-    final subtitle = picks.isEmpty
-        ? '관심 식재료의 제철이 시작되면 알려 드려요'
-        : '${picks.join('·')} 제철이 시작되면 알려 드려요';
+    final target = picks.isEmpty ? '관심 식재료의' : picks.join('·');
+    final subtitle = enabled
+        ? '$target 제철이 시작되면 알려 드리고 있어요'
+        : '$target 제철이 시작되면 알려 드려요';
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
       decoration: BoxDecoration(
@@ -394,7 +421,7 @@ class _AlertPromo extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           FilledButton(
-            onPressed: () => showComingSoon(context),
+            onPressed: onPressed,
             style: FilledButton.styleFrom(
               backgroundColor: Colors.white,
               foregroundColor: const Color(0xFFA8380B),
@@ -402,12 +429,12 @@ class _AlertPromo extends StatelessWidget {
               minimumSize: const Size(0, 48),
               tapTargetSize: MaterialTapTargetSize.padded,
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('알림 켜기'),
-                SizedBox(width: 4),
-                Icon(Icons.north_east_rounded, size: 16),
+                Text(enabled ? '알림 설정' : '알림 켜기'),
+                const SizedBox(width: 4),
+                const Icon(Icons.north_east_rounded, size: 16),
               ],
             ),
           ),

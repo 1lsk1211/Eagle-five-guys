@@ -6,7 +6,7 @@ import '../utils/dates.dart';
 import '../widgets/common.dart';
 import '../widgets/week_strip.dart';
 
-/// 홈 탭. 위에서부터 주간 캘린더 → AI 제철 도우미 → 숫자 요약 → 오늘의 제철 → 이달에 끝나요
+/// 홈 탭. 위에서부터 주간 캘린더 → AI 제철 도우미 → 식단·근처 제철 → 숫자 요약 → 오늘의 제철 → 이달에 끝나요
 ///
 /// 연회색 바탕 위에 둥근 카드로 나눠 담는 대시보드 스타일
 class HomeScreen extends StatelessWidget {
@@ -22,6 +22,8 @@ class HomeScreen extends StatelessWidget {
     this.lastMonthCount,
     this.onOpenMealPlan,
     this.mealPlanHint,
+    this.onOpenNearby,
+    this.nearbyHint,
   });
 
   final DateTime selectedDate;
@@ -46,6 +48,12 @@ class HomeScreen extends StatelessWidget {
 
   /// 식단 카드에 보여줄 한 줄 (마지막 추천 메뉴 등)
   final String? mealPlanHint;
+
+  /// "근처 제철" 카드 누를 때. 없으면 카드 숨김
+  final VoidCallback? onOpenNearby;
+
+  /// 근처 카드에 보여줄 한 줄 (가장 가까운 제철 음식 등)
+  final String? nearbyHint;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +83,23 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (onOpenMealPlan case final open?) ...[
-          _MealPlanCard(hint: mealPlanHint, onOpen: open),
+          _EntryCard(
+            cardKey: const ValueKey('meal-plan-card'),
+            emoji: '🥗',
+            title: '제철 식단 짜기',
+            subtitle: mealPlanHint ?? '집에 있는 재료로 영양 맞춘 한 끼를 추천해요',
+            onOpen: open,
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (onOpenNearby case final open?) ...[
+          _EntryCard(
+            cardKey: const ValueKey('nearby-card'),
+            emoji: '📍',
+            title: '근처 제철',
+            subtitle: nearbyHint ?? '내 위치에서 가까운 산지의 제철 음식을 찾아요',
+            onOpen: open,
+          ),
           const SizedBox(height: 12),
         ],
         // 숫자 요약 카드 두 개 나란히
@@ -767,11 +791,20 @@ class _SuggestionChip extends StatelessWidget {
   }
 }
 
-/// "제철 식단 짜기" 입구 카드. 집 재료 + 제철 재료로 한 끼 식단을 짜 줌
-class _MealPlanCard extends StatelessWidget {
-  const _MealPlanCard({required this.hint, required this.onOpen});
+/// 다른 화면으로 들어가는 입구 카드 (제철 식단 짜기, 근처 제철)
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({
+    required this.cardKey,
+    required this.emoji,
+    required this.title,
+    required this.subtitle,
+    required this.onOpen,
+  });
 
-  final String? hint;
+  final Key cardKey;
+  final String emoji;
+  final String title;
+  final String subtitle;
   final VoidCallback onOpen;
 
   @override
@@ -779,14 +812,14 @@ class _MealPlanCard extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: '제철 식단 짜기${hint == null ? '' : ', $hint'}',
+      label: '$title, $subtitle',
       excludeSemantics: true,
       onTap: onOpen,
       child: Material(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(22),
         child: InkWell(
-          key: const ValueKey('meal-plan-card'),
+          key: cardKey,
           onTap: onOpen,
           borderRadius: BorderRadius.circular(22),
           child: Padding(
@@ -801,7 +834,7 @@ class _MealPlanCard extends StatelessWidget {
                     color: AppColors.accentSoft,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Text('🥗', style: TextStyle(fontSize: 24)),
+                  child: Text(emoji, style: const TextStyle(fontSize: 24)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -809,7 +842,7 @@ class _MealPlanCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '제철 식단 짜기',
+                        title,
                         style: TextStyle(
                           color: AppColors.textStrong,
                           fontSize: 16,
@@ -818,7 +851,7 @@ class _MealPlanCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        hint ?? '집에 있는 재료로 영양 맞춘 한 끼를 추천해요',
+                        subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

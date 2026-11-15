@@ -19,6 +19,7 @@ class MealPlanServices {
     required this.taste,
     required this.feedback,
     required this.bodyProfile,
+    this.onAskChef,
   });
 
   final MealPlanApi api;
@@ -26,6 +27,9 @@ class MealPlanServices {
   final TasteModel taste;
   final FeedbackUploader feedback;
   final BodyProfileStore bodyProfile;
+
+  /// AI 셰프에게 (질문, 재료 이름)을 들고 물어보러 감. 없으면 버튼 숨김
+  final void Function(String question, List<String> foods)? onAskChef;
 }
 
 /// 식단 짜기 2단계: 후보 받기 → 취향 점수로 고르기 → 결과·피드백
@@ -139,6 +143,15 @@ class _MealResultScreenState extends State<MealResultScreen> {
     );
   }
 
+  /// 지금 보는 식단의 재료를 들고 AI 셰프 화면으로
+  void _askChef(MealCandidate meal) {
+    final foods = [for (final item in meal.ingredients) item.name];
+    widget.services.onAskChef?.call(
+      '재료: ${foods.join(', ')}\n이 재료로 만들 수 있는 다른 요리와 간단한 조리법을 알려줘.',
+      foods,
+    );
+  }
+
   Widget _buildResult(_Ranked data) {
     final item = data.ranked[_shown];
     final meal = item.candidate;
@@ -169,6 +182,22 @@ class _MealResultScreenState extends State<MealResultScreen> {
         if (meal.steps.isNotEmpty) ...[
           const SizedBox(height: 12),
           _StepsCard(steps: meal.steps),
+        ],
+        if (widget.services.onAskChef != null) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const ValueKey('ask-chef'),
+            onPressed: () => _askChef(meal),
+            icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+            label: const Text('이 재료로 AI 셰프에게 물어보기'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(kMinTapSize),
+              foregroundColor: AppColors.primaryDeep,
+              backgroundColor: AppColors.card,
+              side: BorderSide(color: AppColors.border),
+              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
         ],
         const SizedBox(height: 12),
         _FeedbackCard(
