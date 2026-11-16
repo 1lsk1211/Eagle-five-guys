@@ -76,20 +76,10 @@ class HomeScreen extends StatelessWidget {
           onChanged: onDateChanged,
         ),
         const SizedBox(height: 12),
-        _AiChefCard(
-          month: month,
-          foods: [for (final spot in seasonal.take(2)) spot.groupName],
-          onAsk: onAskChef,
-        ),
+        _AiChefCard(onAsk: onAskChef),
         const SizedBox(height: 12),
         if (onOpenMealPlan case final open?) ...[
-          _EntryCard(
-            cardKey: const ValueKey('meal-plan-card'),
-            emoji: '🥗',
-            title: '제철 식단 짜기',
-            subtitle: mealPlanHint ?? '집에 있는 재료로 영양 맞춘 한 끼를 추천해요',
-            onOpen: open,
-          ),
+          _MealPlanCard(hint: mealPlanHint, onOpen: open),
           const SizedBox(height: 12),
         ],
         if (onOpenNearby case final open?) ...[
@@ -559,16 +549,8 @@ class _EndingCard extends StatelessWidget {
 
 /// "AI 제철 도우미" 입력 카드. 보낸 질문은 [onAsk]로 넘김
 class _AiChefCard extends StatefulWidget {
-  const _AiChefCard({
-    required this.month,
-    required this.foods,
-    required this.onAsk,
-  });
+  const _AiChefCard({required this.onAsk});
 
-  final int month;
-
-  /// 이 달 대표 제철 음식 (최대 2개). 추천 칩에 씀
-  final List<String> foods;
   final ValueChanged<String> onAsk;
 
   @override
@@ -592,28 +574,11 @@ class _AiChefCardState extends State<_AiChefCard> {
     widget.onAsk(question);
   }
 
-  void _fill(String text) {
-    _controller.text = text;
-    _controller.selection = TextSelection.collapsed(offset: text.length);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final foods = widget.foods;
-    final suggestions = [
-      if (foods.isNotEmpty)
-        '${foods[0] + _withParticle(foods[0])} 저녁 메뉴'
-      else
-        '${_seasonOf(widget.month)} 보양식 추천',
-      if (foods.length > 1) '${foods[1]} 활용 간식',
-      '이번 주 장보기',
-    ];
-
     // MY 알림 카드처럼 감빛 그라데이션 + 흰 글자 강조 카드
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-      // 옆으로 밀리는 예시 칩이 카드 밖으로 안 삐져나오게 카드 모양대로 자름
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         gradient: LinearGradient(
@@ -653,20 +618,6 @@ class _AiChefCardState extends State<_AiChefCard> {
           ),
           const SizedBox(height: 14),
           _buildInput(),
-          const SizedBox(height: 2),
-          // 예시 문구는 화면 폭 상관없이 항상 한 줄. 넘치면 옆으로 밀어서 봄
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(
-              children: [
-                for (final (index, text) in suggestions.indexed) ...[
-                  if (index > 0) const SizedBox(width: 7),
-                  _SuggestionChip(text: text, onTap: () => _fill(text)),
-                ],
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -721,67 +672,141 @@ class _AiChefCardState extends State<_AiChefCard> {
   }
 }
 
-String _seasonOf(int month) => switch (month) {
-  3 || 4 || 5 => '봄',
-  6 || 7 || 8 => '여름',
-  9 || 10 || 11 => '가을',
-  _ => '겨울',
-};
+/// "제철 식단 짜기" 강조 카드. AI 도우미 카드와 같은 급으로 보이게
+/// 초록 그라데이션 + 흰 글자. 카드 어디를 눌러도 식단 짜기로 감
+class _MealPlanCard extends StatelessWidget {
+  const _MealPlanCard({required this.hint, required this.onOpen});
 
-/// `사과` → `로`, `감귤` → `로`, `밤` → `으로`
-String _withParticle(String word) {
-  final code = word.codeUnitAt(word.length - 1) - 0xAC00;
-  if (code < 0 || code > 11171) return '로';
-  final jong = code % 28;
-  return jong == 0 || jong == 8 ? '로' : '으로';
-}
+  /// 마지막 추천 메뉴 등 한 줄. 없으면 기능 소개 칩을 보여줌
+  final String? hint;
+  final VoidCallback onOpen;
 
-class _SuggestionChip extends StatelessWidget {
-  const _SuggestionChip({required this.text, required this.onTap});
-
-  final String text;
-  final VoidCallback onTap;
+  static const _steps = ['집 재료', '+ 제철 재료', '영양 계산'];
 
   @override
   Widget build(BuildContext context) {
-    // 보이는 칩은 작아도 위아래 투명 여백까지 눌려서 48 높이 확보
+    final radius = BorderRadius.circular(22);
     return Semantics(
       container: true,
       button: true,
-      label: '질문 예시: $text',
-      hint: '입력창에 채우기',
+      label: '제철 식단 짜기, 집에 있는 재료로 영양 맞춘 한 끼${hint == null ? '' : ', $hint'}',
       excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: kMinTapSize),
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: AppColors.card,
-                shape: StadiumBorder(
-                  side: BorderSide(color: AppColors.accentSoftBorder),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                child: Text(
-                  text,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    color: AppColors.primaryDeep,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+      onTap: onOpen,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(
+              // 글자 있는 왼쪽은 진하게, 오른쪽 위만 밝게 (흰 글자 잘 보이게)
+              begin: Alignment.centerLeft,
+              end: Alignment.topRight,
+              colors: [AppColors.fresh, AppColors.freshStrong],
+            ),
+          ),
+          child: InkWell(
+            key: const ValueKey('meal-plan-card'),
+            onTap: onOpen,
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.restaurant_menu_rounded,
+                        color: AppColors.warmInk,
+                        size: 15,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '제철 식단 짜기',
+                        style: TextStyle(
+                          color: AppColors.warmInk,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '집에 있는 재료로\n영양 맞춘 한 끼',
+                    style: TextStyle(
+                      color: AppColors.warmInk,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      height: 1.3,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (hint case final hint?)
+                    Text(
+                      hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.warmInk, fontSize: 13),
+                    )
+                  else
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final step in _steps)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0x33FFFFFF),
+                              borderRadius: BorderRadius.circular(100),
+                            ),
+                            child: Text(
+                              step,
+                              style: TextStyle(
+                                color: AppColors.warmInk,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: 14),
+                  // 버튼처럼 보이는 장식 (누르는 건 카드 전체)
+                  Container(
+                    height: kMinTapSize,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '식단 짜러 가기',
+                          style: TextStyle(
+                            color: Color(0xFF116A32),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 16,
+                          color: Color(0xFF116A32),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -791,7 +816,7 @@ class _SuggestionChip extends StatelessWidget {
   }
 }
 
-/// 다른 화면으로 들어가는 입구 카드 (제철 식단 짜기, 근처 제철)
+/// 다른 화면으로 들어가는 입구 카드 (근처 제철)
 class _EntryCard extends StatelessWidget {
   const _EntryCard({
     required this.cardKey,
