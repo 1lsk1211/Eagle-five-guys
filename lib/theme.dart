@@ -26,7 +26,6 @@ abstract final class AppColors {
   static Color get primary => _c.primary; // 버튼·선택·강조
   static Color get onPrimary => _c.onPrimary; // 주색 위 글자·아이콘
   static Color get primaryDeep => _c.primaryDeep; // 연살구 위 글자
-  static Color get secondary => _c.secondary; // 장식용
 
   // 예전 이름 쓰는 곳(오늘 표시 링 등)은 주색 그대로
   static Color get accent => _c.primary;

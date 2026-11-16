@@ -25,9 +25,9 @@ class MyScreen extends StatelessWidget {
     this.bodyProfile,
     this.onEditProfile,
     this.onOpenTaste,
-    this.alerts,
-    this.onOpenAlerts,
-    this.onTurnOnAlerts,
+    required this.alerts,
+    required this.onOpenAlerts,
+    required this.onTurnOnAlerts,
     this.scrollController,
   });
 
@@ -52,10 +52,10 @@ class MyScreen extends StatelessWidget {
   /// "AI가 배우는 중" 화면 열기. 없으면 메뉴 숨김
   final VoidCallback? onOpenTaste;
 
-  /// 제철 알림 설정. 없으면 알림 버튼은 "준비 중"
-  final SeasonAlertCenter? alerts;
-  final VoidCallback? onOpenAlerts;
-  final VoidCallback? onTurnOnAlerts;
+  /// 제철 알림 설정
+  final SeasonAlertCenter alerts;
+  final VoidCallback onOpenAlerts;
+  final VoidCallback onTurnOnAlerts;
 
   /// 화면 스크롤. MY 탭을 다시 누르면 맨 위로 올리는 데 씀
   final ScrollController? scrollController;
@@ -103,16 +103,14 @@ class MyScreen extends StatelessWidget {
           const SizedBox(height: 12),
         ],
         ListenableBuilder(
-          listenable: Listenable.merge([savedFoods, ?alerts]),
+          listenable: Listenable.merge([savedFoods, alerts]),
           builder: (context, _) {
-            final on = alerts?.enabled ?? false;
+            final on = alerts.enabled;
             return _AlertPromo(
               names: savedFoods.savedIn(data.spots),
               enabled: on,
               // 켜져 있으면 알림 화면으로, 꺼져 있으면 바로 켜기
-              onPressed:
-                  (on ? onOpenAlerts : onTurnOnAlerts) ??
-                  () => showComingSoon(context),
+              onPressed: on ? onOpenAlerts : onTurnOnAlerts,
             );
           },
         ),
@@ -157,7 +155,7 @@ class MyScreen extends StatelessWidget {
               _MenuRow(
                 icon: Icons.notifications_none_rounded,
                 title: '알림 설정',
-                onTap: onOpenAlerts ?? () => showComingSoon(context),
+                onTap: onOpenAlerts,
               ),
             ],
           ),

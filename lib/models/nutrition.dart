@@ -32,15 +32,6 @@ enum Nutrient {
 /// 영양소별 양 (예: 에너지 700, 단백질 30 …)
 typedef NutrientAmounts = Map<Nutrient, double>;
 
-NutrientAmounts nutrientsFromJson(Object? json) {
-  if (json is! Map) return {};
-  return {
-    for (final MapEntry(:key, :value) in json.entries)
-      if (Nutrient.byKey[key] case final nutrient? when value is num)
-        nutrient: value.toDouble(),
-  };
-}
-
 Map<String, double> nutrientsToJson(NutrientAmounts amounts) => {
   for (final MapEntry(:key, :value) in amounts.entries) key.key: value,
 };

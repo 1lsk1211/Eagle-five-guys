@@ -53,7 +53,6 @@ class TasteModel extends ChangeNotifier {
   int get feedbackCount => _feedbackCount;
   List<int> get firstPicks => List.unmodifiable(_firstPicks);
   List<WeightChange> get recentChanges => List.unmodifiable(_recent);
-  bool get canUndo => _undo != null;
   Map<String, double> get weights => Map.unmodifiable(_weights);
 
   /// 취향 점수를 얼마나 믿을지. 피드백 0개면 0, 20개 이상이면 1
