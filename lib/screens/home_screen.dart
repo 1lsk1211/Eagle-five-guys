@@ -8,7 +8,7 @@ import '../utils/dates.dart';
 import '../widgets/common.dart';
 import '../widgets/week_strip.dart';
 
-/// 홈 탭. 위에서부터 주간 캘린더 → AI 제철 도우미 → 식단·근처 제철 → 숫자 요약 → 오늘의 제철
+/// 홈 탭. 위에서부터 주간 캘린더 → 제철 식단 짜기 → AI 제철 도우미 → 근처 제철 → 숫자 요약 → 오늘의 제철
 ///
 /// 연회색 바탕 위에 둥근 카드로 나눠 담는 대시보드 스타일
 class HomeScreen extends StatelessWidget {
@@ -99,12 +99,12 @@ class HomeScreen extends StatelessWidget {
           onChanged: onDateChanged,
         ),
         const SizedBox(height: 12),
-        _AiChefCard(onAsk: onAskChef),
-        const SizedBox(height: 12),
         if (onOpenMealPlan case final open?) ...[
           _MealPlanCard(hint: mealPlanHint, onOpen: open),
           const SizedBox(height: 12),
         ],
+        _AiChefCard(onAsk: onAskChef),
+        const SizedBox(height: 12),
         if (onOpenNearby case final open?) ...[
           _EntryCard(
             cardKey: const ValueKey('nearby-card'),
