@@ -830,7 +830,7 @@ class _AiChefCardState extends State<_AiChefCard> {
 }
 
 /// "제철 식단 짜기" 강조 카드. AI 도우미 카드와 같은 급으로 보이게
-/// 연살구 바탕 + 감빛 버튼. 카드 어디를 눌러도 식단 짜기로 감
+/// 쑥색 바탕 + 흰 글자. 카드 어디를 눌러도 식단 짜기로 감
 class _MealPlanCard extends StatelessWidget {
   const _MealPlanCard({required this.hint, required this.onOpen});
 
@@ -850,7 +850,7 @@ class _MealPlanCard extends StatelessWidget {
       excludeSemantics: true,
       onTap: onOpen,
       child: Material(
-        color: AppColors.accentSoft,
+        color: AppColors.sage,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -865,14 +865,14 @@ class _MealPlanCard extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.restaurant_menu_rounded,
-                        color: AppColors.primaryDeep,
+                        color: AppColors.warmInk,
                         size: 15,
                       ),
                       const SizedBox(width: 5),
                       Text(
                         '제철 식단 짜기',
                         style: TextStyle(
-                          color: AppColors.primaryDeep,
+                          color: AppColors.warmInk,
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
                         ),
@@ -883,7 +883,7 @@ class _MealPlanCard extends StatelessWidget {
                   Text(
                     '집에 있는 재료로\n영양 맞춘 한 끼',
                     style: TextStyle(
-                      color: AppColors.textStrong,
+                      color: AppColors.warmInk,
                       fontSize: 21,
                       fontWeight: FontWeight.w800,
                       height: 1.3,
@@ -896,7 +896,7 @@ class _MealPlanCard extends StatelessWidget {
                       hint,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.textBody, fontSize: 13),
+                      style: TextStyle(color: AppColors.warmInk, fontSize: 13),
                     )
                   else
                     Wrap(
@@ -910,13 +910,13 @@ class _MealPlanCard extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.card,
+                              color: const Color(0x33FFFFFF),
                               borderRadius: BorderRadius.circular(100),
                             ),
                             child: Text(
                               step,
                               style: TextStyle(
-                                color: AppColors.primaryDeep,
+                                color: AppColors.warmInk,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -930,7 +930,7 @@ class _MealPlanCard extends StatelessWidget {
                     height: kMinTapSize,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: AppColors.warm,
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
@@ -939,7 +939,7 @@ class _MealPlanCard extends StatelessWidget {
                         Text(
                           '식단 짜러 가기',
                           style: TextStyle(
-                            color: AppColors.warmInk,
+                            color: AppColors.sageDeep,
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                           ),
@@ -948,7 +948,7 @@ class _MealPlanCard extends StatelessWidget {
                         Icon(
                           Icons.arrow_forward_rounded,
                           size: 16,
-                          color: AppColors.warmInk,
+                          color: AppColors.sageDeep,
                         ),
                       ],
                     ),

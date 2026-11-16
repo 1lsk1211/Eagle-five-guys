@@ -47,6 +47,11 @@ abstract final class AppColors {
       dark ? const Color(0xFF8A3F1C) : const Color(0xFFB85529);
   static Color get warmInk => const Color(0xFFFFFFFF);
 
+  // 홈 "제철 식단 짜기" 강조 카드: 쑥색 바탕 + 흰 글자, 흰 버튼 위 글자는 sageDeep
+  static Color get sage =>
+      dark ? const Color(0xFF4F5B2C) : const Color(0xFF66753A);
+  static Color get sageDeep => const Color(0xFF3F4A1F);
+
   static Color get neutralSoft => _c.neutralSoft; // 회색 배지·꺼진 달 칸
 
   // 수산물: 바다색
