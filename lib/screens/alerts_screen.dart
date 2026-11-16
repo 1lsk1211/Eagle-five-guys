@@ -168,10 +168,8 @@ class _SettingsCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(left: 4),
                 child: TextButton(
-                  onPressed: () => center.notifier.showNow(
-                    '🍎 제철밥상 알림 테스트',
-                    '알림이 잘 도착했어요.',
-                  ),
+                  onPressed: () =>
+                      center.notifier.showNow('🍎 제철밥상 알림 테스트', '알림이 잘 도착했어요.'),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.primaryDeep,
                     minimumSize: const Size(0, kMinTapSize),

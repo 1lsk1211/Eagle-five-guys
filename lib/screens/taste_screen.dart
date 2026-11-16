@@ -38,10 +38,7 @@ class TasteScreen extends StatelessWidget {
         xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
     if (picks.length < 2) return (rate(picks), null);
     final half = picks.length < 2 * n ? picks.length ~/ 2 : n;
-    return (
-      rate(picks.take(half)),
-      rate(picks.skip(picks.length - half)),
-    );
+    return (rate(picks.take(half)), rate(picks.skip(picks.length - half)));
   }
 
   @override
@@ -282,7 +279,8 @@ class _WeightBar extends StatelessWidget {
     final positive = entry.value >= 0;
     final color = positive ? AppColors.success : AppColors.primary;
     final label = featureLabel(entry.key);
-    final value = '${positive ? '+' : '−'}${entry.value.abs().toStringAsFixed(2)}';
+    final value =
+        '${positive ? '+' : '−'}${entry.value.abs().toStringAsFixed(2)}';
     return Semantics(
       container: true,
       label: '$label $value',
@@ -318,7 +316,9 @@ class _WeightBar extends StatelessWidget {
                 value,
                 textAlign: TextAlign.end,
                 style: TextStyle(
-                  color: positive ? AppColors.successDeep : AppColors.primaryDeep,
+                  color: positive
+                      ? AppColors.successDeep
+                      : AppColors.primaryDeep,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                 ),

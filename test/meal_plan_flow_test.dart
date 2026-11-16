@@ -29,7 +29,9 @@ void main() {
   }
 
   testWidgets('홈에서 식단 짜기 → 결과 → 👍 하면 취향을 배움', (tester) async {
-    await tester.pumpWidget(SeasonalTableApp(initialDate: DateTime(2026, 10, 3)));
+    await tester.pumpWidget(
+      SeasonalTableApp(initialDate: DateTime(2026, 10, 3)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-홈')));
     await tester.pumpAndSettle();
@@ -63,7 +65,9 @@ void main() {
   });
 
   testWidgets('내 정보를 저장하면 하루 필요 열량을 보여줌', (tester) async {
-    await tester.pumpWidget(SeasonalTableApp(initialDate: DateTime(2026, 10, 3)));
+    await tester.pumpWidget(
+      SeasonalTableApp(initialDate: DateTime(2026, 10, 3)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-MY')));
     await tester.pumpAndSettle();

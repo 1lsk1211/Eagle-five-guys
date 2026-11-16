@@ -274,9 +274,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(ok ? '관심 식재료 제철 알림을 켰어요.' : alertDeniedMessage),
-        ),
+        SnackBar(content: Text(ok ? '관심 식재료 제철 알림을 켰어요.' : alertDeniedMessage)),
       );
   }
 
@@ -343,9 +341,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     MaterialPageRoute(builder: (_) => BodyProfileScreen(store: _bodyProfile)),
   );
 
-  void _openTaste() => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => TasteScreen(taste: _taste)),
-  );
+  void _openTaste() => Navigator.of(
+    context,
+  ).push<void>(MaterialPageRoute(builder: (_) => TasteScreen(taste: _taste)));
 
   Future<void> _openSaved(FoodData data) async {
     final spot = await Navigator.of(context).push<FoodSpot>(

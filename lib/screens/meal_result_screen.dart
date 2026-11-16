@@ -200,10 +200,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
           ),
         ],
         const SizedBox(height: 12),
-        _FeedbackCard(
-          given: given,
-          onGive: (kind) => _give(data, kind),
-        ),
+        _FeedbackCard(given: given, onGive: (kind) => _give(data, kind)),
         if (data.ranked.length > 1) ...[
           const SizedBox(height: 12),
           AppCard(
@@ -483,7 +480,10 @@ class _SourceBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (background, foreground) = switch (source) {
       IngredientSource.pantry => (AppColors.accentSoft, AppColors.primaryDeep),
-      IngredientSource.seasonal => (AppColors.successSoft, AppColors.successDeep),
+      IngredientSource.seasonal => (
+        AppColors.successSoft,
+        AppColors.successDeep,
+      ),
       IngredientSource.basic => (AppColors.neutralSoft, AppColors.textMuted),
       IngredientSource.extra => (AppColors.seaSoft, AppColors.sea),
     };
@@ -622,8 +622,11 @@ class _SuggestionsCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
-                  Icon(Icons.add_circle_outline_rounded,
-                      size: 18, color: AppColors.successDeep),
+                  Icon(
+                    Icons.add_circle_outline_rounded,
+                    size: 18,
+                    color: AppColors.successDeep,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

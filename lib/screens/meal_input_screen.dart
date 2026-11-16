@@ -168,8 +168,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
   Future<void> _editProfile() async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) =>
-            BodyProfileScreen(store: widget.services.bodyProfile),
+        builder: (_) => BodyProfileScreen(store: widget.services.bodyProfile),
       ),
     );
     if (mounted) setState(() {});
@@ -182,10 +181,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
     final canSubmit =
         _pantry.isNotEmpty || _seasonal.isNotEmpty || _extras.isNotEmpty;
     // 칩으로는 앞의 10개 + 전체 재료에서 고른 제철 재료
-    final seasonalChips = {
-      ...widget.seasonalNames.take(10),
-      ..._seasonal,
-    };
+    final seasonalChips = {...widget.seasonalNames.take(10), ..._seasonal};
     final matches = _matches;
 
     return Scaffold(
@@ -372,7 +368,10 @@ class _MealInputScreenState extends State<MealInputScreen> {
                   if (seasonalChips.isEmpty)
                     Text(
                       '이번 달에 등록된 제철 재료가 없어요.',
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
                     ),
                   Wrap(
                     spacing: 6,
@@ -392,7 +391,10 @@ class _MealInputScreenState extends State<MealInputScreen> {
                     const SizedBox(height: 8),
                     Text(
                       '고른 다른 재료 (누르면 빠져요)',
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
                     ),
                     Wrap(
                       spacing: 6,
@@ -420,7 +422,9 @@ class _MealInputScreenState extends State<MealInputScreen> {
                           foregroundColor: AppColors.primaryDeep,
                           minimumSize: const Size(0, kMinTapSize),
                           padding: EdgeInsets.zero,
-                          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                          textStyle: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
@@ -450,10 +454,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
                   ),
                   subtitle: Text(
                     '쌀밥 · 달걀 · 김치',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ),
                 const SizedBox(height: 4),

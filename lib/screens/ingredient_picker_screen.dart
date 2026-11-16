@@ -121,7 +121,10 @@ class _IngredientPickerScreenState extends State<IngredientPickerScreen> {
                 ? Center(
                     child: Text(
                       '찾는 재료가 없어요.',
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
                     ),
                   )
                 : ListView.builder(
@@ -151,9 +154,7 @@ class _IngredientPickerScreenState extends State<IngredientPickerScreen> {
                   textStyle: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 child: Text(
-                  _selected.isEmpty
-                      ? '고르기 완료'
-                      : '${_selected.length}개 고르기 완료',
+                  _selected.isEmpty ? '고르기 완료' : '${_selected.length}개 고르기 완료',
                 ),
               ),
             ),

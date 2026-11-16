@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// 카카오 지도를 못 쓸 때(키 없음, 오프라인) 보여주는 간이 한반도 지도
+/// 카카오 지도 키가 없을 때 보여주는 간이 한반도 지도.
 class KoreaMapPainter extends CustomPainter {
-  /// 그릴 때의 모드. 모드가 바뀌면 다시 그림
+  /// 그릴 때의 모드. 모드가 바뀌면 다시 그립니다.
   final bool dark = AppColors.dark;
 
-  /// 위도·경도 → 간이 지도 위 위치로 대략 변환
+  /// 위도·경도를 이 간이 지도 위의 위치로 대략 변환합니다.
   ///
-  /// 그려진 육지 모양에 맞춘 근사치라 실제 지도만큼 정확하진 않음
+  /// 그려진 육지 모양에 맞춘 근사치라 실제 지도처럼 정확하지는 않습니다.
   static Offset project(double latitude, double longitude, Size size) {
     const minLongitude = 126.0;
     const maxLatitude = 38.6;

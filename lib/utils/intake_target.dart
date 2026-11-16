@@ -31,9 +31,7 @@ int dailyEnergy(BodyProfile profile) {
           9.53 * profile.age +
           pa * (15.91 * profile.weightKg + 539.6 * heightM),
     Sex.female =>
-      354 -
-          6.91 * profile.age +
-          pa * (9.36 * profile.weightKg + 726 * heightM),
+      354 - 6.91 * profile.age + pa * (9.36 * profile.weightKg + 726 * heightM),
   };
   return (kcal / 100).floor() * 100;
 }
@@ -75,7 +73,8 @@ NutrientAmounts dailyTargets(BodyProfile? profile) {
     Sex.male => _dailyMale,
     Sex.female => _dailyFemale,
     null => {
-      for (final n in _dailyMale.keys) n: (_dailyMale[n]! + _dailyFemale[n]!) / 2,
+      for (final n in _dailyMale.keys)
+        n: (_dailyMale[n]! + _dailyFemale[n]!) / 2,
     },
   };
   return {

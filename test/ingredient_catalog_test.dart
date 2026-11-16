@@ -45,12 +45,10 @@ void main() {
   test('전체 재료를 제철 → 나오는 철 → 나머지 순으로 나눔', () {
     final catalog = buildIngredientCatalog(spots, month: 11);
     expect([for (final o in catalog) o.name], ['감귤', '시금치', '딸기', '토마토']);
-    expect([for (final o in catalog) o.badge], [
-      '지금 제철',
-      '나오는 철',
-      '12월부터',
-      '제철 아님',
-    ]);
+    expect(
+      [for (final o in catalog) o.badge],
+      ['지금 제철', '나오는 철', '12월부터', '제철 아님'],
+    );
   });
 
   testWidgets('전체 재료에서 고른 재료가 입력 화면에 담김', (tester) async {

@@ -30,10 +30,10 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
   late ActivityLevel _activity = _initial?.activity ?? ActivityLevel.low;
   late final _age = TextEditingController(text: _initial?.age.toString());
   late final _height = TextEditingController(
-    text: _initial == null ? null : _format(_initial!.heightCm),
+    text: _initial == null ? null : _format(_initial.heightCm),
   );
   late final _weight = TextEditingController(
-    text: _initial == null ? null : _format(_initial!.weightKg),
+    text: _initial == null ? null : _format(_initial.weightKg),
   );
   String? _error;
 
@@ -390,7 +390,9 @@ class _NumberField extends StatelessWidget {
       controller: controller,
       keyboardType: TextInputType.numberWithOptions(decimal: decimal),
       inputFormatters: [
-        FilteringTextInputFormatter.allow(RegExp(decimal ? r'[0-9.]' : r'[0-9]')),
+        FilteringTextInputFormatter.allow(
+          RegExp(decimal ? r'[0-9.]' : r'[0-9]'),
+        ),
       ],
       onChanged: (_) => onChanged(),
       style: TextStyle(color: AppColors.textStrong, fontSize: 15),

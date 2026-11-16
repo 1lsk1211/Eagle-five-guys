@@ -71,8 +71,17 @@ class SeasonAlertCenter extends ChangeNotifier {
   }
 
   /// 지금 설정에서 [from]부터 [to] 전까지 뜨는 알림
-  List<SeasonAlert> alertsFor(List<FoodSpot> saved, DateTime from, DateTime to) =>
-      seasonAlertsBetween(saved, from, to, starting: _starting, ending: _ending);
+  List<SeasonAlert> alertsFor(
+    List<FoodSpot> saved,
+    DateTime from,
+    DateTime to,
+  ) => seasonAlertsBetween(
+    saved,
+    from,
+    to,
+    starting: _starting,
+    ending: _ending,
+  );
 
   /// [saved](관심 식재료) 기준으로 앞으로 1년 치 알림을 다시 예약.
   /// 꺼져 있으면 아무것도 안 함

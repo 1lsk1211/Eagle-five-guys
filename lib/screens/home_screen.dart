@@ -33,7 +33,6 @@ class HomeScreen extends StatelessWidget {
   /// "오늘의 제철"에 한 번에 보여줄 개수. 넘으면 무작위로 이만큼만
   static const maxSeasonCards = 8;
 
-
   final DateTime selectedDate;
   final ValueChanged<DateTime> onDateChanged;
 
@@ -159,8 +158,7 @@ class HomeScreen extends StatelessWidget {
                     padding: const EdgeInsets.only(right: 10),
                     itemCount: seasonPicks.length + (hasMoreSeasonal ? 1 : 0),
                     separatorBuilder: (_, _) => const SizedBox(width: 10),
-                    itemBuilder: (context, index) =>
-                        index == seasonPicks.length
+                    itemBuilder: (context, index) => index == seasonPicks.length
                         ? _SeeAllCard(
                             count: seasonal.length,
                             onTap: onOpenCalendar,
@@ -182,7 +180,9 @@ class HomeScreen extends StatelessWidget {
 /// [limit]보다 많을 때만 섞어서 돌려줌 (같은 [seed]면 같은 순서).
 /// 적으면 원래 순서 그대로
 List<FoodSpot> shuffledIfOver(List<FoodSpot> spots, int limit, int seed) =>
-    spots.length <= limit ? spots : (spots.toList()..shuffle(math.Random(seed)));
+    spots.length <= limit
+    ? spots
+    : (spots.toList()..shuffle(math.Random(seed)));
 
 /// "오늘의 제철" 맨 끝 칸: 전체 목록(캘린더)으로 가기
 class _SeeAllCard extends StatelessWidget {
@@ -647,108 +647,108 @@ class _MealPlanCard extends StatelessWidget {
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-            key: const ValueKey('meal-plan-card'),
-            onTap: onOpen,
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.restaurant_menu_rounded,
+          key: const ValueKey('meal-plan-card'),
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.restaurant_menu_rounded,
+                      color: AppColors.warmInk,
+                      size: 15,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '제철 식단 짜기',
+                      style: TextStyle(
                         color: AppColors.warmInk,
-                        size: 15,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
                       ),
-                      const SizedBox(width: 5),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  '집에 있는 재료로\n영양 맞춘 한 끼',
+                  style: TextStyle(
+                    color: AppColors.warmInk,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    height: 1.3,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (hint case final hint?)
+                  Text(
+                    hint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.warmInk, fontSize: 13),
+                  )
+                else
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final step in _steps)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0x33FFFFFF),
+                            borderRadius: BorderRadius.circular(100),
+                          ),
+                          child: Text(
+                            step,
+                            style: TextStyle(
+                              color: AppColors.warmInk,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                const SizedBox(height: 14),
+                // 버튼처럼 보이는 장식 (누르는 건 카드 전체)
+                Container(
+                  height: kMinTapSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        '제철 식단 짜기',
+                        '식단 짜러 가기',
                         style: TextStyle(
-                          color: AppColors.warmInk,
-                          fontSize: 13,
+                          color: AppColors.sageDeep,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 16,
+                        color: AppColors.sageDeep,
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '집에 있는 재료로\n영양 맞춘 한 끼',
-                    style: TextStyle(
-                      color: AppColors.warmInk,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w800,
-                      height: 1.3,
-                      letterSpacing: -0.4,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  if (hint case final hint?)
-                    Text(
-                      hint,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.warmInk, fontSize: 13),
-                    )
-                  else
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final step in _steps)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0x33FFFFFF),
-                              borderRadius: BorderRadius.circular(100),
-                            ),
-                            child: Text(
-                              step,
-                              style: TextStyle(
-                                color: AppColors.warmInk,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  const SizedBox(height: 14),
-                  // 버튼처럼 보이는 장식 (누르는 건 카드 전체)
-                  Container(
-                    height: kMinTapSize,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '식단 짜러 가기',
-                          style: TextStyle(
-                            color: AppColors.sageDeep,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 16,
-                          color: AppColors.sageDeep,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
         ),
       ),
     );

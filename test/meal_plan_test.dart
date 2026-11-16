@@ -153,11 +153,7 @@ void main() {
       ];
       final results = evaluate(sumNutrients(items), target);
       expect(deficits(results), contains(Nutrient.protein));
-      final suggestions = suggestFor(
-        results,
-        used: {'쌀밥'},
-        seasonal: const {},
-      );
+      final suggestions = suggestFor(results, used: {'쌀밥'}, seasonal: const {});
       expect(suggestions, isNotEmpty);
       expect(suggestions.first.reason, contains('부족해요'));
     });
@@ -195,7 +191,10 @@ void main() {
         MealPlanRequest(
           month: 11,
           slot: MealSlot.dinner,
-          pantry: const [PantryItem(name: '고등어'), PantryItem(name: '무')],
+          pantry: const [
+            PantryItem(name: '고등어'),
+            PantryItem(name: '무'),
+          ],
           seasonal: const [],
           target: mealTargets(null, MealSlot.dinner),
           exclude: const ['달걀'],
@@ -212,7 +211,10 @@ void main() {
         MealPlanRequest(
           month: 11,
           slot: MealSlot.lunch,
-          pantry: const [PantryItem(name: '두부'), PantryItem(name: '시금치')],
+          pantry: const [
+            PantryItem(name: '두부'),
+            PantryItem(name: '시금치'),
+          ],
           seasonal: const [],
           target: mealTargets(null, MealSlot.lunch),
         ),
@@ -221,7 +223,10 @@ void main() {
       expect(back.candidates.first.name, result.candidates.first.name);
       expect(
         back.candidates.first.nutrients[Nutrient.protein]!.value,
-        closeTo(result.candidates.first.nutrients[Nutrient.protein]!.value, 1e-9),
+        closeTo(
+          result.candidates.first.nutrients[Nutrient.protein]!.value,
+          1e-9,
+        ),
       );
     });
   });

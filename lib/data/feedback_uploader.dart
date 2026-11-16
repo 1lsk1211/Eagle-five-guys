@@ -54,7 +54,9 @@ class FeedbackUploader {
       final queue = [...?prefs.getStringList(_queueKey), jsonEncode(row)];
       await prefs.setStringList(
         _queueKey,
-        queue.length > _maxQueue ? queue.sublist(queue.length - _maxQueue) : queue,
+        queue.length > _maxQueue
+            ? queue.sublist(queue.length - _maxQueue)
+            : queue,
       );
     } catch (error) {
       debugPrint('Failed to queue feedback: $error');
@@ -80,13 +82,10 @@ class FeedbackUploader {
           .timeout(const Duration(seconds: 10));
       final weights = row?['weights'];
       if (weights is! Map) return;
-      taste.seedFrom(
-        {
-          for (final MapEntry(:key, :value) in weights.entries)
-            if (value is num) '$key': value.toDouble(),
-        },
-        bias: (row?['bias'] as num?)?.toDouble() ?? 0,
-      );
+      taste.seedFrom({
+        for (final MapEntry(:key, :value) in weights.entries)
+          if (value is num) '$key': value.toDouble(),
+      }, bias: (row?['bias'] as num?)?.toDouble() ?? 0);
     } catch (error) {
       debugPrint('No global taste weights yet: $error');
     }

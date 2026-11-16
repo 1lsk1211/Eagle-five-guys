@@ -80,8 +80,7 @@ class BodyProfile {
   static BodyProfile? fromJson(Map<String, dynamic> json) {
     final sex = Sex.values.asNameMap()[json['sex']];
     final activity =
-        ActivityLevel.values.asNameMap()[json['activity']] ??
-        ActivityLevel.low;
+        ActivityLevel.values.asNameMap()[json['activity']] ?? ActivityLevel.low;
     final age = (json['age'] as num?)?.toInt();
     final height = (json['heightCm'] as num?)?.toDouble();
     final weight = (json['weightKg'] as num?)?.toDouble();

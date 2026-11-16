@@ -107,7 +107,9 @@ class _NearbyScreenState extends State<NearbyScreen> {
               else if (nearest.isEmpty)
                 _buildHint('${widget.month}월에 등록된 제철 음식이 없어요.')
               else ...[
-                SectionTitle(title: '${widget.month}월 가까운 제철 ${nearest.length}'),
+                SectionTitle(
+                  title: '${widget.month}월 가까운 제철 ${nearest.length}',
+                ),
                 const SizedBox(height: 10),
                 for (final (:spot, :km) in nearest)
                   InfoRow(
@@ -202,7 +204,9 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 SelectChip(
                   label: province,
                   selected:
-                      place != null && !place.fromGps && place.label == province,
+                      place != null &&
+                      !place.fromGps &&
+                      place.label == province,
                   onTap: () => _pickProvince(province),
                   semanticsLabel: '$province 고르기',
                 ),

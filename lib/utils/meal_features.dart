@@ -14,9 +14,26 @@ const _cookings = ['구이', '볶음', '국/찌개', '샐러드', '조림', '기
 
 /// 자주 나오는 재료 (포함 여부 0/1)
 const _mainIngredients = [
-  '닭가슴살', '닭다리살', '돼지고기', '소고기', '고등어', '연어', '오징어', '새우',
-  '두부', '달걀', '쌀밥', '상추', '시금치', '양파', '무', '배추김치', '버섯',
-  '사과', '포도', '귤',
+  '닭가슴살',
+  '닭다리살',
+  '돼지고기',
+  '소고기',
+  '고등어',
+  '연어',
+  '오징어',
+  '새우',
+  '두부',
+  '달걀',
+  '쌀밥',
+  '상추',
+  '시금치',
+  '양파',
+  '무',
+  '배추김치',
+  '버섯',
+  '사과',
+  '포도',
+  '귤',
 ];
 
 /// 특징 이름 전체 (고정 순서)
@@ -34,7 +51,10 @@ final List<String> featureNames = [
 /// 메뉴 하나 → {특징 이름: 0~1 값}
 Map<String, double> encodeMeal(MealCandidate meal) {
   final features = {for (final name in featureNames) name: 0.0};
-  final totalGrams = meal.ingredients.fold<double>(0, (sum, i) => sum + i.grams);
+  final totalGrams = meal.ingredients.fold<double>(
+    0,
+    (sum, i) => sum + i.grams,
+  );
 
   // 카테고리 비율 (그램 기준)
   if (totalGrams > 0) {
@@ -63,7 +83,10 @@ Map<String, double> encodeMeal(MealCandidate meal) {
   final sugar = meal.nutrients[Nutrient.sugars];
   if (energy != null && energy.value > 0 && protein != null) {
     // 단백질 에너지 비율 (30%면 1)
-    features['nut:protein'] = math.min(protein.value * 4 / energy.value / 0.3, 1.0);
+    features['nut:protein'] = math.min(
+      protein.value * 4 / energy.value / 0.3,
+      1.0,
+    );
   }
   if (sugar != null) features['nut:sugar'] = math.min(sugar.value / 30, 1.0);
   if (energy != null && energy.target > 0) {
@@ -74,9 +97,15 @@ Map<String, double> encodeMeal(MealCandidate meal) {
   final count = meal.ingredients.length;
   if (count > 0) {
     features['mix:seasonal'] =
-        meal.ingredients.where((i) => i.source == IngredientSource.seasonal).length / count;
+        meal.ingredients
+            .where((i) => i.source == IngredientSource.seasonal)
+            .length /
+        count;
     features['mix:pantry'] =
-        meal.ingredients.where((i) => i.source == IngredientSource.pantry).length / count;
+        meal.ingredients
+            .where((i) => i.source == IngredientSource.pantry)
+            .length /
+        count;
   }
   return features;
 }
@@ -104,4 +133,6 @@ String featureLabel(String name) {
 
 /// LLM 프롬프트에 넣을 수 있는 특징인지 (카테고리·조리·재료만)
 bool isPromptFeature(String name) =>
-    name.startsWith('cat:') || name.startsWith('cook:') || name.startsWith('ing:');
+    name.startsWith('cat:') ||
+    name.startsWith('cook:') ||
+    name.startsWith('ing:');

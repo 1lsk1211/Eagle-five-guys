@@ -22,9 +22,7 @@ class MealPlanCache extends ChangeNotifier {
       if (raw == null) return;
       final json = jsonDecode(raw) as Map<String, dynamic>;
       _requestKey = json['key'] as String?;
-      _result = MealPlanResult.fromJson(
-        json['result'] as Map<String, dynamic>,
-      );
+      _result = MealPlanResult.fromJson(json['result'] as Map<String, dynamic>);
       notifyListeners();
     } catch (error) {
       debugPrint('Failed to load meal plan cache: $error');

@@ -245,11 +245,7 @@ enum _Template {
         ...fruits.take(2),
         ?grain,
       ],
-      _Template.stirFry => [
-        ?protein,
-        ...vegetables.reversed.take(2),
-        ?grain,
-      ],
+      _Template.stirFry => [?protein, ...vegetables.reversed.take(2), ?grain],
     };
   }
 
@@ -272,14 +268,8 @@ enum _Template {
         if (others.isNotEmpty) '${others.first} 곁들임',
         if (names.contains('쌀밥')) '밥',
       ],
-      _Template.saladBowl => [
-        '$main 샐러드',
-        if (names.contains('쌀밥')) '밥',
-      ],
-      _Template.stirFry => [
-        '$main 채소볶음',
-        if (names.contains('쌀밥')) '밥',
-      ],
+      _Template.saladBowl => ['$main 샐러드', if (names.contains('쌀밥')) '밥'],
+      _Template.stirFry => ['$main 채소볶음', if (names.contains('쌀밥')) '밥'],
     };
   }
 

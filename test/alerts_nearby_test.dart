@@ -88,7 +88,13 @@ void main() {
     final to = DateTime(2027, 11, 15);
 
     test('시작하는 달 1일, 끝나기 7일 전 오전 9시', () {
-      final alerts = seasonAlertsBetween([spot('사과', [9, 10, 11])], from, to);
+      final alerts = seasonAlertsBetween(
+        [
+          spot('사과', [9, 10, 11]),
+        ],
+        from,
+        to,
+      );
       expect(alerts, hasLength(2));
       expect(alerts[0].kind, SeasonAlertKind.ending);
       expect(alerts[0].at, DateTime(2026, 11, 23, 9));
@@ -98,11 +104,17 @@ void main() {
     });
 
     test('해를 넘는 제철(12~2월)도 한 번씩만', () {
-      final alerts = seasonAlertsBetween([spot('귤', [12, 1, 2])], from, to);
-      expect([for (final a in alerts) a.at], [
-        DateTime(2026, 12, 1, 9),
-        DateTime(2027, 2, 21, 9),
-      ]);
+      final alerts = seasonAlertsBetween(
+        [
+          spot('귤', [12, 1, 2]),
+        ],
+        from,
+        to,
+      );
+      expect(
+        [for (final a in alerts) a.at],
+        [DateTime(2026, 12, 1, 9), DateTime(2027, 2, 21, 9)],
+      );
     });
 
     test('1년 내내 제철이면 알림 없음, 같은 음식은 하나만', () {
@@ -117,7 +129,9 @@ void main() {
 
     test('종류별로 끌 수 있음', () {
       final alerts = seasonAlertsBetween(
-        [spot('사과', [9, 10, 11])],
+        [
+          spot('사과', [9, 10, 11]),
+        ],
         from,
         to,
         ending: false,
@@ -130,7 +144,9 @@ void main() {
     test('켜면 권한을 묻고, 관심 식재료로 예약함', () async {
       final notifier = FakeNotifier();
       final center = SeasonAlertCenter(notifier: notifier);
-      final saved = [spot('사과', [9, 10, 11])];
+      final saved = [
+        spot('사과', [9, 10, 11]),
+      ];
 
       await center.sync(saved, DateTime(2026, 11, 15));
       expect(notifier.scheduled, isNull); // 꺼져 있으면 아무것도 안 함
@@ -209,10 +225,7 @@ void main() {
 
     test('거리 계산과 가까운 순 정렬', () {
       // 서울시청 → 부산시청 약 325km
-      expect(
-        distanceKm(37.5665, 126.9780, 35.1796, 129.0756),
-        closeTo(325, 5),
-      );
+      expect(distanceKm(37.5665, 126.9780, 35.1796, 129.0756), closeTo(325, 5));
       expect(nearestProvince(35.87, 128.60), '대구');
       expect(isInKorea(37.42, -122.08), isFalse);
       final sorted = nearestSpots([far, near], 35.87, 128.60);
@@ -253,7 +266,10 @@ void main() {
     });
 
     testWidgets('한국 밖 위치면 시·도를 고르게 안내하고, 고르면 그 기준으로 보여줌', (tester) async {
-      final place = await pumpNearby(tester, const FakeLocation(37.42, -122.08));
+      final place = await pumpNearby(
+        tester,
+        const FakeLocation(37.42, -122.08),
+      );
       await tester.tap(find.byKey(const ValueKey('nearby-locate')));
       await tester.pumpAndSettle();
       expect(find.textContaining('한국 밖 위치'), findsOneWidget);
@@ -289,7 +305,10 @@ void main() {
           request: MealPlanRequest(
             month: 11,
             slot: MealSlot.lunch,
-            pantry: const [PantryItem(name: '상추'), PantryItem(name: '닭')],
+            pantry: const [
+              PantryItem(name: '상추'),
+              PantryItem(name: '닭'),
+            ],
             seasonal: const ['포도'],
             target: mealTargets(null, MealSlot.lunch),
           ),

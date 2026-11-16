@@ -13,7 +13,9 @@ void main() {
   });
 
   testWidgets('보고 있는 홈 탭을 다시 누르면 맨 위로 올라감', (tester) async {
-    await tester.pumpWidget(SeasonalTableApp(initialDate: DateTime(2026, 10, 3)));
+    await tester.pumpWidget(
+      SeasonalTableApp(initialDate: DateTime(2026, 10, 3)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-홈')));
     await tester.pumpAndSettle();

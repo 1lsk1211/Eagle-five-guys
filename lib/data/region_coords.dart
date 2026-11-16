@@ -1,7 +1,7 @@
-/// Supabase `regions.name` → 지도에 핀 찍을 좌표 (대략 시·군청 위치)
+/// Supabase `regions.name` → 지도에 핀을 찍을 좌표(대략 시·군청 위치).
 ///
-/// `regions` 테이블에 좌표가 없어서 앱이 들고 있음.
-/// DB에 새 지역이 생기면 여기도 추가해야 지도에 나옴
+/// `regions` 테이블에는 좌표가 없어서 앱에서 들고 있습니다.
+/// DB에 새 지역이 추가되면 여기에도 추가해야 지도에 나타납니다.
 const regionCoords = <String, (double, double)>{
   // 광역시·통합특별시 (하위 시군 없이 등록된 경우)
   '부산광역시': (35.1796, 129.0756),
@@ -152,9 +152,9 @@ const regionCoords = <String, (double, double)>{
   '경상남도 > 합천군': (35.5666, 128.1658),
 };
 
-/// 전국 지도에서 시·도 핀 찍을 좌표 (`shortProvinceName` 기준)
+/// 전국 지도에서 시·도 핀을 찍을 좌표(`shortProvinceName` 기준).
 ///
-/// 도청 위치가 아니라 핀끼리 덜 겹치게 고른 대략적인 중심
+/// 도청 위치가 아니라 핀끼리 덜 겹치도록 고른 대략적인 중심입니다.
 const provinceCoords = <String, (double, double)>{
   '서울': (37.5665, 126.9780),
   '인천': (37.4500, 126.5500),

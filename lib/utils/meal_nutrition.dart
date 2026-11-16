@@ -97,7 +97,8 @@ void adjustGrams(List<PlannedItem> items, NutrientAmounts target) {
     var missing = targetProtein - protein;
     for (final item in proteinItems) {
       final c = item.composition!;
-      final perGram = c.per100g[Nutrient.protein]! * (1 - c.refuseRate / 100) / 100;
+      final perGram =
+          c.per100g[Nutrient.protein]! * (1 - c.refuseRate / 100) / 100;
       if (perGram <= 0) continue;
       final extra = math.min(missing / perGram, item.maxGrams - item.grams);
       if (extra <= 0) continue;
@@ -128,7 +129,9 @@ double nutritionScore(Map<Nutrient, NutrientResult> results) {
     for (final MapEntry(:key, :value) in results.entries)
       if (!key.upperLimit && key != Nutrient.energy) math.min(value.rate, 1.0),
   ];
-  final mean = rates.isEmpty ? 0.0 : rates.reduce((a, b) => a + b) / rates.length;
+  final mean = rates.isEmpty
+      ? 0.0
+      : rates.reduce((a, b) => a + b) / rates.length;
   final over = results.entries
       .where((e) => e.key.upperLimit && e.value.rate > 1)
       .length;
