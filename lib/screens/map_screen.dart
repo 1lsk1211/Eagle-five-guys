@@ -26,6 +26,7 @@ class MapScreen extends StatefulWidget {
     required this.onSpotSelected,
     required this.onShowDetails,
     this.focusRequest = 0,
+    this.resetRequest = 0,
     this.offline = false,
   });
 
@@ -45,6 +46,9 @@ class MapScreen extends StatefulWidget {
 
   /// 값이 바뀌면 [selectedSpot]으로 지도를 확대해서 이동 (검색 결과 선택 등)
   final int focusRequest;
+
+  /// 값이 바뀌면 지도를 전국이 보이는 기본 크기로 되돌림 (지도 탭을 다시 눌렀을 때)
+  final int resetRequest;
 
   /// 인터넷이 끊겨서 카카오 지도를 못 불러오면 true. 앱에 그린 지도로 대신 보여줌
   final bool offline;
@@ -132,6 +136,14 @@ class _MapScreenState extends State<MapScreen> {
     if (widget.focusRequest != oldWidget.focusRequest && spot != null) {
       _focusSpot(spot);
     }
+    if (widget.resetRequest != oldWidget.resetRequest) _resetView();
+  }
+
+  /// 전국이 보이는 기본 크기·위치로
+  void _resetView() {
+    _mapController
+      ?..setLevel(_koreaLevel)
+      ..panTo(_koreaCenter);
   }
 
   @override
@@ -574,11 +586,7 @@ class _MapScreenState extends State<MapScreen> {
       shape: const CircleBorder(),
       child: IconButton(
         tooltip: '전국 보기',
-        onPressed: () {
-          _mapController
-            ?..setLevel(_koreaLevel)
-            ..panTo(_koreaCenter);
-        },
+        onPressed: _resetView,
         icon: const Icon(Icons.zoom_out_map_rounded, size: 21),
         color: AppColors.primary,
       ),

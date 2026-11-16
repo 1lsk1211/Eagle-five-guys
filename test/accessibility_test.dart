@@ -9,15 +9,15 @@ import 'package:seasonal_table_seasonal_food/main.dart';
 import 'package:seasonal_table_seasonal_food/screens/login_screen.dart';
 import 'package:seasonal_table_seasonal_food/theme.dart';
 
-/// Flutter 기본 접근성 가이드라인 검사
+/// Flutter 기본 접근성 가이드라인 검사.
 ///
 /// - 누르는 요소는 Android 48×48, iOS 44×44 이상
-/// - 누르는 요소엔 스크린리더가 읽을 이름이 있음
+/// - 누르는 요소에는 스크린리더가 읽을 이름이 있음
 /// - 글자 대비 4.5:1(큰 글자 3:1) 이상 ([contrast]가 true일 때)
 ///
 /// 탭 화면은 메뉴 바가 콘텐츠 위에 떠 있어서, 화면 픽셀로 대비를 재는
-/// textContrastGuideline이 "바 뒤에 깔린 글자"를 바 색과 비교해서 잘못 실패함.
-/// 그래서 탭 화면 글자 대비는 아래 팔레트 대비 테스트로 확인
+/// textContrastGuideline이 "바 뒤에 깔린 글자"를 바 색과 비교해 잘못 실패합니다.
+/// 그래서 탭 화면의 글자 대비는 아래 팔레트 대비 테스트로 확인합니다.
 Future<void> expectAccessible(
   WidgetTester tester, {
   bool contrast = true,
@@ -30,7 +30,7 @@ Future<void> expectAccessible(
   }
 }
 
-/// WCAG 대비 (밝은 색 + 0.05) / (어두운 색 + 0.05)
+/// WCAG 대비(밝은 색 + 0.05) / (어두운 색 + 0.05).
 double contrastOf(Color a, Color b) {
   final la = a.computeLuminance();
   final lb = b.computeLuminance();
@@ -118,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      // 상단 날짜 글자와 주간 캘린더 칸 이름이 같아서 버튼인 칸만 봄
+      // 상단 날짜 글자와 주간 캘린더 칸이 같은 이름이라, 버튼인 칸만 봅니다.
       tester.getSemantics(
         find
             .byWidgetPredicate(

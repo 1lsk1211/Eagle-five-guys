@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/account.dart';
 import '../theme.dart';
 
-/// 로그인과 회원가입을 위쪽 탭으로 바꾸는 화면. 성공하면 닫힘
+/// 로그인과 회원가입을 위쪽 탭으로 전환하는 화면. 성공하면 닫힙니다.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.account});
 
@@ -23,7 +23,7 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _message;
   bool _messageIsError = true;
 
-  /// 중복 확인을 통과한 아이디. 입력이 바뀌면 다시 확인해야 함
+  /// 중복 확인을 통과한 아이디. 입력이 바뀌면 다시 확인해야 합니다.
   String? _checkedUsername;
 
   @override
@@ -125,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
-      // 비밀번호 관리자가 아이디·비밀번호를 한 번에 채울 수 있게
+      // 비밀번호 관리자가 아이디·비밀번호를 한 묶음으로 채울 수 있게 합니다.
       body: AutofillGroup(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -162,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   OutlinedButton(
                     onPressed: _busy ? null : _checkUsername,
                     style: OutlinedButton.styleFrom(
-                      // 입력칸(56)과 높이 맞춤
+                      // 입력칸(56)과 높이를 맞춥니다.
                       minimumSize: const Size(0, 56),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -187,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
             _field(
               controller: _password,
               label: '비밀번호',
-              helper: _signUpMode ? '8자 이상' : null,
+              helper: _signUpMode ? '6자 이상' : null,
               icon: Icons.lock_outline_rounded,
               obscure: true,
               autofill: _signUpMode
@@ -195,7 +195,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   : AutofillHints.password,
               onSubmitted: (_) => _submit(),
             ),
-            // 오류·안내 문구는 나타나는 순간 스크린리더가 읽게 liveRegion으로
+            // 오류·안내 문구는 나타나는 순간 스크린리더가 읽도록 liveRegion으로 둡니다.
             if (_message case final message?) ...[
               const SizedBox(height: 12),
               Semantics(
@@ -260,8 +260,8 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  /// 이름(label)은 입력 중에도 위에 남고, 규칙(helper)은 칸 아래 항상 보임.
-  /// placeholder만 쓰면 입력 시작할 때 둘 다 사라짐
+  /// 이름(label)은 입력 중에도 위에 남고, 규칙(helper)은 칸 아래에 늘
+  /// 보입니다. placeholder만 쓰면 입력을 시작할 때 둘 다 사라집니다.
   Widget _field({
     required TextEditingController controller,
     required String label,

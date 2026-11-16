@@ -5,9 +5,9 @@ import '../models/food_spot.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// 저장한 제철 음식 목록 화면
+/// 저장한 제철 음식 목록 화면.
 ///
-/// 결과 누르면 그 음식을 돌려주면서 닫힘 (`Navigator.pop`)
+/// 결과를 누르면 그 음식을 돌려주며 닫힙니다(`Navigator.pop`).
 class SavedScreen extends StatelessWidget {
   const SavedScreen({
     super.key,
@@ -16,7 +16,7 @@ class SavedScreen extends StatelessWidget {
     required this.month,
   });
 
-  /// 날짜·카테고리로 안 거른 전체 목록
+  /// 날짜·카테고리로 거르지 않은 전체 목록.
   final List<FoodSpot> spots;
   final SavedFoods savedFoods;
   final int month;

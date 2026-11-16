@@ -5,13 +5,9 @@ import 'supabase_config.dart';
 
 abstract final class SupabaseService {
   static bool _isInitialized = false;
-  static Object? _initError;
 
   static bool get isConfigured => SupabaseConfig.isConfigured;
   static bool get isInitialized => _isInitialized;
-
-  /// 초기화 실패 원인. 실패해도 앱은 기본 데이터로 계속 동작
-  static Object? get initError => _initError;
 
   static SupabaseClient get client {
     if (!_isInitialized) {
@@ -32,9 +28,8 @@ abstract final class SupabaseService {
         publishableKey: SupabaseConfig.publishableKey,
       );
       _isInitialized = true;
-      _initError = null;
     } catch (error) {
-      _initError = error;
+      // 실패해도 앱은 기본 데이터로 계속 동작
       debugPrint('Supabase initialization failed: $error');
     }
   }

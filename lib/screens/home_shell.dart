@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -5,21 +6,39 @@ import 'package:flutter/services.dart';
 
 import '../data/account.dart';
 import '../data/ai_chef.dart';
+import '../data/body_profile_store.dart';
+import '../data/demo_composition.dart';
+import '../data/feedback_uploader.dart';
 import '../data/food_repository.dart';
+import '../data/location_provider.dart';
+import '../data/meal_plan_api.dart';
+import '../data/meal_plan_cache.dart';
+import '../data/my_place.dart';
 import '../data/saved_foods.dart';
+import '../data/season_alert_center.dart';
+import '../data/season_notifier.dart';
+import '../data/taste_model.dart';
 import '../models/food_spot.dart';
+import '../models/ingredient_option.dart';
 import '../theme.dart';
 import '../theme_mode.dart';
 import '../utils/dates.dart';
+import '../utils/nearby.dart';
 import '../widgets/common.dart';
 import '../widgets/food_detail_sheet.dart';
 import 'ai_chef_screen.dart';
+import 'alerts_screen.dart';
+import 'body_profile_screen.dart';
 import 'calendar_screen.dart';
 import 'home_screen.dart';
 import 'map_screen.dart';
+import 'meal_input_screen.dart';
+import 'meal_result_screen.dart';
 import 'my_screen.dart';
+import 'nearby_screen.dart';
 import 'saved_screen.dart';
 import 'search_screen.dart';
+import 'taste_screen.dart';
 
 /// 앱 전체가 같이 쓰는 상태(선택 날짜, 카테고리, 선택한 핀, 데이터)를 들고
 /// 하단 탭 4개를 보여줌
@@ -29,6 +48,9 @@ class HomeShell extends StatefulWidget {
     required this.repository,
     required this.initialDate,
     this.themeMode,
+    this.mealPlanApi,
+    this.locationProvider,
+    this.notifier,
   });
 
   final FoodRepository repository;
@@ -36,6 +58,15 @@ class HomeShell extends StatefulWidget {
 
   /// 화면 모드(라이트·다크·시스템) 설정. MY에서 바꿈
   final ThemeModeController? themeMode;
+
+  /// 식단 후보 받아오는 곳. 없으면 설정에 따라 서버 또는 예시 계산기
+  final MealPlanApi? mealPlanApi;
+
+  /// 현재 위치 가져오는 곳. 없으면 폰의 위치 기능
+  final LocationProvider? locationProvider;
+
+  /// 폰 알림 보내는 곳. 없으면 폰 자체 알림
+  final SeasonNotifier? notifier;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -54,14 +85,58 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final _savedFoods = SavedFoods()..load();
   final _aiChef = AiChef();
   final _account = Account();
+  final _bodyProfile = BodyProfileStore()..load();
+  final _mealCache = MealPlanCache()..load();
+  final _taste = TasteModel();
+  final _feedback = FeedbackUploader();
+  late final _mealServices = MealPlanServices(
+    api: widget.mealPlanApi ?? MealPlanApi.create(),
+    cache: _mealCache,
+    taste: _taste,
+    feedback: _feedback,
+    bodyProfile: _bodyProfile,
+    onAskChef: _openChef,
+  );
+  final _myPlace = MyPlace()..load();
+  late final _alerts = SeasonAlertCenter(
+    notifier: widget.notifier ?? LocalSeasonNotifier(),
+  );
 
   /// 검색에서 음식 고를 때마다 1씩 올려서 지도가 그 핀으로 이동
   int _mapFocusRequest = 0;
 
-  // setState 콜백이 Future를 반환하면 예외가 나서 화살표 대신 블록으로 씀
-  void _reload() => setState(() {
-    _dataFuture = widget.repository.load();
-  });
+  /// 홈에서 제철 음식을 무작위로 고를 때 쓰는 값 (앱을 켤 때마다 달라짐)
+  final _shuffleSeed = math.Random().nextInt(1 << 20);
+
+  /// 지도 탭을 다시 누를 때마다 1씩 올려서 지도가 기본 크기로 돌아감
+  int _mapResetRequest = 0;
+
+  /// 탭별 스크롤 (지도는 스크롤이 없어서 null). 보고 있는 탭을 다시 누르면 맨 위로
+  late final List<ScrollController?> _tabScrolls = [
+    ScrollController(),
+    ScrollController(),
+    null,
+    ScrollController(),
+  ];
+
+  /// 메뉴 바를 눌렀을 때. 다른 탭이면 이동, 보고 있는 탭이면 처음 상태로
+  void _onNavTap(int index) {
+    if (index != _tabIndex) {
+      setState(() => _tabIndex = index);
+      return;
+    }
+    if (index == _mapTab) {
+      setState(() => _mapResetRequest++);
+      return;
+    }
+    final scroll = _tabScrolls[index];
+    if (scroll == null || !scroll.hasClients) return;
+    scroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   void _setDate(DateTime date) => setState(() => _selectedDate = date);
 
@@ -71,13 +146,41 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadTaste();
+    _myPlace.addListener(_rebuild);
+    // 관심 식재료나 알림 설정이 바뀌면 폰 알림을 다시 예약
+    _savedFoods.addListener(_syncAlerts);
+    _alerts.addListener(_syncAlerts);
+    _alerts.load();
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
+
+  /// 관심 식재료 기준으로 폰 알림 다시 예약 (알림이 꺼져 있으면 아무것도 안 함)
+  Future<void> _syncAlerts() async {
+    if (!_alerts.enabled) return;
+    final data = await _dataFuture;
+    if (!mounted) return;
+    await _alerts.sync(_savedFoods.savedIn(data.spots), DateTime.now());
+  }
+
+  /// 내 취향 불러오고, 아직 피드백이 없으면 서버의 전체 평균으로 시작.
+  /// 못 보낸 피드백이 있으면 다시 보냄
+  Future<void> _loadTaste() async {
+    await _taste.load();
+    await _feedback.seedTaste(_taste);
+    await _feedback.flush();
   }
 
   /// 앱으로 돌아왔을 때 인터넷 없이 보던 중이면 몰래 다시 받아 봄.
   /// 받는 동안 보던 화면은 그대로, 성공했을 때만 바꿈
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _retryIfOffline();
+    if (state != AppLifecycleState.resumed) return;
+    _retryIfOffline();
+    _syncAlerts();
   }
 
   Future<void> _retryIfOffline() async {
@@ -93,8 +196,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    for (final scroll in _tabScrolls) {
+      scroll?.dispose();
+    }
+    _myPlace.dispose();
+    _alerts.dispose();
     _savedFoods.dispose();
     _account.dispose();
+    _bodyProfile.dispose();
+    _mealCache.dispose();
+    _taste.dispose();
     super.dispose();
   }
 
@@ -123,19 +234,116 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (spot != null) _showOnMap(spot);
   }
 
-  void _askChef(String question, List<FoodSpot> seasonal) {
+  // `성주 토마토`, `논공 찰토마토`처럼 지역별로 흩어진 이름 대신 큰 분류로 보냄
+  void _askChef(String question, List<FoodSpot> seasonal) =>
+      _openChef(question, [for (final spot in seasonal) spot.groupName]);
+
+  /// AI 셰프 화면 열기. [foods]는 AI에게 같이 보낼 재료 이름
+  void _openChef(String question, List<String> foods) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AiChefScreen(
           chef: _aiChef,
           month: _selectedDate.month,
-          // `성주 토마토`, `논공 찰토마토`처럼 지역별로 흩어진 이름 대신 큰 분류로 보냄
-          foods: [for (final spot in seasonal) spot.groupName],
+          foods: foods,
           initialQuestion: question,
         ),
       ),
     );
   }
+
+  Future<void> _openAlerts() async {
+    final data = await _dataFuture;
+    if (!mounted) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AlertsScreen(
+          center: _alerts,
+          savedFoods: _savedFoods,
+          spots: data.spots,
+          today: _today,
+        ),
+      ),
+    );
+  }
+
+  /// MY의 "알림 켜기". 폰에서 권한을 거절하면 안내만 함
+  Future<void> _turnOnAlerts() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await _alerts.turnOn();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(ok ? '관심 식재료 제철 알림을 켰어요.' : alertDeniedMessage)),
+      );
+  }
+
+  void _openNearby(List<FoodSpot> seasonal) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NearbyScreen(
+          spots: seasonal,
+          month: _selectedDate.month,
+          myPlace: _myPlace,
+          location: widget.locationProvider ?? const DeviceLocationProvider(),
+          onShowDetails: _showDetails,
+        ),
+      ),
+    );
+  }
+
+  /// 홈 "근처 제철" 카드 한 줄: 기준 위치에서 가장 가까운 제철 음식
+  String? _nearbyHint(List<FoodSpot> seasonal) {
+    final place = _myPlace.place;
+    if (place == null || seasonal.isEmpty) return null;
+    final (:spot, :km) = nearestSpots(
+      seasonal,
+      place.latitude,
+      place.longitude,
+    ).first;
+    return '${spot.regionalName} · ${distanceLabel(km)}';
+  }
+
+  /// 식단 짜기. 내 정보가 없으면 처음 한 번만 먼저 물어봄 (건너뛰기 가능)
+  Future<void> _openMealPlan(FoodData data) async {
+    final navigator = Navigator.of(context);
+    if (_bodyProfile.profile == null && !_bodyProfile.skipped) {
+      final done = await navigator.push<bool>(
+        MaterialPageRoute(
+          builder: (_) =>
+              BodyProfileScreen(store: _bodyProfile, onboarding: true),
+        ),
+      );
+      if (done != true || !mounted) return;
+    }
+    final month = _selectedDate.month;
+    final seasonal = uniqueByGroup(filterSpots(data.spots, month: month));
+    final known = {
+      for (final spot in data.spots) spot.groupName,
+      for (final c in demoCompositions) c.name,
+    }.toList()..sort();
+    await navigator.push<void>(
+      MaterialPageRoute(
+        builder: (_) => MealInputScreen(
+          services: _mealServices,
+          month: month,
+          seasonalNames: [for (final spot in seasonal) spot.groupName],
+          knownNames: known,
+          catalog: buildIngredientCatalog(data.spots, month: month),
+        ),
+      ),
+    );
+    // 홈 카드의 "최근 추천" 한 줄 새로 고침
+    if (mounted) setState(() {});
+  }
+
+  void _openProfile() => Navigator.of(context).push<bool>(
+    MaterialPageRoute(builder: (_) => BodyProfileScreen(store: _bodyProfile)),
+  );
+
+  void _openTaste() => Navigator.of(
+    context,
+  ).push<void>(MaterialPageRoute(builder: (_) => TasteScreen(taste: _taste)));
 
   Future<void> _openSaved(FoodData data) async {
     final spot = await Navigator.of(context).push<FoodSpot>(
@@ -187,7 +395,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         body: SafeArea(
           child: Column(
             children: [
-              _Header(today: _today, onSearch: _openSearch),
+              _Header(
+                today: _today,
+                onSearch: _openSearch,
+                onAlerts: _openAlerts,
+              ),
               // 메뉴 바는 화면 위에 떠 있고 뒤로 콘텐츠가 비쳐 보임.
               // 각 화면은 맨 아래에 kFloatingNavSpace만큼 여백을 둠
               Expanded(
@@ -213,7 +425,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       bottom: 12,
                       child: _BottomNavigation(
                         currentIndex: _tabIndex,
-                        onTap: (index) => setState(() => _tabIndex = index),
+                        onTap: _onNavTap,
                       ),
                     ),
                   ],
@@ -251,6 +463,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           lastMonthCount: uniqueByGroup(
             filterSpots(data.spots, month: (month + 10) % 12 + 1),
           ).length,
+          onOpenMealPlan: () => _openMealPlan(data),
+          mealPlanHint: _mealCache.lastMenuName == null
+              ? null
+              : '최근 추천: ${_mealCache.lastMenuName}',
+          onOpenNearby: () => _openNearby(seasonal),
+          nearbyHint: _nearbyHint(seasonal),
+          scrollController: _tabScrolls[0],
+          shuffleSeed: _shuffleSeed,
         ),
         CalendarScreen(
           selectedDate: _selectedDate,
@@ -258,6 +478,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           onDateChanged: _setDate,
           seasonalSpots: seasonal,
           onShowDetails: _showDetails,
+          scrollController: _tabScrolls[_calendarTab],
         ),
         MapScreen(
           selectedDate: _selectedDate,
@@ -270,30 +491,42 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           onSpotSelected: (id) => setState(() => _selectedSpotId = id),
           onShowDetails: _showDetails,
           focusRequest: _mapFocusRequest,
+          resetRequest: _mapResetRequest,
           // 서버에 못 닿았으면 카카오 지도도 못 불러오니 앱에 그린 지도 사용
           offline: data.offline,
         ),
         MyScreen(
           data: data,
-          onReload: _reload,
           savedFoods: _savedFoods,
           onOpenSaved: () => _openSaved(data),
           onShowDetails: _showDetails,
           month: month,
           account: _account,
           themeMode: widget.themeMode,
+          bodyProfile: _bodyProfile,
+          onEditProfile: _openProfile,
+          onOpenTaste: _openTaste,
+          alerts: _alerts,
+          onOpenAlerts: _openAlerts,
+          onTurnOnAlerts: _turnOnAlerts,
+          scrollController: _tabScrolls[3],
         ),
       ],
     );
   }
 }
 
-/// 맨 위 머리글 (오늘 날짜 + 앱 이름 + 검색)
+/// 맨 위 머리글 (오늘 날짜 + 앱 이름 + 검색 + 알림)
 class _Header extends StatelessWidget {
-  const _Header({required this.today, required this.onSearch});
+  const _Header({
+    required this.today,
+    required this.onSearch,
+    required this.onAlerts,
+  });
 
   final DateTime today;
   final VoidCallback onSearch;
+  final VoidCallback onAlerts;
 
   @override
   Widget build(BuildContext context) {
@@ -333,11 +566,7 @@ class _Header extends StatelessWidget {
             ),
           ),
           _headerButton(Icons.search_rounded, '검색', onSearch),
-          _headerButton(
-            Icons.notifications_none_rounded,
-            '알림',
-            () => showComingSoon(context),
-          ),
+          _headerButton(Icons.notifications_none_rounded, '알림', onAlerts),
         ],
       ),
     );

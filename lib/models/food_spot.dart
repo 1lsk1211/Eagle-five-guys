@@ -23,6 +23,7 @@ class FoodSpot {
     required this.months,
     this.mainName,
     this.groupDescription,
+    this.availableMonths,
   });
 
   final int id;
@@ -45,6 +46,10 @@ class FoodSpot {
   final double latitude;
   final double longitude;
   final List<int> months;
+
+  /// 등록된 철 전체 (가장 맛있는 달이 아닌 달도 포함). 없으면 [months]와 같음.
+  /// 식단 짜기의 "나오는 철"에만 씀
+  final List<int>? availableMonths;
 
   /// 검색 결과 묶는 기준. 같은 큰 분류의 세부 품목은 한 그룹
   String get groupName => (mainName ?? name).trim();
@@ -92,6 +97,9 @@ class FoodSpot {
   Color get color => AppColors.category(category);
 
   bool isInSeason(int month) => months.contains(month);
+
+  /// 가장 맛있는 달은 아니어도 [month]에 나오는지
+  bool isAvailable(int month) => (availableMonths ?? months).contains(month);
 
   String get monthsLabel =>
       months.length == 12 ? '연중' : months.map((m) => '$m월').join(' · ');

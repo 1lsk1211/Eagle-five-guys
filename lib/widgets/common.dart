@@ -289,19 +289,6 @@ class SelectChip extends StatelessWidget {
   }
 }
 
-/// 섹션 사이 가는 가로선. 화면이 한 덩어리로 안 보이게 나눔
-class SectionDivider extends StatelessWidget {
-  const SectionDivider({super.key, this.space = 28});
-
-  /// 선 위아래 여백까지 합친 높이
-  final double space;
-
-  @override
-  Widget build(BuildContext context) {
-    return Divider(height: space, thickness: 1, color: AppColors.divider);
-  }
-}
-
 /// 연회색 바탕 위에 올리는 둥근 카드 (대시보드 스타일 기본 단위)
 class AppCard extends StatelessWidget {
   const AppCard({
@@ -431,10 +418,4 @@ class TodayButton extends StatelessWidget {
       ),
     );
   }
-}
-
-void showComingSoon(BuildContext context) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(const SnackBar(content: Text('준비 중인 기능이에요.')));
 }

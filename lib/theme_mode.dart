@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 화면 모드(라이트·다크·시스템) 설정. MY에서 바꾸고 폰에 저장
+/// 화면 모드(라이트·다크·시스템) 설정. MY 화면에서 바꾸고 기기에 저장합니다.
 class ThemeModeController extends ChangeNotifier {
   ThemeModeController({ThemeMode initial = ThemeMode.system}) : _mode = initial;
 
@@ -10,7 +10,7 @@ class ThemeModeController extends ChangeNotifier {
   ThemeMode _mode;
   ThemeMode get mode => _mode;
 
-  /// 저장된 설정 읽기. 못 읽으면(테스트 등) 시스템 설정 따라감
+  /// 저장된 설정을 읽습니다. 읽지 못하면(테스트 등) 시스템 설정을 따릅니다.
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();

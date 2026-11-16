@@ -53,10 +53,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-MY')));
     await tester.pumpAndSettle();
 
-    // 메뉴 카드는 아래쪽이라 떠 있는 메뉴 바에 안 가리게 목록을 올린 뒤 누름
-    await tester.drag(find.text('제철밥상을 더 편하게 이용해 보세요.'), const Offset(0, -400));
+    // 메뉴 카드는 아래쪽이라 떠 있는 메뉴 바에 안 가리게 화면 위쪽으로 옮긴 뒤 누름
+    final savedMenu = find.text('저장한 제철 음식');
+    await tester.scrollUntilVisible(
+      savedMenu,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await Scrollable.ensureVisible(tester.element(savedMenu), alignment: 0.3);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('저장한 제철 음식'));
+    await tester.tap(savedMenu);
     await tester.pumpAndSettle();
     expect(find.text('${first.region} ${first.name}'), findsOneWidget);
 

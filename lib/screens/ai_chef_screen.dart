@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/ai_chef.dart';
 import '../theme.dart';
 
-/// AI 제철 셰프와 대화하는 화면. 열리자마자 [initialQuestion]을 보냄
+/// AI 제철 셰프와 대화하는 화면. 열리자마자 [initialQuestion]을 보냅니다.
 class AiChefScreen extends StatefulWidget {
   const AiChefScreen({
     super.key,
@@ -16,7 +16,7 @@ class AiChefScreen extends StatefulWidget {
   final AiChef chef;
   final int month;
 
-  /// 이 달 제철 식재료 이름. AI에게 같이 보냄
+  /// 이 달 제철 식재료 이름. AI에게 함께 보냅니다.
   final List<String> foods;
   final String initialQuestion;
 
@@ -203,7 +203,7 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mine = turn.fromUser;
-    // 셰프 새 답변은 나타나는 순간 스크린리더가 읽어 줌
+    // 셰프의 새 답변은 화면에 나타나는 순간 스크린리더가 읽어 줍니다.
     return Semantics(
       container: true,
       liveRegion: !mine,

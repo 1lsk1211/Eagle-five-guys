@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../data/account.dart';
+import '../data/body_profile_store.dart';
 import '../data/food_repository.dart';
 import '../data/saved_foods.dart';
+import '../data/season_alert_center.dart';
 import '../models/food_spot.dart';
-import '../supabase_service.dart';
 import '../theme.dart';
 import '../theme_mode.dart';
+import '../utils/intake_target.dart';
 import '../widgets/common.dart';
 import 'login_screen.dart';
 
@@ -14,17 +16,22 @@ class MyScreen extends StatelessWidget {
   const MyScreen({
     super.key,
     required this.data,
-    required this.onReload,
     required this.savedFoods,
     required this.onOpenSaved,
     required this.onShowDetails,
     required this.month,
     required this.account,
     this.themeMode,
+    this.bodyProfile,
+    this.onEditProfile,
+    this.onOpenTaste,
+    required this.alerts,
+    required this.onOpenAlerts,
+    required this.onTurnOnAlerts,
+    this.scrollController,
   });
 
   final FoodData data;
-  final VoidCallback onReload;
   final SavedFoods savedFoods;
   final VoidCallback onOpenSaved;
 
@@ -38,9 +45,25 @@ class MyScreen extends StatelessWidget {
   /// 화면 모드 설정. 없으면 설정 카드 숨김
   final ThemeModeController? themeMode;
 
+  /// 내 정보 (식단 영양 목표용). 없으면 카드 숨김
+  final BodyProfileStore? bodyProfile;
+  final VoidCallback? onEditProfile;
+
+  /// "AI가 배우는 중" 화면 열기. 없으면 메뉴 숨김
+  final VoidCallback? onOpenTaste;
+
+  /// 제철 알림 설정
+  final SeasonAlertCenter alerts;
+  final VoidCallback onOpenAlerts;
+  final VoidCallback onTurnOnAlerts;
+
+  /// 화면 스크롤. MY 탭을 다시 누르면 맨 위로 올리는 데 씀
+  final ScrollController? scrollController;
+
   @override
   Widget build(BuildContext context) {
     return ListView(
+      controller: scrollController,
       padding: const EdgeInsets.fromLTRB(18, 8, 18, kFloatingNavSpace),
       children: [
         const PageTitle(
@@ -68,10 +91,28 @@ class MyScreen extends StatelessWidget {
           },
         ),
         const SizedBox(height: 12),
+        if ((bodyProfile, onEditProfile) case (
+          final store?,
+          final onEdit?,
+        )) ...[
+          ListenableBuilder(
+            listenable: store,
+            builder: (context, _) =>
+                _BodyProfileCard(store: store, onEdit: onEdit),
+          ),
+          const SizedBox(height: 12),
+        ],
         ListenableBuilder(
-          listenable: savedFoods,
-          builder: (context, _) =>
-              _AlertPromo(names: savedFoods.savedIn(data.spots)),
+          listenable: Listenable.merge([savedFoods, alerts]),
+          builder: (context, _) {
+            final on = alerts.enabled;
+            return _AlertPromo(
+              names: savedFoods.savedIn(data.spots),
+              enabled: on,
+              // 켜져 있으면 알림 화면으로, 꺼져 있으면 바로 켜기
+              onPressed: on ? onOpenAlerts : onTurnOnAlerts,
+            );
+          },
         ),
         const SizedBox(height: 12),
         ListenableBuilder(
@@ -96,6 +137,15 @@ class MyScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Column(
             children: [
+              if (onOpenTaste case final openTaste?) ...[
+                _MenuRow(
+                  icon: Icons.psychology_outlined,
+                  title: 'AI가 배우는 중',
+                  subtitle: '식단 취향 학습 기록',
+                  onTap: openTaste,
+                ),
+                Divider(height: 1, indent: 58, color: AppColors.divider),
+              ],
               _MenuRow(
                 icon: Icons.favorite_rounded,
                 title: '저장한 제철 음식',
@@ -105,59 +155,12 @@ class MyScreen extends StatelessWidget {
               _MenuRow(
                 icon: Icons.notifications_none_rounded,
                 title: '알림 설정',
-                onTap: () => showComingSoon(context),
-              ),
-              Divider(height: 1, indent: 58, color: AppColors.divider),
-              _MenuRow(
-                icon: Icons.info_outline_rounded,
-                title: '앱 이용 안내',
-                subtitle: '제철밥상 서비스 소개',
-                onTap: () => showComingSoon(context),
+                onTap: onOpenAlerts,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        _buildDataStatus(),
       ],
-    );
-  }
-
-  Widget _buildDataStatus() {
-    final connected = SupabaseService.isInitialized;
-    final String status;
-    final String detail;
-    if (connected) {
-      status = '연결됨';
-      detail = '데이터베이스 client를 사용할 수 있습니다.';
-    } else if (SupabaseService.initError != null) {
-      status = '연결 실패';
-      detail = '${SupabaseService.initError}';
-    } else {
-      status = '프로젝트 설정이 필요합니다';
-      detail = '실행 시 SUPABASE_URL과 SUPABASE_PUBLISHABLE_KEY를 전달하세요.';
-    }
-
-    final source = switch (data.source) {
-      FoodDataSource.supabase => '서버 데이터',
-      FoodDataSource.cached => '저장된 서버 데이터',
-      FoodDataSource.local => '앱 기본 데이터',
-    };
-    final notice = data.notice == null ? '' : '\n${data.notice}';
-
-    return InfoRow(
-      leading: Icon(
-        connected ? Icons.cloud_done_rounded : Icons.cloud_outlined,
-        color: connected ? AppColors.success : AppColors.inactive,
-      ),
-      title: 'Supabase · $status',
-      subtitle: '$detail\n$source ${data.spots.length}개 사용 중$notice',
-      subtitleMaxLines: 5,
-      onTap: onReload,
-      trailing: Tooltip(
-        message: '다시 불러오기',
-        child: Icon(Icons.refresh_rounded, color: AppColors.icon),
-      ),
     );
   }
 }
@@ -320,18 +323,27 @@ class _StatBox extends StatelessWidget {
   }
 }
 
-/// 감빛 그라데이션 안내 카드: 관심 식재료 제철 알림 (알림 기능은 준비 중)
+/// 감빛 그라데이션 안내 카드: 관심 식재료 제철 알림 켜기
 class _AlertPromo extends StatelessWidget {
-  const _AlertPromo({required this.names});
+  const _AlertPromo({
+    required this.names,
+    required this.enabled,
+    required this.onPressed,
+  });
 
   final List<FoodSpot> names;
+
+  /// 알림이 켜져 있는지
+  final bool enabled;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final picks = {for (final s in names) s.groupName}.take(2).toList();
-    final subtitle = picks.isEmpty
-        ? '관심 식재료의 제철이 시작되면 알려 드려요'
-        : '${picks.join('·')} 제철이 시작되면 알려 드려요';
+    final target = picks.isEmpty ? '관심 식재료의' : picks.join('·');
+    final subtitle = enabled
+        ? '$target 제철이 시작되면 알려 드리고 있어요'
+        : '$target 제철이 시작되면 알려 드려요';
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
       decoration: BoxDecoration(
@@ -362,7 +374,7 @@ class _AlertPromo extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           FilledButton(
-            onPressed: () => showComingSoon(context),
+            onPressed: onPressed,
             style: FilledButton.styleFrom(
               backgroundColor: Colors.white,
               foregroundColor: const Color(0xFFA8380B),
@@ -370,12 +382,12 @@ class _AlertPromo extends StatelessWidget {
               minimumSize: const Size(0, 48),
               tapTargetSize: MaterialTapTargetSize.padded,
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('알림 켜기'),
-                SizedBox(width: 4),
-                Icon(Icons.north_east_rounded, size: 16),
+                Text(enabled ? '알림 설정' : '알림 켜기'),
+                const SizedBox(width: 4),
+                const Icon(Icons.north_east_rounded, size: 16),
               ],
             ),
           ),
@@ -664,6 +676,31 @@ class _ThemeModeCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 내 정보 요약 카드. 누르면 내 정보 화면
+class _BodyProfileCard extends StatelessWidget {
+  const _BodyProfileCard({required this.store, required this.onEdit});
+
+  final BodyProfileStore store;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = store.profile;
+    final detail = profile == null
+        ? '입력하면 나에게 맞춘 영양 목표로 식단을 짜요'
+        : '${profile.sex.label} · ${profile.age}세 · 하루 약 ${dailyEnergy(profile)}kcal';
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: _MenuRow(
+        icon: Icons.monitor_weight_outlined,
+        title: profile == null ? '내 정보 입력하기' : '내 정보',
+        subtitle: detail,
+        onTap: onEdit,
       ),
     );
   }

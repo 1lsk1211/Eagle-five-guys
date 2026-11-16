@@ -26,7 +26,6 @@ abstract final class AppColors {
   static Color get primary => _c.primary; // 버튼·선택·강조
   static Color get onPrimary => _c.onPrimary; // 주색 위 글자·아이콘
   static Color get primaryDeep => _c.primaryDeep; // 연살구 위 글자
-  static Color get secondary => _c.secondary; // 장식용
 
   // 예전 이름 쓰는 곳(오늘 표시 링 등)은 주색 그대로
   static Color get accent => _c.primary;
@@ -46,6 +45,11 @@ abstract final class AppColors {
   static Color get warm =>
       dark ? const Color(0xFF8A3F1C) : const Color(0xFFB85529);
   static Color get warmInk => const Color(0xFFFFFFFF);
+
+  // 홈 "제철 식단 짜기" 강조 카드: 쑥색 바탕 + 흰 글자, 흰 버튼 위 글자는 sageDeep
+  static Color get sage =>
+      dark ? const Color(0xFF4F5B2C) : const Color(0xFF66753A);
+  static Color get sageDeep => const Color(0xFF3F4A1F);
 
   static Color get neutralSoft => _c.neutralSoft; // 회색 배지·꺼진 달 칸
 

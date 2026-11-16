@@ -4,18 +4,18 @@ import '../models/food_spot.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// 음식 이름·지역으로 제철 음식 찾는 화면
+/// 음식 이름·지역으로 제철 음식을 찾는 화면.
 ///
 /// 검색 결과는 음식 이름별 폴더("사과", "청사과" …)로만 보여주고,
-/// 폴더 누르면 지역별 목록([SearchFolderScreen])이 열림.
-/// 결과 누르면 그 음식을 돌려주면서 닫힘 (`Navigator.pop`)
+/// 폴더를 누르면 그 음식의 지역별 목록([SearchFolderScreen])이 열립니다.
+/// 결과를 누르면 그 음식을 돌려주며 닫힙니다(`Navigator.pop`).
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key, required this.spots, required this.month});
 
-  /// 날짜·카테고리로 안 거른 전체 목록
+  /// 날짜·카테고리로 거르지 않은 전체 목록.
   final List<FoodSpot> spots;
 
-  /// 이 달에 제철인 음식을 결과 위쪽에
+  /// 이 달에 제철인 음식을 결과 위쪽에 보여줍니다.
   final int month;
 
   @override
@@ -31,7 +31,7 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  /// 폴더 안에서 고른 음식을 받아서 검색 화면도 같이 닫음
+  /// 폴더 안에서 고른 음식을 받아 검색 화면도 같이 닫습니다.
   Future<void> _openFolder(({String name, List<FoodSpot> spots}) group) async {
     final spot = await Navigator.of(context).push<FoodSpot>(
       MaterialPageRoute(
@@ -68,7 +68,7 @@ class _SearchScreenState extends State<SearchScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(left: 4, bottom: 10),
-                  // 입력할 때마다 결과 개수를 읽어 줌
+                  // 입력할 때마다 결과 개수를 읽어 줍니다.
                   child: Semantics(
                     container: true,
                     liveRegion: true,
@@ -83,7 +83,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 ),
                 // 검색 결과는 항상 음식 이름별 폴더(사과, 청사과 …)로만 보여주고,
-                // 폴더를 열어야 지역별 음식이 나옴
+                // 폴더를 열어야 지역별 음식이 나옵니다.
                 for (final group in groups)
                   FoodFolderRow(
                     key: ValueKey('search-folder-${group.name}'),
@@ -166,10 +166,10 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
-/// 같은 이름 음식의 지역별 목록. "사과" 폴더 열면 나오는 화면
+/// 같은 이름 음식의 지역별 목록. "사과" 폴더를 열면 나오는 화면입니다.
 ///
-/// 지금 제철인 지역과 다른 달에 제철인 지역을 나눠 보여주고,
-/// 지역 누르면 그 음식을 돌려주면서 닫힘
+/// 지금 제철인 지역과 다른 달에 제철인 지역을 나눠 보여주고, 지역을 누르면
+/// 그 음식을 돌려주며 닫힙니다.
 class SearchFolderScreen extends StatelessWidget {
   const SearchFolderScreen({
     super.key,
@@ -183,7 +183,7 @@ class SearchFolderScreen extends StatelessWidget {
   final List<FoodSpot> spots;
   final int month;
 
-  /// 요약 카드 끝에 붙는 안내 (검색: 지도에서 보기, 캘린더: 상세 보기)
+  /// 요약 카드 끝에 붙는 안내(검색: 지도에서 보기, 캘린더: 상세 보기).
   final String pickHint;
 
   @override
@@ -246,7 +246,7 @@ class SearchFolderScreen extends StatelessWidget {
   }
 }
 
-/// 검색 결과 한 줄 (음식 한 지역)
+/// 검색 결과 한 줄(음식 한 지역).
 class SpotResultRow extends StatelessWidget {
   const SpotResultRow({
     super.key,
@@ -260,8 +260,8 @@ class SpotResultRow extends StatelessWidget {
   final int month;
   final VoidCallback onTap;
 
-  /// 폴더 안처럼 음식 이름이 이미 보이면 지역만 제목으로.
-  /// `논공 찰딸기`처럼 큰 분류와 이름이 다른 세부 품목은 이름까지
+  /// 폴더 안처럼 음식 이름이 이미 보일 때는 지역만 제목으로 씁니다.
+  /// `논공 찰딸기`처럼 큰 분류와 이름이 다른 세부 품목은 이름까지 보여줍니다.
   final bool regionOnly;
 
   @override
@@ -323,8 +323,8 @@ class _SeasonBadge extends StatelessWidget {
 }
 
 /// 같은 이름 음식 여러 지역을 묶은 "폴더" 한 줄. 이모지 타일 뒤에 카드가
-/// 겹쳐 쌓인 모양으로 여러 개가 들었다는 걸 보여줌.
-/// 검색 결과와 캘린더 목록에서 같이 씀
+/// 겹쳐 쌓인 모양으로 여러 개가 들어 있다는 걸 보여줍니다.
+/// 검색 결과와 캘린더 목록에서 함께 씁니다.
 class FoodFolderRow extends StatelessWidget {
   const FoodFolderRow({
     super.key,
@@ -438,13 +438,13 @@ class FoodFolderRow extends StatelessWidget {
 
   static int _nextMonth(List<FoodSpot> spots, int month) {
     final months = [for (final s in spots) s.nextSeasonMonth(month)];
-    // 이번 달부터 가장 가까운 달
+    // 이번 달부터 가장 가까운 달.
     months.sort((a, b) => ((a - month) % 12).compareTo((b - month) % 12));
     return months.first;
   }
 }
 
-/// 폴더 느낌을 주는 겹친 타일 (뒤에 두 장, 앞에 이모지)
+/// 폴더 느낌을 주는 겹친 타일(뒤에 두 장, 앞에 이모지).
 class _StackedTile extends StatelessWidget {
   const _StackedTile({required this.spot});
 
@@ -491,7 +491,7 @@ class _StackedTile extends StatelessWidget {
   }
 }
 
-/// 폴더 화면 맨 위 요약 카드
+/// 폴더 화면 맨 위 요약 카드.
 class _FolderSummary extends StatelessWidget {
   const _FolderSummary({
     required this.spot,

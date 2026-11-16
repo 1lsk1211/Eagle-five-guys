@@ -106,6 +106,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-홈')));
     await tester.pumpAndSettle();
 
+    // AI 카드는 식단 카드 아래라, 메뉴 바에 안 가리게 위로 옮긴 뒤 씀
+    await Scrollable.ensureVisible(
+      tester.element(find.byTooltip('보내기')),
+      alignment: 0.3,
+    );
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '가을 보양식 추천');
     await tester.tap(find.byTooltip('보내기'));
     await tester.pumpAndSettle();
