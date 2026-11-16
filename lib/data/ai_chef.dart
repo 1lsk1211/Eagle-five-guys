@@ -36,6 +36,9 @@ class AiChef {
   static const _maxFoods = 40;
   static const _maxTurns = 6;
 
+  /// 응답이 늦으면 오류를 보여주지 않고 조용히 다시 물어보는 횟수 (처음 포함)
+  static const _maxAttempts = 3;
+
   final FunctionsClient? _functions;
 
   FunctionsClient? get _client =>
@@ -56,28 +59,37 @@ class AiChef {
         ? history.sublist(history.length - _maxTurns)
         : history;
 
-    final FunctionResponse response;
-    try {
-      response = await client
-          .invoke(
-            functionName,
-            body: {
-              'month': month,
-              'foods': foods.toSet().take(_maxFoods).toList(),
-              'history': [
-                for (final turn in recent)
-                  {'text': turn.text, 'fromUser': turn.fromUser},
-              ],
-            },
-          )
-          .timeout(const Duration(seconds: 65));
-    } on TimeoutException {
-      throw const AiChefException('응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.');
-    } on FunctionsFetchException {
-      // 응답 받기 전에 실패 (네트워크 끊김 등)
-      throw const AiChefException('인터넷 연결을 확인해 주세요.');
-    } on FunctionException catch (error) {
-      throw AiChefException(_describe(error));
+    final body = {
+      'month': month,
+      'foods': foods.toSet().take(_maxFoods).toList(),
+      'history': [
+        for (final turn in recent)
+          {'text': turn.text, 'fromUser': turn.fromUser},
+      ],
+    };
+
+    // 늦기만 한 거면(시간 초과) 화면에는 계속 "답하는 중"으로 두고 다시 물어봄.
+    // 끝까지 안 오면 그때 안내
+    FunctionResponse? response;
+    for (var attempt = 1; response == null; attempt++) {
+      final last = attempt >= _maxAttempts;
+      try {
+        response = await client
+            .invoke(functionName, body: body)
+            .timeout(const Duration(seconds: 65));
+      } on TimeoutException {
+        if (last) {
+          throw const AiChefException('응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.');
+        }
+      } on FunctionsFetchException {
+        // 응답 받기 전에 실패 (네트워크 끊김 등)
+        throw const AiChefException('인터넷 연결을 확인해 주세요.');
+      } on FunctionException catch (error) {
+        // 504 = 서버에서 AI 답을 기다리다 시간 초과
+        if (error.status != 504 || last) {
+          throw AiChefException(_describe(error));
+        }
+      }
     }
 
     final data = response.data;
