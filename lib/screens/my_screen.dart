@@ -6,7 +6,6 @@ import '../data/food_repository.dart';
 import '../data/saved_foods.dart';
 import '../data/season_alert_center.dart';
 import '../models/food_spot.dart';
-import '../supabase_service.dart';
 import '../theme.dart';
 import '../theme_mode.dart';
 import '../utils/intake_target.dart';
@@ -17,7 +16,6 @@ class MyScreen extends StatelessWidget {
   const MyScreen({
     super.key,
     required this.data,
-    required this.onReload,
     required this.savedFoods,
     required this.onOpenSaved,
     required this.onShowDetails,
@@ -34,7 +32,6 @@ class MyScreen extends StatelessWidget {
   });
 
   final FoodData data;
-  final VoidCallback onReload;
   final SavedFoods savedFoods;
   final VoidCallback onOpenSaved;
 
@@ -162,57 +159,10 @@ class MyScreen extends StatelessWidget {
                 title: '알림 설정',
                 onTap: onOpenAlerts ?? () => showComingSoon(context),
               ),
-              Divider(height: 1, indent: 58, color: AppColors.divider),
-              _MenuRow(
-                icon: Icons.info_outline_rounded,
-                title: '앱 이용 안내',
-                subtitle: '제철밥상 서비스 소개',
-                onTap: () => showComingSoon(context),
-              ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        _buildDataStatus(),
       ],
-    );
-  }
-
-  Widget _buildDataStatus() {
-    final connected = SupabaseService.isInitialized;
-    final String status;
-    final String detail;
-    if (connected) {
-      status = '연결됨';
-      detail = '데이터베이스 client를 사용할 수 있습니다.';
-    } else if (SupabaseService.initError != null) {
-      status = '연결 실패';
-      detail = '${SupabaseService.initError}';
-    } else {
-      status = '프로젝트 설정이 필요합니다';
-      detail = '실행 시 SUPABASE_URL과 SUPABASE_PUBLISHABLE_KEY를 전달하세요.';
-    }
-
-    final source = switch (data.source) {
-      FoodDataSource.supabase => '서버 데이터',
-      FoodDataSource.cached => '저장된 서버 데이터',
-      FoodDataSource.local => '앱 기본 데이터',
-    };
-    final notice = data.notice == null ? '' : '\n${data.notice}';
-
-    return InfoRow(
-      leading: Icon(
-        connected ? Icons.cloud_done_rounded : Icons.cloud_outlined,
-        color: connected ? AppColors.success : AppColors.inactive,
-      ),
-      title: 'Supabase · $status',
-      subtitle: '$detail\n$source ${data.spots.length}개 사용 중$notice',
-      subtitleMaxLines: 5,
-      onTap: onReload,
-      trailing: Tooltip(
-        message: '다시 불러오기',
-        child: Icon(Icons.refresh_rounded, color: AppColors.icon),
-      ),
     );
   }
 }

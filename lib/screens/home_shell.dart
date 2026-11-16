@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -104,6 +105,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// 검색에서 음식 고를 때마다 1씩 올려서 지도가 그 핀으로 이동
   int _mapFocusRequest = 0;
 
+  /// 홈에서 제철 음식을 무작위로 고를 때 쓰는 값 (앱을 켤 때마다 달라짐)
+  final _shuffleSeed = math.Random().nextInt(1 << 20);
+
   /// 지도 탭을 다시 누를 때마다 1씩 올려서 지도가 기본 크기로 돌아감
   int _mapResetRequest = 0;
 
@@ -133,11 +137,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       curve: Curves.easeOutCubic,
     );
   }
-
-  // setState 콜백이 Future를 반환하면 예외가 나서 화살표 대신 블록으로 씀
-  void _reload() => setState(() {
-    _dataFuture = widget.repository.load();
-  });
 
   void _setDate(DateTime date) => setState(() => _selectedDate = date);
 
@@ -473,6 +472,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           onOpenNearby: () => _openNearby(seasonal),
           nearbyHint: _nearbyHint(seasonal),
           scrollController: _tabScrolls[0],
+          shuffleSeed: _shuffleSeed,
         ),
         CalendarScreen(
           selectedDate: _selectedDate,
@@ -499,7 +499,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
         MyScreen(
           data: data,
-          onReload: _reload,
           savedFoods: _savedFoods,
           onOpenSaved: () => _openSaved(data),
           onShowDetails: _showDetails,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../models/food_spot.dart';
@@ -25,7 +27,14 @@ class HomeScreen extends StatelessWidget {
     this.onOpenNearby,
     this.nearbyHint,
     this.scrollController,
+    this.shuffleSeed = 0,
   });
+
+  /// "오늘의 제철"에 한 번에 보여줄 개수. 넘으면 무작위로 이만큼만
+  static const maxSeasonCards = 8;
+
+  /// "이달에 끝나요"에 처음 보여줄 개수. 넘으면 무작위로 이만큼만 (더 보기로 펼침)
+  static const maxEndingCards = 3;
 
   final DateTime selectedDate;
   final ValueChanged<DateTime> onDateChanged;
@@ -59,6 +68,10 @@ class HomeScreen extends StatelessWidget {
   /// 화면 스크롤. 홈 탭을 다시 누르면 맨 위로 올리는 데 씀
   final ScrollController? scrollController;
 
+  /// 무작위로 고를 때 쓰는 값. 앱을 켤 때마다 달라지고, 켜 둔 동안은 같아서
+  /// 화면이 다시 그려져도 목록이 안 바뀜
+  final int shuffleSeed;
+
   @override
   Widget build(BuildContext context) {
     final month = selectedDate.month;
@@ -70,6 +83,18 @@ class HomeScreen extends StatelessWidget {
         if (!spot.isInSeason(nextMonth)) spot,
     ];
     final daysLeft = daysInMonth(selectedDate.year, month) - selectedDate.day;
+    // 많으면 섞어서 앞에서부터 몇 개만 보여줌 (달마다 다른 순서)
+    final seasonPicks = shuffledIfOver(
+      seasonal,
+      maxSeasonCards,
+      shuffleSeed + month,
+    ).take(maxSeasonCards).toList();
+    final hasMoreSeasonal = seasonal.length > seasonPicks.length;
+    final endingOrder = shuffledIfOver(
+      ending,
+      maxEndingCards,
+      shuffleSeed + month,
+    );
 
     return ListView(
       controller: scrollController,
@@ -139,12 +164,18 @@ class HomeScreen extends StatelessWidget {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.only(right: 10),
-                    itemCount: seasonal.length,
+                    itemCount: seasonPicks.length + (hasMoreSeasonal ? 1 : 0),
                     separatorBuilder: (_, _) => const SizedBox(width: 10),
-                    itemBuilder: (context, index) => _SeasonCard(
-                      spot: seasonal[index],
-                      onTap: () => onShowDetails(seasonal[index]),
-                    ),
+                    itemBuilder: (context, index) =>
+                        index == seasonPicks.length
+                        ? _SeeAllCard(
+                            count: seasonal.length,
+                            onTap: onOpenCalendar,
+                          )
+                        : _SeasonCard(
+                            spot: seasonPicks[index],
+                            onTap: () => onShowDetails(seasonPicks[index]),
+                          ),
                   ),
                 ),
             ],
@@ -179,19 +210,140 @@ class HomeScreen extends StatelessWidget {
               if (ending.isEmpty)
                 const _EmptyText('이번 달에 끝나는 제철 음식이 없어요.')
               else
-                // 한 줄에 하나씩
-                for (final spot in ending)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _EndingCard(
-                      spot: spot,
-                      onTap: () => onShowDetails(spot),
-                    ),
-                  ),
+                _EndingList(
+                  // 달이 바뀌면 다시 접힌 상태로
+                  key: ValueKey(month),
+                  spots: endingOrder,
+                  limit: maxEndingCards,
+                  onShowDetails: onShowDetails,
+                ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// [limit]보다 많을 때만 섞어서 돌려줌 (같은 [seed]면 같은 순서).
+/// 적으면 원래 순서 그대로
+List<FoodSpot> shuffledIfOver(List<FoodSpot> spots, int limit, int seed) =>
+    spots.length <= limit ? spots : (spots.toList()..shuffle(math.Random(seed)));
+
+/// "이달에 끝나요" 목록. 한 줄에 하나씩, [limit]개까지만 보여주고 나머지는 "더 보기"
+class _EndingList extends StatefulWidget {
+  const _EndingList({
+    super.key,
+    required this.spots,
+    required this.limit,
+    required this.onShowDetails,
+  });
+
+  final List<FoodSpot> spots;
+  final int limit;
+  final ValueChanged<FoodSpot> onShowDetails;
+
+  @override
+  State<_EndingList> createState() => _EndingListState();
+}
+
+class _EndingListState extends State<_EndingList> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final spots = widget.spots;
+    final hidden = spots.length - widget.limit;
+    final shown = _expanded ? spots : spots.take(widget.limit);
+    return Column(
+      children: [
+        for (final spot in shown)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _EndingCard(
+              spot: spot,
+              onTap: () => widget.onShowDetails(spot),
+            ),
+          ),
+        if (hidden > 0)
+          TextButton.icon(
+            key: const ValueKey('ending-more'),
+            onPressed: () => setState(() => _expanded = !_expanded),
+            icon: Icon(
+              _expanded
+                  ? Icons.expand_less_rounded
+                  : Icons.expand_more_rounded,
+              size: 18,
+            ),
+            iconAlignment: IconAlignment.end,
+            label: Text(_expanded ? '접기' : '$hidden개 더 보기'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primaryDeep,
+              minimumSize: const Size.fromHeight(kMinTapSize),
+              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// "오늘의 제철" 맨 끝 칸: 전체 목록(캘린더)으로 가기
+class _SeeAllCard extends StatelessWidget {
+  const _SeeAllCard({required this.count, required this.onTap});
+
+  /// 이번 달 제철 음식 전체 수
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: '이번 달 제철 전체 $count개 보기',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        key: const ValueKey('season-see-all'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          width: 108,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 100,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSoft,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  color: AppColors.primary,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '전체 보기',
+                style: TextStyle(
+                  color: AppColors.textStrong,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '$count개',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
