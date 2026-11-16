@@ -204,13 +204,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('오늘의 제철'), findsOneWidget);
-    // "이달에 끝나요"는 아래쪽이라 내려서 확인
-    await tester.scrollUntilVisible(
-      find.text('이달에 끝나요'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('이달에 끝나요'), findsOneWidget);
+    // 목록이 겹쳐서 "이달에 끝나요"는 없앰
+    expect(find.text('이달에 끝나요'), findsNothing);
     // 레시피 영역은 없어짐
     expect(find.textContaining('레시피'), findsNothing);
 

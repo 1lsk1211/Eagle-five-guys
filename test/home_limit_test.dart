@@ -29,7 +29,7 @@ void main() {
     expect(a, isNot(spots));
   });
 
-  testWidgets('이달에 끝나는 음식은 3개만 보이고 더 보기로 펼침', (tester) async {
+  testWidgets('오늘의 제철은 8개만 보이고 전체 보기로 캘린더에 감', (tester) async {
     var openedCalendar = false;
     await tester.pumpWidget(
       MaterialApp(
@@ -48,21 +48,26 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final more = find.byKey(const ValueKey('ending-more'));
     await tester.scrollUntilVisible(
-      more,
+      find.text('오늘의 제철'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('17개 더 보기'), findsOneWidget);
-    expect(find.text('이달까지'), findsNWidgets(3));
-
-    await Scrollable.ensureVisible(tester.element(more), alignment: 0.3);
+    await Scrollable.ensureVisible(
+      tester.element(find.text('오늘의 제철')),
+      alignment: 0.2,
+    );
     await tester.pumpAndSettle();
-    await tester.tap(more);
-    await tester.pumpAndSettle();
-    expect(find.text('접기', skipOffstage: false), findsOneWidget);
 
-    expect(openedCalendar, isFalse);
+    // 가로 목록을 끝까지 밀면 "전체 보기" 칸이 나옴
+    final seeAll = find.byKey(const ValueKey('season-see-all'));
+    final row = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+    );
+    await tester.scrollUntilVisible(seeAll, 200, scrollable: row.last);
+    expect(find.text('20개'), findsOneWidget);
+
+    await tester.tap(seeAll);
+    expect(openedCalendar, isTrue);
   });
 }

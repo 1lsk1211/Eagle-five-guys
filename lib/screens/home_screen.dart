@@ -8,7 +8,7 @@ import '../utils/dates.dart';
 import '../widgets/common.dart';
 import '../widgets/week_strip.dart';
 
-/// 홈 탭. 위에서부터 주간 캘린더 → AI 제철 도우미 → 식단·근처 제철 → 숫자 요약 → 오늘의 제철 → 이달에 끝나요
+/// 홈 탭. 위에서부터 주간 캘린더 → AI 제철 도우미 → 식단·근처 제철 → 숫자 요약 → 오늘의 제철
 ///
 /// 연회색 바탕 위에 둥근 카드로 나눠 담는 대시보드 스타일
 class HomeScreen extends StatelessWidget {
@@ -33,8 +33,6 @@ class HomeScreen extends StatelessWidget {
   /// "오늘의 제철"에 한 번에 보여줄 개수. 넘으면 무작위로 이만큼만
   static const maxSeasonCards = 8;
 
-  /// "이달에 끝나요"에 처음 보여줄 개수. 넘으면 무작위로 이만큼만 (더 보기로 펼침)
-  static const maxEndingCards = 3;
 
   final DateTime selectedDate;
   final ValueChanged<DateTime> onDateChanged;
@@ -90,11 +88,6 @@ class HomeScreen extends StatelessWidget {
       shuffleSeed + month,
     ).take(maxSeasonCards).toList();
     final hasMoreSeasonal = seasonal.length > seasonPicks.length;
-    final endingOrder = shuffledIfOver(
-      ending,
-      maxEndingCards,
-      shuffleSeed + month,
-    );
 
     return ListView(
       controller: scrollController,
@@ -181,45 +174,6 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Semantics(
-                    container: true,
-                    header: true,
-                    child: Text(
-                      '이달에 끝나요',
-                      style: TextStyle(
-                        color: AppColors.textStrong,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (ending.isNotEmpty)
-                    _Badge(daysLeft == 0 ? '오늘까지' : '$daysLeft일 남음'),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (ending.isEmpty)
-                const _EmptyText('이번 달에 끝나는 제철 음식이 없어요.')
-              else
-                _EndingList(
-                  // 달이 바뀌면 다시 접힌 상태로
-                  key: ValueKey(month),
-                  spots: endingOrder,
-                  limit: maxEndingCards,
-                  onShowDetails: onShowDetails,
-                ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -229,64 +183,6 @@ class HomeScreen extends StatelessWidget {
 /// 적으면 원래 순서 그대로
 List<FoodSpot> shuffledIfOver(List<FoodSpot> spots, int limit, int seed) =>
     spots.length <= limit ? spots : (spots.toList()..shuffle(math.Random(seed)));
-
-/// "이달에 끝나요" 목록. 한 줄에 하나씩, [limit]개까지만 보여주고 나머지는 "더 보기"
-class _EndingList extends StatefulWidget {
-  const _EndingList({
-    super.key,
-    required this.spots,
-    required this.limit,
-    required this.onShowDetails,
-  });
-
-  final List<FoodSpot> spots;
-  final int limit;
-  final ValueChanged<FoodSpot> onShowDetails;
-
-  @override
-  State<_EndingList> createState() => _EndingListState();
-}
-
-class _EndingListState extends State<_EndingList> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final spots = widget.spots;
-    final hidden = spots.length - widget.limit;
-    final shown = _expanded ? spots : spots.take(widget.limit);
-    return Column(
-      children: [
-        for (final spot in shown)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _EndingCard(
-              spot: spot,
-              onTap: () => widget.onShowDetails(spot),
-            ),
-          ),
-        if (hidden > 0)
-          TextButton.icon(
-            key: const ValueKey('ending-more'),
-            onPressed: () => setState(() => _expanded = !_expanded),
-            icon: Icon(
-              _expanded
-                  ? Icons.expand_less_rounded
-                  : Icons.expand_more_rounded,
-              size: 18,
-            ),
-            iconAlignment: IconAlignment.end,
-            label: Text(_expanded ? '접기' : '$hidden개 더 보기'),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.primaryDeep,
-              minimumSize: const Size.fromHeight(kMinTapSize),
-              textStyle: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-      ],
-    );
-  }
-}
 
 /// "오늘의 제철" 맨 끝 칸: 전체 목록(캘린더)으로 가기
 class _SeeAllCard extends StatelessWidget {
@@ -543,32 +439,6 @@ class _EmptyText extends StatelessWidget {
   }
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.accentSoft,
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: AppColors.primaryDeep,
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
-
-/// "오늘의 제철" 가로 카드. 타일 안에 음식 이모지를 크게
 class _SeasonCard extends StatelessWidget {
   const _SeasonCard({required this.spot, required this.onTap});
 
@@ -620,83 +490,6 @@ class _SeasonCard extends StatelessWidget {
                 style: TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "이달에 끝나요" 카드 (한 줄에 하나)
-class _EndingCard extends StatelessWidget {
-  const _EndingCard({required this.spot, required this.onTap});
-
-  final FoodSpot spot;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      button: true,
-      label: '${spot.groupName}, ${spot.place}, 이달에 제철이 끝나요',
-      hint: '자세히 보기',
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Material(
-        color: AppColors.background,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.categoryTile(spot.category),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(spot.emoji, style: const TextStyle(fontSize: 24)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        spot.groupName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.textStrong,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${spot.place} · 제철 ${spot.seasonRangeLabel}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const _Badge('이달까지'),
-                const SizedBox(width: 2),
-                Icon(Icons.chevron_right_rounded, color: AppColors.chevron),
-              ],
-            ),
           ),
         ),
       ),
