@@ -19,9 +19,13 @@ class RankedCandidate {
   /// 취향 모델이 예측한 좋아할 확률
   final double likeProbability;
 
-  /// 최종 점수 = 영양 점수 + α × 좋아할 확률
+  /// 최종 점수 = 영양 점수 + α × 좋아할 확률 + 제철 가산점
   final double score;
 }
+
+/// 제철 재료만으로 된 식단이 받는 가산점 (제철 재료 비율만큼 받음).
+/// 아무 재료나 고를 수 있어도 제철 메뉴가 먼저 나오게 함
+const seasonalBonus = 0.1;
 
 /// 후보를 점수 순으로 정렬. 10번 중 1번은 2·3등을 일부러 먼저 보여줌 (탐색)
 ///
@@ -42,7 +46,10 @@ class RankedCandidate {
           candidate: c,
           features: features,
           likeProbability: p,
-          score: c.nutritionScore + alpha * p,
+          score:
+              c.nutritionScore +
+              alpha * p +
+              seasonalBonus * (features['mix:seasonal'] ?? 0.0),
         );
       }(),
   ]..sort((a, b) => b.score.compareTo(a.score));

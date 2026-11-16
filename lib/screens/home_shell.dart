@@ -18,6 +18,7 @@ import '../data/season_alert_center.dart';
 import '../data/season_notifier.dart';
 import '../data/taste_model.dart';
 import '../models/food_spot.dart';
+import '../models/ingredient_option.dart';
 import '../theme.dart';
 import '../theme_mode.dart';
 import '../utils/dates.dart';
@@ -298,6 +299,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           month: month,
           seasonalNames: [for (final spot in seasonal) spot.groupName],
           knownNames: known,
+          catalog: buildIngredientCatalog(data.spots, month: month),
         ),
       ),
     );

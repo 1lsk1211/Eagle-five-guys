@@ -53,6 +53,7 @@ List<FoodSpot> spotsFromFoodRow(Map<String, dynamic> row) {
         latitude: coords.$1,
         longitude: coords.$2,
         months: peakMonths.isEmpty ? allMonths : peakMonths,
+        availableMonths: allMonths,
       ),
     );
   }

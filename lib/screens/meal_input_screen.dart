@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/ingredient_option.dart';
 import '../models/meal_plan.dart';
 import '../models/nutrition.dart';
 import '../theme.dart';
 import '../utils/intake_target.dart';
 import '../widgets/common.dart';
 import 'body_profile_screen.dart';
+import 'ingredient_picker_screen.dart';
 import 'meal_result_screen.dart';
 
 /// 식단 짜기 1단계: 집 재료·제철 재료·끼니 고르기
@@ -17,6 +19,7 @@ class MealInputScreen extends StatefulWidget {
     required this.month,
     required this.seasonalNames,
     required this.knownNames,
+    this.catalog = const [],
     this.now,
   });
 
@@ -28,6 +31,9 @@ class MealInputScreen extends StatefulWidget {
 
   /// 검색 추천에 쓰는 재료 이름 전체
   final List<String> knownNames;
+
+  /// "전체 재료에서 고르기"에 보여줄 재료. 비어 있으면 버튼 숨김
+  final List<IngredientOption> catalog;
 
   /// 끼니 기본값을 정할 시각 (테스트에서 고정)
   final DateTime? now;
@@ -48,6 +54,9 @@ class _MealInputScreenState extends State<MealInputScreen> {
   final _exclude = TextEditingController();
   final _pantry = <_PantryEntry>[];
   late final Set<String> _seasonal = {...widget.seasonalNames.take(1)};
+
+  /// 전체 재료에서 고른, 이번 달 제철이 아닌 재료
+  final _extras = <String>{};
   late MealSlot _slot = _slotFor(widget.now ?? DateTime.now());
   bool _basics = true;
 
@@ -95,6 +104,28 @@ class _MealInputScreenState extends State<MealInputScreen> {
     ].take(6).toList();
   }
 
+  /// 전체 재료 화면을 열고, 고른 재료를 제철/그 밖으로 나눠 담음
+  Future<void> _openCatalog() async {
+    final picked = await Navigator.of(context).push<Set<String>>(
+      MaterialPageRoute(
+        builder: (_) => IngredientPickerScreen(
+          options: widget.catalog,
+          selected: {..._seasonal, ..._extras},
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final seasonal = widget.seasonalNames.toSet();
+    setState(() {
+      _seasonal
+        ..clear()
+        ..addAll(picked.where(seasonal.contains));
+      _extras
+        ..clear()
+        ..addAll(picked.where((name) => !seasonal.contains(name)));
+    });
+  }
+
   MealPlanRequest _buildRequest() {
     final taste = widget.services.taste.summary();
     return MealPlanRequest(
@@ -106,6 +137,10 @@ class _MealInputScreenState extends State<MealInputScreen> {
             name: entry.name,
             grams: double.tryParse(entry.grams.text.trim()),
           ),
+        // 제철이 아닌 재료는 집 재료처럼 보냄 (서버 약속은 그대로)
+        for (final name in _extras)
+          if (!_pantry.any((entry) => entry.name == name))
+            PantryItem(name: name),
       ],
       seasonal: _seasonal.toList(),
       target: mealTargets(widget.services.bodyProfile.profile, _slot),
@@ -144,7 +179,13 @@ class _MealInputScreenState extends State<MealInputScreen> {
   Widget build(BuildContext context) {
     final profile = widget.services.bodyProfile.profile;
     final kcal = mealTargets(profile, _slot)[Nutrient.energy]!.round();
-    final canSubmit = _pantry.isNotEmpty || _seasonal.isNotEmpty;
+    final canSubmit =
+        _pantry.isNotEmpty || _seasonal.isNotEmpty || _extras.isNotEmpty;
+    // 칩으로는 앞의 10개 + 전체 재료에서 고른 제철 재료
+    final seasonalChips = {
+      ...widget.seasonalNames.take(10),
+      ..._seasonal,
+    };
     final matches = _matches;
 
     return Scaffold(
@@ -320,18 +361,23 @@ class _MealInputScreenState extends State<MealInputScreen> {
           ),
           const SizedBox(height: 12),
 
-          // 제철 재료
-          if (widget.seasonalNames.isNotEmpty) ...[
+          // 제철 재료 + 전체 재료에서 고르기
+          if (widget.seasonalNames.isNotEmpty || widget.catalog.isNotEmpty) ...[
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _SectionLabel('${widget.month}월 제철 재료 더하기'),
                   const SizedBox(height: 6),
+                  if (seasonalChips.isEmpty)
+                    Text(
+                      '이번 달에 등록된 제철 재료가 없어요.',
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                    ),
                   Wrap(
                     spacing: 6,
                     children: [
-                      for (final name in widget.seasonalNames.take(10))
+                      for (final name in seasonalChips)
                         SelectChip(
                           label: name,
                           semanticsLabel: '제철 $name',
@@ -342,6 +388,42 @@ class _MealInputScreenState extends State<MealInputScreen> {
                         ),
                     ],
                   ),
+                  if (_extras.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '고른 다른 재료 (누르면 빠져요)',
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                    ),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        for (final name in _extras)
+                          SelectChip(
+                            label: name,
+                            semanticsLabel: '$name 빼기',
+                            selected: true,
+                            onTap: () => setState(() => _extras.remove(name)),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (widget.catalog.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const ValueKey('open-catalog'),
+                        onPressed: _openCatalog,
+                        icon: const Icon(Icons.chevron_right_rounded, size: 18),
+                        iconAlignment: IconAlignment.end,
+                        label: Text('전체 재료 ${widget.catalog.length}개에서 고르기'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.primaryDeep,
+                          minimumSize: const Size(0, kMinTapSize),
+                          padding: EdgeInsets.zero,
+                          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -411,7 +493,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
           if (!canSubmit) ...[
             const SizedBox(height: 6),
             Text(
-              '집 재료나 제철 재료를 하나 이상 골라 주세요.',
+              '집 재료나 더할 재료를 하나 이상 골라 주세요.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),
