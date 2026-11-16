@@ -104,6 +104,36 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// 검색에서 음식 고를 때마다 1씩 올려서 지도가 그 핀으로 이동
   int _mapFocusRequest = 0;
 
+  /// 지도 탭을 다시 누를 때마다 1씩 올려서 지도가 기본 크기로 돌아감
+  int _mapResetRequest = 0;
+
+  /// 탭별 스크롤 (지도는 스크롤이 없어서 null). 보고 있는 탭을 다시 누르면 맨 위로
+  late final List<ScrollController?> _tabScrolls = [
+    ScrollController(),
+    ScrollController(),
+    null,
+    ScrollController(),
+  ];
+
+  /// 메뉴 바를 눌렀을 때. 다른 탭이면 이동, 보고 있는 탭이면 처음 상태로
+  void _onNavTap(int index) {
+    if (index != _tabIndex) {
+      setState(() => _tabIndex = index);
+      return;
+    }
+    if (index == _mapTab) {
+      setState(() => _mapResetRequest++);
+      return;
+    }
+    final scroll = _tabScrolls[index];
+    if (scroll == null || !scroll.hasClients) return;
+    scroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   // setState 콜백이 Future를 반환하면 예외가 나서 화살표 대신 블록으로 씀
   void _reload() => setState(() {
     _dataFuture = widget.repository.load();
@@ -167,6 +197,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    for (final scroll in _tabScrolls) {
+      scroll?.dispose();
+    }
     _myPlace.dispose();
     _alerts.dispose();
     _savedFoods.dispose();
@@ -395,7 +428,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       bottom: 12,
                       child: _BottomNavigation(
                         currentIndex: _tabIndex,
-                        onTap: (index) => setState(() => _tabIndex = index),
+                        onTap: _onNavTap,
                       ),
                     ),
                   ],
@@ -439,6 +472,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               : '최근 추천: ${_mealCache.lastMenuName}',
           onOpenNearby: () => _openNearby(seasonal),
           nearbyHint: _nearbyHint(seasonal),
+          scrollController: _tabScrolls[0],
         ),
         CalendarScreen(
           selectedDate: _selectedDate,
@@ -446,6 +480,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           onDateChanged: _setDate,
           seasonalSpots: seasonal,
           onShowDetails: _showDetails,
+          scrollController: _tabScrolls[_calendarTab],
         ),
         MapScreen(
           selectedDate: _selectedDate,
@@ -458,6 +493,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           onSpotSelected: (id) => setState(() => _selectedSpotId = id),
           onShowDetails: _showDetails,
           focusRequest: _mapFocusRequest,
+          resetRequest: _mapResetRequest,
           // 서버에 못 닿았으면 카카오 지도도 못 불러오니 앱에 그린 지도 사용
           offline: data.offline,
         ),
@@ -476,6 +512,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           alerts: _alerts,
           onOpenAlerts: _openAlerts,
           onTurnOnAlerts: _turnOnAlerts,
+          scrollController: _tabScrolls[3],
         ),
       ],
     );

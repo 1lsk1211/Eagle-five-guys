@@ -15,6 +15,7 @@ class CalendarScreen extends StatefulWidget {
     required this.onDateChanged,
     required this.seasonalSpots,
     required this.onShowDetails,
+    this.scrollController,
   });
 
   final DateTime selectedDate;
@@ -24,6 +25,9 @@ class CalendarScreen extends StatefulWidget {
   /// 선택한 달의 제철 음식 (카테고리 필터 없음)
   final List<FoodSpot> seasonalSpots;
   final ValueChanged<FoodSpot> onShowDetails;
+
+  /// 화면 스크롤. 캘린더 탭을 다시 누르면 맨 위로 올리는 데 씀
+  final ScrollController? scrollController;
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
@@ -49,6 +53,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         : allCategory;
 
     return ListView(
+      controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(18, 8, 18, kFloatingNavSpace),
       children: [
         const PageTitle(title: '제철 캘린더', subtitle: '달력에서 계절의 맛을 한눈에 확인해 보세요.'),

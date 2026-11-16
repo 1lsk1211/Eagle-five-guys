@@ -24,6 +24,7 @@ class HomeScreen extends StatelessWidget {
     this.mealPlanHint,
     this.onOpenNearby,
     this.nearbyHint,
+    this.scrollController,
   });
 
   final DateTime selectedDate;
@@ -55,6 +56,9 @@ class HomeScreen extends StatelessWidget {
   /// 근처 카드에 보여줄 한 줄 (가장 가까운 제철 음식 등)
   final String? nearbyHint;
 
+  /// 화면 스크롤. 홈 탭을 다시 누르면 맨 위로 올리는 데 씀
+  final ScrollController? scrollController;
+
   @override
   Widget build(BuildContext context) {
     final month = selectedDate.month;
@@ -68,6 +72,7 @@ class HomeScreen extends StatelessWidget {
     final daysLeft = daysInMonth(selectedDate.year, month) - selectedDate.day;
 
     return ListView(
+      controller: scrollController,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, kFloatingNavSpace),
       children: [
         WeekStrip(

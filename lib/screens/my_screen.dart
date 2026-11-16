@@ -30,6 +30,7 @@ class MyScreen extends StatelessWidget {
     this.alerts,
     this.onOpenAlerts,
     this.onTurnOnAlerts,
+    this.scrollController,
   });
 
   final FoodData data;
@@ -59,9 +60,13 @@ class MyScreen extends StatelessWidget {
   final VoidCallback? onOpenAlerts;
   final VoidCallback? onTurnOnAlerts;
 
+  /// 화면 스크롤. MY 탭을 다시 누르면 맨 위로 올리는 데 씀
+  final ScrollController? scrollController;
+
   @override
   Widget build(BuildContext context) {
     return ListView(
+      controller: scrollController,
       padding: const EdgeInsets.fromLTRB(18, 8, 18, kFloatingNavSpace),
       children: [
         const PageTitle(
