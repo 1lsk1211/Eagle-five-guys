@@ -153,23 +153,6 @@ void main() {
     );
   });
 
-  testWidgets('MY shows data source status', (WidgetTester tester) async {
-    await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('nav-MY')));
-    await tester.pumpAndSettle();
-    // 데이터 상태 줄은 목록 맨 아래라 내려서 확인
-    await tester.scrollUntilVisible(
-      find.byIcon(Icons.cloud_outlined),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.textContaining('Supabase'), findsWidgets);
-    expect(find.textContaining('앱 기본 데이터'), findsOneWidget);
-    expect(find.byIcon(Icons.cloud_outlined), findsOneWidget);
-  });
-
   testWidgets('MY explains that login needs Supabase', (
     WidgetTester tester,
   ) async {

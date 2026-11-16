@@ -437,7 +437,9 @@ class _MealInputScreenState extends State<MealInputScreen> {
           // 기타 설정
           AppCard(
             padding: const EdgeInsets.fromLTRB(16, 6, 8, 16),
-            child: Column(
+            child: 
+                // 스위치 줄의 누름 효과가 카드 색에 안 가려지게 카드 위에 투명한 면을 하나 둠
+                Material(type: MaterialType.transparency, child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SwitchListTile(
@@ -476,7 +478,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
                   ),
                 ),
               ],
-            ),
+            )),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(

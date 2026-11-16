@@ -116,7 +116,9 @@ class _SettingsCard extends StatelessWidget {
     final on = center.enabled;
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: Column(
+      child: 
+          // 스위치 줄의 누름 효과가 카드 색에 안 가려지게 카드 위에 투명한 면을 하나 둠
+          Material(type: MaterialType.transparency, child: Column(
         children: [
           SwitchListTile(
             key: const ValueKey('alert-enabled'),
@@ -180,7 +182,7 @@ class _SettingsCard extends StatelessWidget {
             ),
           ],
         ],
-      ),
+      )),
     );
   }
 }
