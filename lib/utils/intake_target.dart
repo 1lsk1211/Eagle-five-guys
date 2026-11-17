@@ -45,7 +45,7 @@ int dailyEnergy(BodyProfile profile) {
 
   double child(Sex sex) {
     final pa = profile.activity.paFor(sex, child: true);
-    final growth = age <= 8 ? 20 : 25;
+    final growth = age <= 8 ? 20.0 : 25.0;
     return growth +
         switch (sex) {
           Sex.male => 88.5 - 61.9 * age + pa * (26.7 * weight + 903 * heightM),
