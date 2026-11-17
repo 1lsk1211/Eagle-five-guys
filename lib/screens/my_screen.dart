@@ -693,7 +693,8 @@ class _BodyProfileCard extends StatelessWidget {
     final profile = store.profile;
     final detail = profile == null
         ? '입력하면 나에게 맞춘 영양 목표로 식단을 짜요'
-        : '${profile.sex.label} · ${profile.age}세 · 하루 약 ${dailyEnergy(profile)}kcal';
+        : '${profile.sex.label} · ${profile.age}세 · 하루 약 ${dailyEnergy(profile)}kcal'
+              '${profile.usesAdultFallback ? ' (성인 기준)' : ''}';
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: _MenuRow(

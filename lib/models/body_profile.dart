@@ -28,35 +28,63 @@ enum ActivityLevel {
   double paFor(Sex sex) => sex == Sex.male ? malePa : femalePa;
 }
 
-/// 내 정보 (성별·나이·키·몸무게·활동량). 폰에만 저장하고 서버로 안 보냄
+/// 내 정보 (성별·태어난 해·키·몸무게·활동량)
+///
+/// 로그인하면 활동량을 뺀 값은 Supabase `user_body`(본인만 읽기·쓰기)에도 저장,
+/// 로그인 안 하면 폰에만 저장 ([BodyProfileStore])
 class BodyProfile {
   const BodyProfile({
     required this.sex,
-    required this.age,
+    required this.birthYear,
     required this.heightCm,
     required this.weightKg,
     this.activity = ActivityLevel.low,
   });
 
   final Sex sex;
-  final int age;
+  final int birthYear;
   final double heightCm;
   final double weightKg;
   final ActivityLevel activity;
 
-  // 입력 허용 범위 (공식이 성인용이라 19세부터)
-  static const minAge = 19;
-  static const maxAge = 100;
-  static const minHeight = 120.0;
-  static const maxHeight = 220.0;
-  static const minWeight = 30.0;
-  static const maxWeight = 200.0;
+  // 입력 허용 범위 (서버 user_body 테이블 검사와 같음)
+  static const minBirthYear = 1900;
+  static const minHeight = 100.0;
+  static const maxHeight = 250.0;
+  static const minWeight = 20.0;
+  static const maxWeight = 300.0;
+
+  /// 섭취기준이 성인(19세 이상)만 있어서, 그보다 어리면 19세로 계산
+  static const adultAge = 19;
+
+  /// 만 나이가 아니라 "올해 − 태어난 해" (섭취기준 나이 구간 찾는 용도로 충분)
+  int get age => DateTime.now().year - birthYear;
+
+  /// 영양 목표 계산에 쓰는 나이
+  int get ageForTargets => age < adultAge ? adultAge : age;
+
+  /// 19세 미만이라 성인 기준으로 계산하는지 ("성인 기준으로 계산했어요" 안내용)
+  bool get usesAdultFallback => age < adultAge;
+
+  BodyProfile copyWith({ActivityLevel? activity}) => BodyProfile(
+    sex: sex,
+    birthYear: birthYear,
+    heightCm: heightCm,
+    weightKg: weightKg,
+    activity: activity ?? this.activity,
+  );
 
   /// 문제 없으면 null, 아니면 화면에 보여줄 안내 문구
-  static String? validate({int? age, double? heightCm, double? weightKg}) {
-    if (age == null) return '나이를 숫자로 입력해 주세요.';
-    if (age < minAge) return '지금은 19세 이상 성인 기준만 계산할 수 있어요.';
-    if (age > maxAge) return '나이는 $maxAge세 이하로 입력해 주세요.';
+  static String? validate({
+    int? birthYear,
+    double? heightCm,
+    double? weightKg,
+  }) {
+    final thisYear = DateTime.now().year;
+    if (birthYear == null) return '태어난 해를 숫자로 입력해 주세요.';
+    if (birthYear < minBirthYear || birthYear > thisYear) {
+      return '태어난 해를 확인해 주세요.';
+    }
     if (heightCm == null) return '키를 숫자로 입력해 주세요.';
     if (heightCm < minHeight || heightCm > maxHeight) {
       return '키는 ${minHeight.toInt()}~${maxHeight.toInt()}cm 사이로 입력해 주세요.';
@@ -70,27 +98,31 @@ class BodyProfile {
 
   Map<String, Object> toJson() => {
     'sex': sex.name,
-    'age': age,
+    'birthYear': birthYear,
     'heightCm': heightCm,
     'weightKg': weightKg,
     'activity': activity.name,
   };
 
-  /// 저장된 값이 깨졌으면 null
+  /// 저장된 값이 깨졌으면 null. 예전 버전(나이로 저장)도 태어난 해로 바꿔서 읽음
   static BodyProfile? fromJson(Map<String, dynamic> json) {
     final sex = Sex.values.asNameMap()[json['sex']];
     final activity =
         ActivityLevel.values.asNameMap()[json['activity']] ?? ActivityLevel.low;
-    final age = (json['age'] as num?)?.toInt();
+    final oldAge = (json['age'] as num?)?.toInt();
+    final birthYear =
+        (json['birthYear'] as num?)?.toInt() ??
+        (oldAge == null ? null : DateTime.now().year - oldAge);
     final height = (json['heightCm'] as num?)?.toDouble();
     final weight = (json['weightKg'] as num?)?.toDouble();
     if (sex == null ||
-        validate(age: age, heightCm: height, weightKg: weight) != null) {
+        validate(birthYear: birthYear, heightCm: height, weightKg: weight) !=
+            null) {
       return null;
     }
     return BodyProfile(
       sex: sex,
-      age: age!,
+      birthYear: birthYear!,
       heightCm: height!,
       weightKg: weight!,
       activity: activity,

@@ -85,7 +85,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final _savedFoods = SavedFoods()..load();
   final _aiChef = AiChef();
   final _account = Account();
-  final _bodyProfile = BodyProfileStore()..load();
+  late final _bodyProfile = BodyProfileStore(
+    remote: SupabaseBodyRemote(_account),
+  );
+
+  /// 마지막으로 본 로그인 상태. 로그인하는 순간 서버의 내 정보를 불러옴
+  bool _wasSignedIn = false;
   final _mealCache = MealPlanCache()..load();
   final _taste = TasteModel();
   final _feedback = FeedbackUploader();
@@ -147,6 +152,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadTaste();
+    _bodyProfile.load();
+    _wasSignedIn = _account.isSignedIn;
+    _account.addListener(_onAccountChanged);
     _myPlace.addListener(_rebuild);
     // 관심 식재료나 알림 설정이 바뀌면 폰 알림을 다시 예약
     _savedFoods.addListener(_syncAlerts);
@@ -156,6 +164,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   void _rebuild() {
     if (mounted) setState(() {});
+  }
+
+  void _onAccountChanged() {
+    final signedIn = _account.isSignedIn;
+    if (signedIn && !_wasSignedIn) _bodyProfile.refresh();
+    _wasSignedIn = signedIn;
   }
 
   /// 관심 식재료 기준으로 폰 알림 다시 예약 (알림이 꺼져 있으면 아무것도 안 함)
@@ -202,7 +216,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _myPlace.dispose();
     _alerts.dispose();
     _savedFoods.dispose();
-    _account.dispose();
+    _account
+      ..removeListener(_onAccountChanged)
+      ..dispose();
     _bodyProfile.dispose();
     _mealCache.dispose();
     _taste.dispose();
@@ -304,9 +320,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return '${spot.regionalName} · ${distanceLabel(km)}';
   }
 
-  /// 식단 짜기. 내 정보가 없으면 처음 한 번만 먼저 물어봄 (건너뛰기 가능)
+  /// 식단 짜기. 내 정보가 없으면 처음 한 번만 먼저 물어봄 (건너뛰기 가능).
+  /// 로그인했으면 서버의 내 정보를 먼저 확인
   Future<void> _openMealPlan(FoodData data) async {
     final navigator = Navigator.of(context);
+    await _bodyProfile.refresh();
+    if (!mounted) return;
     if (_bodyProfile.profile == null && !_bodyProfile.skipped) {
       final done = await navigator.push<bool>(
         MaterialPageRoute(

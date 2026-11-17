@@ -17,7 +17,8 @@ enum MealSlot {
 /// 내 정보를 안 넣었을 때 쓰는 성인 평균 (하루 2,000kcal 기준)
 const defaultDailyEnergy = 2000;
 
-/// 하루 에너지필요추정량(kcal). 2020 한국인 영양소 섭취기준, 성인(19세 이상)
+/// 하루 에너지필요추정량(kcal). 2020 한국인 영양소 섭취기준, 성인(19세 이상).
+/// 19세 미만은 19세로 계산 ([BodyProfile.ageForTargets])
 ///
 /// 남자 = 662 − 9.53 × 나이 + PA × (15.91 × 몸무게 + 539.6 × 키(m))
 /// 여자 = 354 − 6.91 × 나이 + PA × (9.36 × 몸무게 + 726 × 키(m))
@@ -25,13 +26,14 @@ const defaultDailyEnergy = 2000;
 int dailyEnergy(BodyProfile profile) {
   final pa = profile.activity.paFor(profile.sex);
   final heightM = profile.heightCm / 100;
+  final age = profile.ageForTargets;
   final kcal = switch (profile.sex) {
     Sex.male =>
       662 -
-          9.53 * profile.age +
+          9.53 * age +
           pa * (15.91 * profile.weightKg + 539.6 * heightM),
     Sex.female =>
-      354 - 6.91 * profile.age + pa * (9.36 * profile.weightKg + 726 * heightM),
+      354 - 6.91 * age + pa * (9.36 * profile.weightKg + 726 * heightM),
   };
   return (kcal / 100).floor() * 100;
 }
