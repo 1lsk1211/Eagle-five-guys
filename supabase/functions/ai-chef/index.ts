@@ -11,7 +11,8 @@
 // 응답:      { reply: string }  /  실패 시 { error: 코드 }
 
 const NVIDIA_ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
-const DEFAULT_MODEL = "z-ai/glm-5.3-flash";
+// NVIDIA_MODEL secret이 없을 때 쓰는 모델. glm-5.3-flash는 2026-11-17 기준 응답이 없어서 바꿈
+const DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
 // 누구나 호출할 수 있는 함수라서, 무료 API 사용량을 지키려고 서버에서 크기를 제한합니다.
 const MAX_FOODS = 40;
@@ -90,6 +91,9 @@ Deno.serve(async (req) => {
         model,
         max_tokens: MAX_TOKENS,
         temperature: 0.6,
+        // 생각 단계 끄기 (Nemotron 등 chat template을 쓰는 모델). 레시피 추천은 깊이 생각할 필요가
+        // 없어서 끄면 응답이 1~2초로 줄고, 생각에 토큰을 써서 답이 잘리는 일도 없어집니다.
+        chat_template_kwargs: { enable_thinking: false },
         messages: [{ role: "system", content: system }, ...history],
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
