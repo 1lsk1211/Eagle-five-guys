@@ -116,73 +116,84 @@ class _SettingsCard extends StatelessWidget {
     final on = center.enabled;
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: 
+      child:
           // 스위치 줄의 누름 효과가 카드 색에 안 가려지게 카드 위에 투명한 면을 하나 둠
-          Material(type: MaterialType.transparency, child: Column(
-        children: [
-          SwitchListTile(
-            key: const ValueKey('alert-enabled'),
-            value: on,
-            onChanged: onToggle,
-            title: Text(
-              '관심 식재료 제철 알림',
-              style: TextStyle(
-                color: AppColors.textStrong,
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            subtitle: Text(
-              on ? '오전 $alertHour시에 폰 알림으로 알려 드려요' : '꺼져 있어요',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+          Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: [
+                SwitchListTile(
+                  key: const ValueKey('alert-enabled'),
+                  value: on,
+                  onChanged: onToggle,
+                  title: Text(
+                    '관심 식재료 제철 알림',
+                    style: TextStyle(
+                      color: AppColors.textStrong,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  subtitle: Text(
+                    on ? '오전 $alertHour시에 폰 알림으로 알려 드려요' : '꺼져 있어요',
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  ),
+                ),
+                if (on) ...[
+                  Divider(height: 1, indent: 16, color: AppColors.divider),
+                  SwitchListTile(
+                    key: const ValueKey('alert-starting'),
+                    value: center.starting,
+                    onChanged: center.setStarting,
+                    title: Text(
+                      '제철 시작',
+                      style: TextStyle(color: AppColors.text, fontSize: 14),
+                    ),
+                    subtitle: Text(
+                      '제철이 시작되는 달 1일',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  SwitchListTile(
+                    key: const ValueKey('alert-ending'),
+                    value: center.ending,
+                    onChanged: center.setEnding,
+                    title: Text(
+                      '제철이 곧 끝남',
+                      style: TextStyle(color: AppColors.text, fontSize: 14),
+                    ),
+                    subtitle: Text(
+                      '제철이 끝나기 $endingNoticeDays일 전',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: TextButton(
+                        onPressed: () => center.notifier.showNow(
+                          '🍎 제철밥상 알림 테스트',
+                          '알림이 잘 도착했어요.',
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.primaryDeep,
+                          minimumSize: const Size(0, kMinTapSize),
+                        ),
+                        child: const Text('테스트 알림 보내기'),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          if (on) ...[
-            Divider(height: 1, indent: 16, color: AppColors.divider),
-            SwitchListTile(
-              key: const ValueKey('alert-starting'),
-              value: center.starting,
-              onChanged: center.setStarting,
-              title: Text(
-                '제철 시작',
-                style: TextStyle(color: AppColors.text, fontSize: 14),
-              ),
-              subtitle: Text(
-                '제철이 시작되는 달 1일',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-              ),
-            ),
-            SwitchListTile(
-              key: const ValueKey('alert-ending'),
-              value: center.ending,
-              onChanged: center.setEnding,
-              title: Text(
-                '제철이 곧 끝남',
-                style: TextStyle(color: AppColors.text, fontSize: 14),
-              ),
-              subtitle: Text(
-                '제철이 끝나기 $endingNoticeDays일 전',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: TextButton(
-                  onPressed: () =>
-                      center.notifier.showNow('🍎 제철밥상 알림 테스트', '알림이 잘 도착했어요.'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primaryDeep,
-                    minimumSize: const Size(0, kMinTapSize),
-                  ),
-                  child: const Text('테스트 알림 보내기'),
-                ),
-              ),
-            ),
-          ],
-        ],
-      )),
     );
   }
 }

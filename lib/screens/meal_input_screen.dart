@@ -437,48 +437,54 @@ class _MealInputScreenState extends State<MealInputScreen> {
           // 기타 설정
           AppCard(
             padding: const EdgeInsets.fromLTRB(16, 6, 8, 16),
-            child: 
+            child:
                 // 스위치 줄의 누름 효과가 카드 색에 안 가려지게 카드 위에 투명한 면을 하나 둠
-                Material(type: MaterialType.transparency, child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SwitchListTile(
-                  value: _basics,
-                  onChanged: (value) => setState(() => _basics = value),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    '기본 재료는 집에 있어요',
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '쌀밥 · 달걀 · 김치',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: TextField(
-                    controller: _exclude,
-                    style: TextStyle(color: AppColors.textStrong),
-                    decoration: InputDecoration(
-                      labelText: '빼고 싶은 재료 (쉼표로 구분)',
-                      helperText: '알레르기나 싫어하는 재료',
-                      filled: true,
-                      fillColor: AppColors.surfaceSoft,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
+                Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SwitchListTile(
+                        value: _basics,
+                        onChanged: (value) => setState(() => _basics = value),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          '기본 재료는 집에 있어요',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '쌀밥 · 달걀 · 김치',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 4),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: TextField(
+                          controller: _exclude,
+                          style: TextStyle(color: AppColors.textStrong),
+                          decoration: InputDecoration(
+                            labelText: '빼고 싶은 재료 (쉼표로 구분)',
+                            helperText: '알레르기나 싫어하는 재료',
+                            filled: true,
+                            fillColor: AppColors.surfaceSoft,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            )),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
