@@ -9,23 +9,43 @@ enum Sex {
 }
 
 /// 활동량 4단계 (2020 한국인 영양소 섭취기준 신체활동계수)
+///
+/// 계수는 성인(19세 이상)과 3~18세가 다름
 enum ActivityLevel {
-  sedentary('거의 앉아 있어요', '비활동적', 1.00, 1.00),
-  low('가볍게 움직여요', '저활동적', 1.11, 1.12),
-  active('운동을 자주 해요', '활동적', 1.25, 1.27),
-  veryActive('몸 쓰는 일이나 운동을 많이 해요', '매우 활동적', 1.48, 1.45);
+  sedentary('거의 앉아 있어요', '비활동적', 1.00, 1.00, 1.00, 1.00),
+  low('가볍게 움직여요', '저활동적', 1.11, 1.12, 1.13, 1.16),
+  active('운동을 자주 해요', '활동적', 1.25, 1.27, 1.26, 1.31),
+  veryActive('몸 쓰는 일이나 운동을 많이 해요', '매우 활동적', 1.48, 1.45, 1.42, 1.56);
 
-  const ActivityLevel(this.label, this.term, this.malePa, this.femalePa);
+  const ActivityLevel(
+    this.label,
+    this.term,
+    this.malePa,
+    this.femalePa,
+    this.boyPa,
+    this.girlPa,
+  );
 
   /// 화면에 보여줄 쉬운 말
   final String label;
 
   /// 섭취기준 문서의 단계 이름
   final String term;
+  // 성인 남·여
   final double malePa;
   final double femalePa;
 
-  double paFor(Sex sex) => sex == Sex.male ? malePa : femalePa;
+  // 3~18세 남·여
+  final double boyPa;
+  final double girlPa;
+
+  /// [child]면 3~18세 계수
+  double paFor(Sex sex, {bool child = false}) => switch ((sex, child)) {
+    (Sex.male, false) => malePa,
+    (Sex.female, false) => femalePa,
+    (Sex.male, true) => boyPa,
+    (Sex.female, true) => girlPa,
+  };
 }
 
 /// 내 정보 (성별·태어난 해·키·몸무게·활동량)
@@ -47,24 +67,23 @@ class BodyProfile {
   final double weightKg;
   final ActivityLevel activity;
 
-  // 입력 허용 범위 (서버 user_body 테이블 검사와 같음)
+  // 입력 허용 범위. 섭취기준이 3세부터 있어서 3세 이상만 받음.
+  // 키·몸무게 아래쪽은 3~5세도 넣을 수 있게 서버(user_body)보다 넓게 잡음
+  static const minAge = 3;
   static const minBirthYear = 1900;
-  static const minHeight = 100.0;
+  static const minHeight = 80.0;
   static const maxHeight = 250.0;
-  static const minWeight = 20.0;
+  static const minWeight = 10.0;
   static const maxWeight = 300.0;
 
-  /// 섭취기준이 성인(19세 이상)만 있어서, 그보다 어리면 19세로 계산
+  /// 성인 공식을 쓰는 나이 (그 아래는 3~18세 공식)
   static const adultAge = 19;
 
   /// 만 나이가 아니라 "올해 − 태어난 해" (섭취기준 나이 구간 찾는 용도로 충분)
   int get age => DateTime.now().year - birthYear;
 
-  /// 영양 목표 계산에 쓰는 나이
-  int get ageForTargets => age < adultAge ? adultAge : age;
-
-  /// 19세 미만이라 성인 기준으로 계산하는지 ("성인 기준으로 계산했어요" 안내용)
-  bool get usesAdultFallback => age < adultAge;
+  /// 3~18세라 어린이·청소년 기준으로 계산하는지
+  bool get isChild => age < adultAge;
 
   BodyProfile copyWith({ActivityLevel? activity}) => BodyProfile(
     sex: sex,
@@ -85,6 +104,7 @@ class BodyProfile {
     if (birthYear < minBirthYear || birthYear > thisYear) {
       return '태어난 해를 확인해 주세요.';
     }
+    if (thisYear - birthYear < minAge) return '$minAge세 이상부터 계산할 수 있어요.';
     if (heightCm == null) return '키를 숫자로 입력해 주세요.';
     if (heightCm < minHeight || heightCm > maxHeight) {
       return '키는 ${minHeight.toInt()}~${maxHeight.toInt()}cm 사이로 입력해 주세요.';

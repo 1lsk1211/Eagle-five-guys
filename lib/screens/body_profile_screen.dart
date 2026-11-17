@@ -169,7 +169,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
                   controller: _birthYear,
                   label: '태어난 해',
                   suffix: '년',
-                  helper: '예: 2004',
+                  helper: '예: 2004 (3세 이상)',
                   onChanged: () => setState(() => _error = null),
                 ),
                 const SizedBox(height: 12),
@@ -217,7 +217,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
                   (preview == null
                       ? '입력하면 하루 필요 열량을 바로 보여줘요.'
                       : '하루 약 ${dailyEnergy(preview)}kcal가 필요해요. (점심 약 ${(dailyEnergy(preview) * MealSlot.lunch.share).round()}kcal)'
-                            '${preview.usesAdultFallback ? '\n19세 미만이라 성인 기준으로 계산했어요.' : ''}'),
+                            '${widget.store.syncsToAccount && !BodyProfileStore.fitsAccount(preview) ? '\n키 100cm·몸무게 20kg보다 작으면 계정에는 저장이 안 돼서 이 폰에만 저장해요.' : ''}'),
               style: TextStyle(
                 color: _error != null ? AppColors.primaryDeep : AppColors.text,
                 fontSize: 14,

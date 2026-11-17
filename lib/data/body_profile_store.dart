@@ -63,6 +63,11 @@ class BodyProfileStore extends ChangeNotifier {
   /// 로그인해서 계정에도 저장되는지 (안내 문구용)
   bool get syncsToAccount => remote?.signedIn ?? false;
 
+  /// 서버 테이블이 받는 값인지. 서버는 키 100cm·몸무게 20kg부터라
+  /// 그보다 작은 아이 값은 폰에만 저장
+  static bool fitsAccount(BodyProfile profile) =>
+      toUserBody(profile).validate() == null;
+
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -86,7 +91,9 @@ class BodyProfileStore extends ChangeNotifier {
     try {
       final body = await remote.fetchMine();
       if (body == null) {
-        if (_profile case final local?) await remote.save(toUserBody(local));
+        if (_profile case final local? when fitsAccount(local)) {
+          await remote.save(toUserBody(local));
+        }
         return;
       }
       final merged = fromUserBody(
@@ -109,7 +116,7 @@ class BodyProfileStore extends ChangeNotifier {
     notifyListeners();
     await _saveLocal(profile);
     final remote = this.remote;
-    if (remote != null && remote.signedIn) {
+    if (remote != null && remote.signedIn && fitsAccount(profile)) {
       await remote.save(toUserBody(profile));
     }
   }
