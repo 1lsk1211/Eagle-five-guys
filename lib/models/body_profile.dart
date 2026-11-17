@@ -85,14 +85,6 @@ class BodyProfile {
   /// 3~18세라 어린이·청소년 기준으로 계산하는지
   bool get isChild => age < adultAge;
 
-  BodyProfile copyWith({ActivityLevel? activity}) => BodyProfile(
-    sex: sex,
-    birthYear: birthYear,
-    heightCm: heightCm,
-    weightKg: weightKg,
-    activity: activity ?? this.activity,
-  );
-
   /// 문제 없으면 null, 아니면 화면에 보여줄 안내 문구
   static String? validate({
     int? birthYear,
