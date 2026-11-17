@@ -40,26 +40,30 @@ class UserBody {
   bool get usesAdultFallback => age < 19;
 
   factory UserBody.fromJson(Map<String, dynamic> json) => UserBody(
-        sex: json['sex'] as String,
-        birthYear: json['birth_year'] as int,
-        heightCm: (json['height_cm'] as num).toDouble(),
-        weightKg: (json['weight_kg'] as num).toDouble(),
-      );
+    sex: json['sex'] as String,
+    birthYear: json['birth_year'] as int,
+    heightCm: (json['height_cm'] as num).toDouble(),
+    weightKg: (json['weight_kg'] as num).toDouble(),
+  );
 
   Map<String, dynamic> toJson() => {
-        'sex': sex,
-        'birth_year': birthYear,
-        'height_cm': heightCm,
-        'weight_kg': weightKg,
-      };
+    'sex': sex,
+    'birth_year': birthYear,
+    'height_cm': heightCm,
+    'weight_kg': weightKg,
+  };
 
   /// 저장 전에 화면에서 먼저 검사할 때 사용. 문제가 없으면 null
   String? validate() {
     if (sex != 'M' && sex != 'F') return '성별을 선택해 주세요.';
     final thisYear = DateTime.now().year;
     if (birthYear < 1900 || birthYear > thisYear) return '태어난 해를 확인해 주세요.';
-    if (heightCm < minHeight || heightCm > maxHeight) return '키는 100~250cm 사이로 입력해 주세요.';
-    if (weightKg < minWeight || weightKg > maxWeight) return '몸무게는 20~300kg 사이로 입력해 주세요.';
+    if (heightCm < minHeight || heightCm > maxHeight) {
+      return '키는 100~250cm 사이로 입력해 주세요.';
+    }
+    if (weightKg < minWeight || weightKg > maxWeight) {
+      return '몸무게는 20~300kg 사이로 입력해 주세요.';
+    }
     return null;
   }
 }
@@ -78,7 +82,8 @@ class UserBodyRepository {
   final SupabaseClient? _clientOverride;
 
   SupabaseClient get _client {
-    final client = _clientOverride ??
+    final client =
+        _clientOverride ??
         (SupabaseService.isInitialized ? SupabaseService.client : null);
     if (client == null) {
       throw const UserBodyException('env.json에 Supabase 설정이 필요해요.');

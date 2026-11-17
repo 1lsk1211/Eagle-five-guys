@@ -20,7 +20,7 @@ void main() {
 
   group('한 끼 목표 계산', () {
     test('25세 여자 162cm 55kg 저활동은 하루 2,000kcal', () {
-      const profile = BodyProfile(
+      final profile = BodyProfile(
         sex: Sex.female,
         birthYear: bornAgo(25),
         heightCm: 162,
@@ -30,7 +30,7 @@ void main() {
     });
 
     test('25세 남자 175cm 70kg 저활동은 하루 2,700kcal', () {
-      const profile = BodyProfile(
+      final profile = BodyProfile(
         sex: Sex.male,
         birthYear: bornAgo(25),
         heightCm: 175,
@@ -83,7 +83,11 @@ void main() {
         isNotNull,
       );
       expect(
-        BodyProfile.validate(birthYear: bornAgo(4), heightCm: 103, weightKg: 16),
+        BodyProfile.validate(
+          birthYear: bornAgo(4),
+          heightCm: 103,
+          weightKg: 16,
+        ),
         isNull,
       );
     });
@@ -134,7 +138,7 @@ void main() {
     });
 
     test('저장했다 불러온 내 정보가 같음', () {
-      const profile = BodyProfile(
+      final profile = BodyProfile(
         sex: Sex.male,
         birthYear: bornAgo(40),
         heightCm: 180.5,

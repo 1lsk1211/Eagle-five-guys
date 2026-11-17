@@ -144,10 +144,8 @@ final _bands = [
 ];
 
 /// [age]가 들어가는 구간 (3세 미만은 첫 구간)
-_Band _bandFor(int age) => _bands.lastWhere(
-  (band) => band.fromAge <= age,
-  orElse: () => _bands.first,
-);
+_Band _bandFor(int age) =>
+    _bands.lastWhere((band) => band.fromAge <= age, orElse: () => _bands.first);
 
 /// 에너지 비율: 탄수화물 60%, 단백질 15%, 지방 25%
 /// (3세 이상 적정비율 55~65 / 7~20 / 15~30의 가운데쯤). 당류는 에너지의 10% 이하
@@ -161,9 +159,8 @@ NutrientAmounts dailyTargets(BodyProfile? profile) {
       for (final n in adult.male.keys)
         n: (adult.male[n]! + adult.female[n]!) / 2,
     },
-    BodyProfile p => p.sex == Sex.male
-        ? _bandFor(p.age).male
-        : _bandFor(p.age).female,
+    BodyProfile p =>
+      p.sex == Sex.male ? _bandFor(p.age).male : _bandFor(p.age).female,
   };
   return {
     Nutrient.energy: kcal,
