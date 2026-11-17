@@ -75,7 +75,10 @@ void main() {
     await tester.tap(find.text('내 정보 입력하기'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextField, '나이'), '25');
+    await tester.enterText(
+      find.widgetWithText(TextField, '태어난 해'),
+      '${DateTime.now().year - 25}',
+    );
     await tester.enterText(find.widgetWithText(TextField, '키'), '162');
     await tester.enterText(find.widgetWithText(TextField, '몸무게'), '55');
     await tester.pumpAndSettle();

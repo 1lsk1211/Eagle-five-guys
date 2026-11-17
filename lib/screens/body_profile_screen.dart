@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/body_profile_store.dart';
+import '../data/user_body_repository.dart';
 import '../models/body_profile.dart';
 import '../theme.dart';
 import '../utils/intake_target.dart';
@@ -28,7 +29,9 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
   late final BodyProfile? _initial = widget.store.profile;
   late Sex _sex = _initial?.sex ?? Sex.female;
   late ActivityLevel _activity = _initial?.activity ?? ActivityLevel.low;
-  late final _age = TextEditingController(text: _initial?.age.toString());
+  late final _birthYear = TextEditingController(
+    text: _initial?.birthYear.toString(),
+  );
   late final _height = TextEditingController(
     text: _initial == null ? null : _format(_initial.heightCm),
   );
@@ -36,49 +39,56 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
     text: _initial == null ? null : _format(_initial.weightKg),
   );
   String? _error;
+  bool _saving = false;
 
   static String _format(double value) =>
       value == value.roundToDouble() ? value.toInt().toString() : '$value';
 
   @override
   void dispose() {
-    _age.dispose();
+    _birthYear.dispose();
     _height.dispose();
     _weight.dispose();
     super.dispose();
   }
 
+  /// 입력값 검사. 문제 있으면 안내 문구, 없으면 null
+  String? _check() => BodyProfile.validate(
+    birthYear: int.tryParse(_birthYear.text.trim()),
+    heightCm: double.tryParse(_height.text.trim()),
+    weightKg: double.tryParse(_weight.text.trim()),
+  );
+
   BodyProfile? _read() {
-    final age = int.tryParse(_age.text.trim());
-    final height = double.tryParse(_height.text.trim());
-    final weight = double.tryParse(_weight.text.trim());
-    if (BodyProfile.validate(age: age, heightCm: height, weightKg: weight) !=
-        null) {
-      return null;
-    }
+    if (_check() != null) return null;
     return BodyProfile(
       sex: _sex,
-      age: age!,
-      heightCm: height!,
-      weightKg: weight!,
+      birthYear: int.parse(_birthYear.text.trim()),
+      heightCm: double.parse(_height.text.trim()),
+      weightKg: double.parse(_weight.text.trim()),
       activity: _activity,
     );
   }
 
   Future<void> _save() async {
-    final age = int.tryParse(_age.text.trim());
-    final height = double.tryParse(_height.text.trim());
-    final weight = double.tryParse(_weight.text.trim());
-    final error = BodyProfile.validate(
-      age: age,
-      heightCm: height,
-      weightKg: weight,
-    );
+    final error = _check();
     if (error != null) {
       setState(() => _error = error);
       return;
     }
-    await widget.store.save(_read()!);
+    setState(() => _saving = true);
+    try {
+      await widget.store.save(_read()!);
+    } on UserBodyException catch (error) {
+      // 폰에는 저장됐고 계정(서버) 저장만 실패
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = '${error.message} (이 폰에는 저장했어요)';
+        });
+      }
+      return;
+    }
     if (mounted) Navigator.of(context).pop(true);
   }
 
@@ -88,7 +98,14 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
   }
 
   Future<void> _clear() async {
-    await widget.store.clear();
+    try {
+      await widget.store.clear();
+    } on UserBodyException catch (error) {
+      if (mounted) {
+        setState(() => _error = '${error.message} (이 폰에서는 지웠어요)');
+      }
+      return;
+    }
     if (mounted) Navigator.of(context).pop(false);
   }
 
@@ -114,12 +131,12 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
         children: [
           Text(
             widget.onboarding
-                ? '성별·나이·키·몸무게로 나에게 맞는 한 끼 영양 목표를 계산해요.'
+                ? '성별·태어난 해·키·몸무게로 나에게 맞는 한 끼 영양 목표를 계산해요.'
                 : '식단 추천의 영양 목표를 계산할 때 써요.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 13),
           ),
           const SizedBox(height: 6),
-          _PrivacyNote(),
+          _PrivacyNote(syncsToAccount: widget.store.syncsToAccount),
           const SizedBox(height: 14),
           AppCard(
             child: Column(
@@ -149,10 +166,10 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
                 ),
                 const SizedBox(height: 16),
                 _NumberField(
-                  controller: _age,
-                  label: '나이',
-                  suffix: '세',
-                  helper: '19세 이상 성인 기준으로 계산해요.',
+                  controller: _birthYear,
+                  label: '태어난 해',
+                  suffix: '년',
+                  helper: '예: 2004 (3세 이상)',
                   onChanged: () => setState(() => _error = null),
                 ),
                 const SizedBox(height: 12),
@@ -199,7 +216,8 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
               _error ??
                   (preview == null
                       ? '입력하면 하루 필요 열량을 바로 보여줘요.'
-                      : '하루 약 ${dailyEnergy(preview)}kcal가 필요해요. (점심 약 ${(dailyEnergy(preview) * MealSlot.lunch.share).round()}kcal)'),
+                      : '하루 약 ${dailyEnergy(preview)}kcal가 필요해요. (점심 약 ${(dailyEnergy(preview) * MealSlot.lunch.share).round()}kcal)'
+                            '${widget.store.syncsToAccount && !BodyProfileStore.fitsAccount(preview) ? '\n키 100cm·몸무게 20kg보다 작으면 계정에는 저장이 안 돼서 이 폰에만 저장해요.' : ''}'),
               style: TextStyle(
                 color: _error != null ? AppColors.primaryDeep : AppColors.text,
                 fontSize: 14,
@@ -209,13 +227,13 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
           ),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: _save,
+            onPressed: _saving ? null : _save,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.warm,
               foregroundColor: AppColors.warmInk,
               minimumSize: const Size.fromHeight(52),
             ),
-            child: const Text('저장'),
+            child: Text(_saving ? '저장하는 중…' : '저장'),
           ),
           if (widget.onboarding) ...[
             const SizedBox(height: 8),
@@ -324,6 +342,11 @@ class _ChoiceRow extends StatelessWidget {
 }
 
 class _PrivacyNote extends StatelessWidget {
+  const _PrivacyNote({required this.syncsToAccount});
+
+  /// 로그인해서 계정에도 저장되는지
+  final bool syncsToAccount;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -332,7 +355,9 @@ class _PrivacyNote extends StatelessWidget {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            '이 정보는 폰에만 저장되고 서버로 보내지 않아요.',
+            syncsToAccount
+                ? '내 계정에 저장돼서 나만 볼 수 있어요. 활동량은 이 폰에만 저장해요.'
+                : '로그인하지 않으면 이 폰에만 저장돼요.',
             style: TextStyle(
               color: AppColors.successDeep,
               fontSize: 12,

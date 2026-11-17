@@ -15,11 +15,14 @@ import 'package:seasonal_table_seasonal_food/utils/meal_features.dart';
 import 'package:seasonal_table_seasonal_food/utils/meal_nutrition.dart';
 
 void main() {
+  /// 올해 [age]살이 되는 태어난 해
+  int bornAgo(int age) => DateTime.now().year - age;
+
   group('한 끼 목표 계산', () {
     test('25세 여자 162cm 55kg 저활동은 하루 2,000kcal', () {
-      const profile = BodyProfile(
+      final profile = BodyProfile(
         sex: Sex.female,
-        age: 25,
+        birthYear: bornAgo(25),
         heightCm: 162,
         weightKg: 55,
       );
@@ -27,9 +30,9 @@ void main() {
     });
 
     test('25세 남자 175cm 70kg 저활동은 하루 2,700kcal', () {
-      const profile = BodyProfile(
+      final profile = BodyProfile(
         sex: Sex.male,
-        age: 25,
+        birthYear: bornAgo(25),
         heightCm: 175,
         weightKg: 70,
       );
@@ -40,7 +43,7 @@ void main() {
       int kcal(ActivityLevel level) => dailyEnergy(
         BodyProfile(
           sex: Sex.male,
-          age: 30,
+          birthYear: bornAgo(30),
           heightCm: 175,
           weightKg: 70,
           activity: level,
@@ -62,25 +65,82 @@ void main() {
       expect(lunch[Nutrient.fat], closeTo(700 * 0.25 / 9, 0.01));
     });
 
-    test('19세 미만이나 범위 밖 입력은 막음', () {
+    test('범위 밖 입력과 3세 미만은 막음', () {
       expect(
-        BodyProfile.validate(age: 17, heightCm: 170, weightKg: 60),
+        BodyProfile.validate(birthYear: 1800, heightCm: 170, weightKg: 60),
         isNotNull,
       );
       expect(
-        BodyProfile.validate(age: 25, heightCm: 300, weightKg: 60),
+        BodyProfile.validate(
+          birthYear: bornAgo(25),
+          heightCm: 300,
+          weightKg: 60,
+        ),
         isNotNull,
       );
       expect(
-        BodyProfile.validate(age: 25, heightCm: 170, weightKg: 60),
+        BodyProfile.validate(birthYear: bornAgo(2), heightCm: 85, weightKg: 12),
+        isNotNull,
+      );
+      expect(
+        BodyProfile.validate(
+          birthYear: bornAgo(4),
+          heightCm: 103,
+          weightKg: 16,
+        ),
         isNull,
       );
     });
 
-    test('저장했다 불러온 내 정보가 같음', () {
-      const profile = BodyProfile(
+    test('3~18세는 어린이·청소년 공식 (10세 남자 140cm 35kg 저활동 1,900kcal)', () {
+      // 88.5 − 61.9×10 + 1.13×(26.7×35 + 903×1.4) + 성장 25 = 약 1,979
+      final boy = BodyProfile(
         sex: Sex.male,
-        age: 40,
+        birthYear: bornAgo(10),
+        heightCm: 140,
+        weightKg: 35,
+      );
+      expect(boy.isChild, isTrue);
+      expect(dailyEnergy(boy), 1900);
+    });
+
+    test('3~5세는 남녀 같은 열량', () {
+      BodyProfile kid(Sex sex) => BodyProfile(
+        sex: sex,
+        birthYear: bornAgo(4),
+        heightCm: 103,
+        weightKg: 16,
+      );
+      expect(dailyEnergy(kid(Sex.male)), dailyEnergy(kid(Sex.female)));
+    });
+
+    test('나이·성별에 맞는 영양소 기준 (13세 여자 칼슘 900, 철 16)', () {
+      final girl = BodyProfile(
+        sex: Sex.female,
+        birthYear: bornAgo(13),
+        heightCm: 155,
+        weightKg: 45,
+      );
+      final daily = dailyTargets(girl);
+      expect(daily[Nutrient.calcium], 900);
+      expect(daily[Nutrient.iron], 16);
+      // 70세는 비타민D 15, 나트륨 2,100
+      final senior = dailyTargets(
+        BodyProfile(
+          sex: Sex.male,
+          birthYear: bornAgo(70),
+          heightCm: 168,
+          weightKg: 65,
+        ),
+      );
+      expect(senior[Nutrient.vitaminD], 15);
+      expect(senior[Nutrient.sodium], 2100);
+    });
+
+    test('저장했다 불러온 내 정보가 같음', () {
+      final profile = BodyProfile(
+        sex: Sex.male,
+        birthYear: bornAgo(40),
         heightCm: 180.5,
         weightKg: 77,
         activity: ActivityLevel.active,
@@ -88,8 +148,19 @@ void main() {
       final back = BodyProfile.fromJson(profile.toJson())!;
       expect(back.sex, Sex.male);
       expect(back.age, 40);
+      expect(back.birthYear, bornAgo(40));
       expect(back.heightCm, 180.5);
       expect(back.activity, ActivityLevel.active);
+    });
+
+    test('예전 버전(나이로 저장)도 태어난 해로 읽음', () {
+      final old = BodyProfile.fromJson({
+        'sex': 'female',
+        'age': 30,
+        'heightCm': 160,
+        'weightKg': 50,
+      })!;
+      expect(old.birthYear, bornAgo(30));
     });
   });
 
