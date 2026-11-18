@@ -23,7 +23,6 @@ class HomeScreen extends StatelessWidget {
     required this.onAskChef,
     this.lastMonthCount,
     this.onOpenMealPlan,
-    this.mealPlanHint,
     this.onOpenNearby,
     this.nearbyHint,
     this.scrollController,
@@ -52,9 +51,6 @@ class HomeScreen extends StatelessWidget {
 
   /// "제철 식단 짜기" 카드 누를 때. 없으면 카드 숨김
   final VoidCallback? onOpenMealPlan;
-
-  /// 식단 카드에 보여줄 한 줄 (마지막 추천 메뉴 등)
-  final String? mealPlanHint;
 
   /// "근처 제철" 카드 누를 때. 없으면 카드 숨김
   final VoidCallback? onOpenNearby;
@@ -99,7 +95,7 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (onOpenMealPlan case final open?) ...[
-          _MealPlanCard(hint: mealPlanHint, onOpen: open),
+          _MealPlanCard(onOpen: open),
           const SizedBox(height: 12),
         ],
         _AiChefCard(onAsk: onAskChef),
@@ -589,15 +585,25 @@ class _AiChefCardState extends State<_AiChefCard> {
               textInputAction: TextInputAction.send,
               textAlignVertical: TextAlignVertical.center,
               onSubmitted: (_) => _submit(),
-              style: TextStyle(color: AppColors.textStrong, fontSize: 14),
+              style: TextStyle(
+                color: AppColors.textStrong,
+                fontSize: 14,
+                height: 1.3,
+                leadingDistribution: TextLeadingDistribution.even,
+              ),
               cursorColor: AppColors.primary,
               decoration: InputDecoration(
                 hintText: '재료나 상황을 말해 주세요',
-                hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
+                hintStyle: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 14,
+                  height: 1.3,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
                 border: InputBorder.none,
                 isDense: true,
-                // 입력칸 자체도 48 높이로 눌리게
-                constraints: const BoxConstraints(minHeight: kMinTapSize),
+                // 위아래 여백을 같게 줘서 글자가 칸 가운데에 오게 (칸 높이 48 이상)
+                contentPadding: const EdgeInsets.symmetric(vertical: 15),
               ),
             ),
           ),
@@ -625,10 +631,8 @@ class _AiChefCardState extends State<_AiChefCard> {
 /// "제철 식단 짜기" 강조 카드. AI 도우미 카드와 같은 급으로 보이게
 /// 쑥색 바탕 + 흰 글자. 카드 어디를 눌러도 식단 짜기로 감
 class _MealPlanCard extends StatelessWidget {
-  const _MealPlanCard({required this.hint, required this.onOpen});
+  const _MealPlanCard({required this.onOpen});
 
-  /// 마지막 추천 메뉴 등 한 줄. 없으면 기능 소개 칩을 보여줌
-  final String? hint;
   final VoidCallback onOpen;
 
   static const _steps = ['집 재료', '+ 제철 재료', '영양 계산'];
@@ -639,7 +643,7 @@ class _MealPlanCard extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: '제철 식단 짜기, 집에 있는 재료로 영양 맞춘 한 끼${hint == null ? '' : ', $hint'}',
+      label: '제철 식단 짜기, 집에 있는 재료로 영양 맞춘 한 끼',
       excludeSemantics: true,
       onTap: onOpen,
       child: Material(
@@ -684,15 +688,7 @@ class _MealPlanCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                if (hint case final hint?)
-                  Text(
-                    hint,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.warmInk, fontSize: 13),
-                  )
-                else
-                  Wrap(
+                Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: [
