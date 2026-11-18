@@ -144,6 +144,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
       ],
       seasonal: _seasonal.toList(),
       target: mealTargets(widget.services.bodyProfile.profile, _slot),
+      profile: widget.services.bodyProfile.profile,
       basics: _basics,
       likes: taste.likes,
       dislikes: taste.dislikes,

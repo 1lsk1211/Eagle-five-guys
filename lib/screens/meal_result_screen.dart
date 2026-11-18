@@ -50,6 +50,9 @@ class MealResultScreen extends StatefulWidget {
 class _MealResultScreenState extends State<MealResultScreen> {
   late Future<_Ranked> _future = _load(useCache: true);
 
+  /// 서버 답을 기다리는 중이면 "새로 짜기"를 막음 (요청이 겹치지 않게)
+  bool _busy = false;
+
   /// 지금 보여주는 후보 (0이 1등)
   int _shown = 0;
 
@@ -58,11 +61,35 @@ class _MealResultScreenState extends State<MealResultScreen> {
 
   Future<_Ranked> _load({required bool useCache}) async {
     final services = widget.services;
-    final cached = useCache ? services.cache.lookup(widget.request) : null;
-    final result = cached ?? await services.api.plan(widget.request);
-    if (cached == null) await services.cache.save(widget.request, result);
-    final ranking = rankCandidates(result.candidates, services.taste);
-    return _Ranked(result, ranking.ranked, ranking.explored);
+    // 예시 결과는 다시 열 때 서버를 한 번 더 시도해 봄
+    final cached = switch (useCache
+        ? services.cache.lookup(widget.request)
+        : null) {
+      final r? when !r.demo => r,
+      _ => null,
+    };
+    if (cached == null) _setBusy(true);
+    try {
+      final result = cached ?? await services.api.plan(widget.request);
+      if (cached == null) await services.cache.save(widget.request, result);
+      final ranking = rankCandidates(result.candidates, services.taste);
+      return _Ranked(result, ranking.ranked, ranking.explored);
+    } finally {
+      if (cached == null) _setBusy(false);
+    }
+  }
+
+  /// 마지막으로 바란 값 (프레임 끝에 [_busy]로 옮김)
+  bool _busyWanted = false;
+
+  void _setBusy(bool value) {
+    _busyWanted = value;
+    // build 중에 불릴 수 있어서 프레임이 끝난 뒤 반영
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _busy != _busyWanted) {
+        setState(() => _busy = _busyWanted);
+      }
+    });
   }
 
   void _refresh() => setState(() {
@@ -118,7 +145,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
         actions: [
           IconButton(
             tooltip: '새로 짜기',
-            onPressed: _refresh,
+            onPressed: _busy ? null : _refresh,
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
@@ -160,9 +187,16 @@ class _MealResultScreenState extends State<MealResultScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       children: [
         if (data.result.demo) ...[
-          const _Notice(
+          _Notice(
             icon: Icons.science_outlined,
-            text: '예시 성분표로 계산했어요. 서버가 연결되면 실제 성분표로 바뀌어요.',
+            text: data.result.notice ?? '예시 성분표로 계산했어요. 서버가 연결되면 실제 성분표로 바뀌어요.',
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (meal.issues.isNotEmpty) ...[
+          _Notice(
+            icon: Icons.info_outline_rounded,
+            text: meal.issues.join('\n'),
           ),
           const SizedBox(height: 10),
         ],
@@ -174,7 +208,10 @@ class _MealResultScreenState extends State<MealResultScreen> {
         const SizedBox(height: 12),
         _IngredientsCard(ingredients: meal.ingredients),
         const SizedBox(height: 12),
-        _NutrientsCard(nutrients: meal.nutrients),
+        _NutrientsCard(
+          nutrients: meal.nutrients,
+          targetNote: data.result.targetNote,
+        ),
         if (meal.suggestions.isNotEmpty) ...[
           const SizedBox(height: 12),
           _SuggestionsCard(suggestions: meal.suggestions),
@@ -222,7 +259,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
         ],
         const SizedBox(height: 12),
         Text(
-          '일반 성인 기준 참고용 식단이에요. 임신·수유 중이거나 질환이 있으면 전문가와 상담하세요.',
+          '참고용 정보이며 의학적 조언이 아니에요. 임신·수유 중이거나 질환이 있으면 전문가와 상담하세요.',
           style: TextStyle(color: AppColors.textSubtle, fontSize: 12),
         ),
       ],
@@ -254,8 +291,13 @@ class _Loading extends StatelessWidget {
           Semantics(
             liveRegion: true,
             child: Text(
-              '메뉴 짜는 중 → 영양 계산 중…',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+              'AI가 메뉴 짜는 중 → 성분표로 영양 계산 중…\n길게는 2분쯤 걸릴 수 있어요.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 14,
+                height: 1.5,
+              ),
             ),
           ),
         ],
@@ -391,7 +433,11 @@ class _MenuCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            explored ? '$rankLabel · 새로운 메뉴도 추천해 봤어요' : rankLabel,
+            [
+              rankLabel,
+              if (explored) '새로운 메뉴도 추천해 봤어요',
+              if (meal.revised) '영양 맞춰 한 번 고친 메뉴',
+            ].join(' · '),
             style: TextStyle(
               color: AppColors.warmInk,
               fontSize: 12,
@@ -414,7 +460,9 @@ class _MenuCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            [meal.cooking, ...meal.dishes].join(' · '),
+            meal.description.isNotEmpty
+                ? meal.description
+                : [meal.cooking, ...meal.dishes].join(' · '),
             style: TextStyle(color: AppColors.warmInk, fontSize: 13),
           ),
         ],
@@ -445,7 +493,12 @@ class _IngredientsCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      i.hasNutrition ? i.name : '${i.name} (영양 정보 없음)',
+                      switch (i) {
+                        MealIngredient(hasNutrition: false) =>
+                          '${i.name} (영양 정보 없음)',
+                        MealIngredient(estimated: true) => '${i.name} (추정)',
+                        _ => i.name,
+                      },
                       style: TextStyle(
                         color: AppColors.text,
                         fontSize: 14,
@@ -508,9 +561,10 @@ class _SourceBadge extends StatelessWidget {
 }
 
 class _NutrientsCard extends StatelessWidget {
-  const _NutrientsCard({required this.nutrients});
+  const _NutrientsCard({required this.nutrients, this.targetNote});
 
   final Map<Nutrient, NutrientResult> nutrients;
+  final String? targetNote;
 
   static String _amount(double value) =>
       value >= 100 ? value.round().toString() : value.toStringAsFixed(1);
@@ -524,7 +578,7 @@ class _NutrientsCard extends StatelessWidget {
           const _CardTitle('한 끼 영양 충족률'),
           const SizedBox(height: 2),
           Text(
-            '나트륨·당류는 목표 이하가 좋아요.',
+            [?targetNote, '나트륨·당류는 목표 이하가 좋아요.'].join('\n'),
             style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
           const SizedBox(height: 8),
@@ -536,12 +590,13 @@ class _NutrientsCard extends StatelessWidget {
                   IntakeStatus.low => AppColors.primary,
                   IntakeStatus.ok => AppColors.success,
                   IntakeStatus.high => AppColors.sunday,
+                  IntakeStatus.unknown => AppColors.textMuted,
                 };
                 final percent = (result.rate * 100).round();
                 return Semantics(
                   container: true,
                   label:
-                      '${n.label} ${_amount(result.value)}${n.unit}, 목표 ${_amount(result.target)}${n.unit}, $percent퍼센트, ${status.label}',
+                      '${n.label} ${_amount(result.value)}${n.unit}, 목표 ${_amount(result.target)}${n.unit}, $percent퍼센트, ${status.label}${result.note == null ? '' : ', ${result.note}'}',
                   excludeSemantics: true,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 5),
@@ -592,6 +647,16 @@ class _NutrientsCard extends StatelessWidget {
                             backgroundColor: AppColors.surfaceSoft,
                           ),
                         ),
+                        if (result.note case final note?) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            note,
+                            style: TextStyle(
+                              color: AppColors.textSubtle,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -630,7 +695,9 @@ class _SuggestionsCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${s.name} ${s.grams.round()}g · ${s.reason}',
+                      s.reason.isEmpty
+                          ? '${s.name} ${s.grams.round()}g'
+                          : '${s.name} ${s.grams.round()}g · ${s.reason}',
                       style: TextStyle(
                         color: AppColors.successDeep,
                         fontSize: 14,

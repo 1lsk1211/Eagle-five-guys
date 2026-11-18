@@ -1,98 +1,61 @@
 # 제철 영양 식단 — 앱 ↔ 서버 약속
 
-앱(프론트)은 이미 이 형식으로 요청하고 응답을 읽어요. 서버가 준비되기 전에는
-앱 안 예시 계산기(`DemoMealPlanApi`)가 같은 형식으로 답해요.
+앱은 Supabase 서버 함수 `meal-recommend` 하나만 불러요.
+서버가 AI(`meal-plan`)로 메뉴를 받고, 성분표로 영양을 계산하고, 안 맞으면 AI에게 한 번 고쳐 받아요.
 
-- 서버로 바꾸기: `flutter run --dart-define-from-file=env.json --dart-define=MEAL_PLAN_SERVER=true`
-- 앱 코드: `lib/data/meal_plan_api.dart`, `lib/models/meal_plan.dart`
-- 계산 공식(서버에서 그대로 옮기면 됨): `lib/utils/meal_nutrition.dart`
+- 앱 코드: `lib/data/meal_plan_api.dart`, `lib/data/meal_recommend_parser.dart`, `lib/models/meal_plan.dart`
+- 서버를 못 쓰면(인터넷 끊김, Supabase 설정 없음, 내 정보 없음) 앱 안 예시 계산기(`DemoMealPlanApi`)로 바꾸고 화면에 이유를 보여줘요.
+- 서버가 답은 했는데 실패하면(시간 초과, 메뉴 못 만듦 등) 예시로 숨기지 않고 오류 + "다시 시도"를 보여줘요.
+- 앱은 140초까지 기다려요 (서버 한도 130초).
 
-## 1. 서버 함수 `meal-plan`
-
-### 요청 (앱 → 서버)
+## 요청 (앱 → 서버)
 ```json
 {
   "month": 11,
-  "slot": "점심",
-  "pantry": [ {"name": "상추"}, {"name": "닭", "grams": 300} ],
-  "seasonal": ["포도"],
-  "basics": true,
-  "target": { "kcal": 700, "carb_g": 105, "protein_g": 26.3, "fat_g": 19.4,
-              "sugar_g": 17.5, "fiber_g": 8.8, "calcium_mg": 262, "iron_mg": 4.2,
-              "potassium_mg": 1225, "sodium_mg": 805, "vita_ug": 254,
-              "vitc_mg": 35, "folate_ug": 140, "vitd_ug": 3.5 },
-  "likes": ["닭가슴살", "구이 요리"],
-  "dislikes": ["고등어"],
-  "exclude": ["땅콩"],
-  "count": 3
+  "foods": ["무", "고등어"],
+  "pantry": [ {"name": "두부", "grams": 150}, {"name": "쌀밥"}, {"name": "달걀"} ],
+  "count": 3,
+  "meal_share": 0.35,
+  "profile": {
+    "sex": "F", "birth_year": 2016,
+    "height_cm": 140, "weight_kg": 33,
+    "activity_level": "active"
+  }
 }
 ```
-- 신체 정보(키·몸무게)는 안 보냄. `target`은 앱이 계산한 한 끼 목표
-- `sugar_g`, `sodium_mg`는 상한(이 이하가 좋음)
+- `foods`: 고른 제철 재료 (최대 40개)
+- `pantry`: 집 재료 + 제철이 아닌 추가 재료. "기본 재료는 집에 있어요"를 켜면 쌀밥·달걀·배추김치도 넣음 (최대 20개)
+- 빼고 싶은 재료는 앱이 `foods`·`pantry`에서 미리 빼고, 그 재료가 든 메뉴는 결과에서도 버림
+- `meal_share`: 아침 0.25 · 점심 0.35 · 저녁 0.30 · 간식 0.10 (서버는 0.2~0.5로 자름)
+- `profile`: 폰에 저장된 내 정보. 서버엔 저장 안 됨 (로그인 없이도 됨)
+  - `activity_level`: sedentary · low · active · very_active
+  - 서버(v5~)가 키·몸무게·활동량으로 한 끼 칼로리 목표를 계산함 (2020 섭취기준 공식).
+    응답 `targets.energy_basis`가 `body`면 이렇게 계산한 값, `standard`면 성별·나이 평균
 
-### 응답 (서버 → 앱)
-```json
-{
-  "candidates": [
-    {
-      "name": "닭가슴살 상추쌈 정식",
-      "cooking": "구이",
-      "dishes": ["닭가슴살 구이", "상추쌈", "밥"],
-      "steps": ["...", "...", "..."],
-      "ingredients": [
-        {"name": "닭가슴살", "grams": 130, "source": "pantry", "category": "육류"},
-        {"name": "포도", "grams": 90, "source": "seasonal", "category": "과일"},
-        {"name": "쌀밥", "grams": 210, "source": "basic", "category": "곡물"}
-      ],
-      "nutrients": { "kcal": {"value": 698, "target": 700}, "protein_g": {"value": 31, "target": 26.3} },
-      "nutrition_score": 0.82,
-      "suggest": [ {"name": "두부", "reason": "칼슘이 부족해요", "grams": 100} ]
-    }
-  ],
-  "model_version": "2026-11-14"
-}
-```
-- `source`: `pantry` / `seasonal` / `basic` / `extra`
-- `category`: 육류·수산물·채소·과일·곡물·기타 (축산물·버섯 등 DB 이름도 앱이 알아서 맞춤)
-- `cooking`: 구이·볶음·국/찌개·샐러드·조림·기타 중 하나 (학습 특징에 씀)
-- 특징값(features)은 **앱이 계산**해서 서버가 보낼 필요 없음
-- 오류: 429 많은 요청, 404 함수 없음, 그 외 상태 코드는 "식단을 받지 못했어요"로 표시
+## 응답 (서버 → 앱)
+`{ profile, meal_share, month, targets, menus: [...] }`, 실패하면 `{ error: 코드 }`
 
-## 2. 테이블
+앱이 쓰는 값:
+- 목표: `targets.energy_kcal`, `targets.energy_basis` → 영양 카드에 "내 체격·활동량에 맞춘 한 끼 목표 ○○kcal"
+- 메뉴: `name`, `description`, `steps`, `revised`(AI가 한 번 고침), `score`(0~100), `issues`
+- 재료: `name`, `grams`, `matched`(null이면 "영양 정보 없음"), `estimated`(true면 "추정")
+- 영양: `key`, `amount`, `target`, `status`(ok·low·high·unknown), `note`
+  - 앱에 있는 12개만 보여줌 (포화지방·티아민·리보플라빈은 안 보여줌)
+- 곁들이기 추천: `name`, `grams`, `peak`, `fills[{label, before, after}]`
 
-### `meal_feedback` (앱은 insert만)
-| 칸 | 타입 | 예 |
-|---|---|---|
-| anonymous_id | text | 기기별 익명 id (32자리 16진수) |
-| menu_name | text | 닭가슴살 상추쌈 정식 |
-| features | jsonb | `{"cat:육류": 0.4, "ing:닭가슴살": 1, ...}` |
-| schema_version | int | 1 |
-| label | float | 1 (좋아요·만들었어요) / 0 (별로예요) |
-| kind | text | like / dislike / cooked |
-| was_first | bool | 1순위로 먼저 보여준 메뉴였는지 |
-| created_at | timestamptz | |
+재료 출처(집 재료·제철·기본 재료·추가)는 서버가 안 알려줘서 앱이 요청과 이름을 비교해서 정해요.
 
-RLS: anon·authenticated에게 **insert만** 허용 (select 금지).
-앱은 실패하면 폰에 모아 뒀다가 다음에 다시 보냄.
+## 오류 코드 → 화면 문구
+| 코드 | 문구 |
+|---|---|
+| `profile_required` | 식단을 짜려면 내 정보(성별·태어난 해)가 필요해요. |
+| `no_targets_for_age` | 만 3세 이상만 추천할 수 있어요. 내 정보를 확인해 주세요. |
+| `upstream_error`, `upstream_unreachable` | AI 추천을 지금 쓸 수 없어요. 잠시 후 다시 시도해 주세요. |
+| `rate_limited` / 429 | 요청이 많아요. 잠시 후 다시 시도해 주세요. |
+| `timeout` / 504 | 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요. |
+| `no_menus`, `invalid_json` | 추천할 메뉴를 만들지 못했어요. 다시 시도해 주세요. |
+| 404 | 식단 서버가 아직 준비되지 않았어요. |
 
-### `model_weights` (앱은 읽기만)
-| 칸 | 타입 | 설명 |
-|---|---|---|
-| version | text | 2026-11-14 |
-| schema_version | int | 1 (앱의 `featureSchemaVersion`과 같아야 씀) |
-| weights | jsonb | `{"ing:닭가슴살": 0.31, ...}` |
-| bias | float | |
-| score | float | 평가 점수 (AUC 등) |
-| trained_at | timestamptz | 최신 것을 앱이 가져감 |
-
-앱은 내 피드백이 하나도 없을 때만 이 값으로 시작함 (새 사용자 시작값).
-
-## 3. 특징 목록 (schema_version 1)
-`lib/utils/meal_features.dart`의 `featureNames` 순서 그대로:
-- `cat:` 육류, 수산물, 채소, 과일, 곡물, 기타 (그램 비율)
-- `cook:` 구이, 볶음, 국/찌개, 샐러드, 조림, 기타 (0/1)
-- `ing:` 닭가슴살, 닭다리살, 돼지고기, 소고기, 고등어, 연어, 오징어, 새우, 두부, 달걀, 쌀밥, 상추, 시금치, 양파, 무, 배추김치, 버섯, 사과, 포도, 귤 (0/1)
-- `nut:protein` 단백질 에너지 비율(30%면 1), `nut:sugar` 당류/30g, `nut:energy` 칼로리/목표/1.5
-- `mix:seasonal`, `mix:pantry` 제철·집 재료 비율
-
-이름을 바꾸거나 빼면 앱과 서버 둘 다 `schema_version`을 올려야 함.
+## 서버에 부탁할 것
+- 기본 재료·빼고 싶은 재료·좋아하는/싫어하는 재료를 AI 요청에 넣기
+- 간식(0.10)도 받을 수 있게 `meal_share` 하한 낮추기
