@@ -59,8 +59,9 @@ class MealPlanRequest {
   final List<String> exclude;
 
   /// 빼고 싶은 재료가 들어간 이름인지
-  bool isExcluded(String name) =>
-      exclude.any((word) => word.trim().isNotEmpty && name.contains(word.trim()));
+  bool isExcluded(String name) => exclude.any(
+    (word) => word.trim().isNotEmpty && name.contains(word.trim()),
+  );
 
   /// 서버 함수 `meal-recommend` 요청 본문
   ///

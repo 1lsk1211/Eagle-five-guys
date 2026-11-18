@@ -189,9 +189,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
         if (data.result.demo) ...[
           _Notice(
             icon: Icons.science_outlined,
-            text:
-                data.result.notice ??
-                '예시 성분표로 계산했어요. 서버가 연결되면 실제 성분표로 바뀌어요.',
+            text: data.result.notice ?? '예시 성분표로 계산했어요. 서버가 연결되면 실제 성분표로 바뀌어요.',
           ),
           const SizedBox(height: 10),
         ],

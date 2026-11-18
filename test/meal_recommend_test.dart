@@ -84,7 +84,11 @@ void main() {
             'matched': {'code': 'A3', 'name': '두부'},
             'estimated': true,
           },
-          {'name': '쌀밥', 'grams': 180, 'matched': {'code': 'A4', 'name': '밥'}},
+          {
+            'name': '쌀밥',
+            'grams': 180,
+            'matched': {'code': 'A4', 'name': '밥'},
+          },
           {'name': '묵은지', 'grams': 30, 'matched': null},
           {'name': '물', 'grams': 200, 'matched': null, 'match_method': 'skip'},
         ],
@@ -131,7 +135,11 @@ void main() {
       {
         'name': '땅콩 무침',
         'ingredients': [
-          {'name': '땅콩', 'grams': 30, 'matched': {'code': 'C1', 'name': '땅콩'}},
+          {
+            'name': '땅콩',
+            'grams': 30,
+            'matched': {'code': 'C1', 'name': '땅콩'},
+          },
         ],
       },
       {'name': '', 'ingredients': []},
@@ -160,7 +168,9 @@ void main() {
     test('기본 재료는 집 재료로, 빼고 싶은 재료는 미리 걸러서 보냄', () {
       final json = request(body: profile, exclude: ['땅콩']).toRecommendJson();
       expect(json['foods'], ['무', '고등어']);
-      final pantry = [for (final p in json['pantry'] as List) (p as Map)['name']];
+      final pantry = [
+        for (final p in json['pantry'] as List) (p as Map)['name'],
+      ];
       expect(pantry.first, '두부');
       expect(pantry, containsAll(['쌀밥', '달걀']));
 
@@ -268,7 +278,10 @@ void main() {
       expect(meal.description, isNotEmpty);
       expect(meal.revised, isTrue);
       expect(meal.issues, hasLength(1));
-      expect(meal.ingredients.firstWhere((i) => i.name == '두부').estimated, isTrue);
+      expect(
+        meal.ingredients.firstWhere((i) => i.name == '두부').estimated,
+        isTrue,
+      );
       final protein = meal.nutrients[Nutrient.protein]!;
       expect(protein.fixedStatus, IntakeStatus.ok);
       expect(protein.note, isNotNull);
@@ -314,9 +327,7 @@ void main() {
 
     test('내 정보가 없으면 서버를 안 부르고 예시 계산기로', () async {
       final api = FallbackMealPlanApi(
-        primary: _FakeApi(
-          () => throw const MealPlanUnavailable('내 정보가 없어서'),
-        ),
+        primary: _FakeApi(() => throw const MealPlanUnavailable('내 정보가 없어서')),
         fallback: const DemoMealPlanApi(delay: Duration.zero),
       );
       final result = await api.plan(request());
