@@ -1,8 +1,8 @@
 import '../models/food_spot.dart';
 
-/// Supabase를 사용할 수 없을 때(키 미설정, 네트워크 오류, 테스트) 쓰는 기본 데이터.
+/// Supabase를 못 쓸 때(키 없음, 네트워크 오류, 테스트) 쓰는 기본 데이터
 ///
-/// Supabase 데이터와는 별개인 최소한의 예시 데이터입니다.
+/// Supabase 데이터와 별개인 최소한의 예시
 const localFoodSpots = [
   FoodSpot(
     id: 1,
@@ -32,7 +32,7 @@ const localFoodSpots = [
     id: 3,
     name: '대추',
     category: '과일',
-    emoji: '🍎', // 대추 이모지가 없어 모양이 비슷한 사과로 대체
+    emoji: '🍎', // 대추 이모지가 없어서 비슷한 사과로 대체
     description: '햇살을 가득 머금은 달콤한 가을 과일',
     region: '괴산',
     province: '충북',

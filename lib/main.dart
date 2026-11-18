@@ -10,7 +10,7 @@ import 'theme_mode.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // 실패해도 예외를 던지지 않고 기본 데이터로 동작합니다.
+  // 실패해도 예외 없이 기본 데이터로 동작
   await SupabaseService.initialize().timeout(
     const Duration(seconds: 5),
     onTimeout: () => debugPrint('Supabase initialization timed out'),
@@ -29,13 +29,13 @@ class SeasonalTableApp extends StatefulWidget {
     this.themeMode,
   });
 
-  /// 테스트에서 가짜 데이터를 넣을 때 사용합니다. 없으면 기본 저장소를 씁니다.
+  /// 테스트에서 가짜 데이터 넣을 때 사용. 없으면 기본 저장소
   final FoodRepository? repository;
 
-  /// 테스트에서 날짜를 고정할 때 사용합니다. 없으면 오늘 날짜입니다.
+  /// 테스트에서 날짜 고정할 때 사용. 없으면 오늘
   final DateTime? initialDate;
 
-  /// 화면 모드 설정. 없으면 기기에 저장된 설정을 읽어 씁니다.
+  /// 화면 모드 설정. 없으면 폰에 저장된 설정을 읽어 씀
   final ThemeModeController? themeMode;
 
   @override
@@ -63,7 +63,7 @@ class _SeasonalTableAppState extends State<SeasonalTableApp>
     super.dispose();
   }
 
-  /// 휴대폰의 다크 모드 설정이 바뀌었을 때(시스템 모드일 때만 영향).
+  /// 휴대폰 다크 모드 설정이 바뀌었을 때 (시스템 모드일 때만 영향)
   @override
   void didChangePlatformBrightness() => _applyThemeMode();
 
@@ -81,8 +81,8 @@ class _SeasonalTableAppState extends State<SeasonalTableApp>
     setState(() {});
     if (dark == AppColors.dark) return;
     AppColors.dark = dark;
-    // 화면 곳곳이 AppColors를 바로 읽으므로, 지금 상태(탭·날짜 등)는 그대로 둔 채
-    // 화면 전체를 한 번 다시 그립니다.
+    // 화면 곳곳이 AppColors를 바로 읽어서, 지금 상태(탭·날짜 등)는 그대로 두고
+    // 화면 전체를 한 번 다시 그림
     void rebuild(Element element) {
       element.markNeedsBuild();
       element.visitChildren(rebuild);
