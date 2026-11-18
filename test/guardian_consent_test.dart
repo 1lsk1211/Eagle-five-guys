@@ -17,6 +17,13 @@ void main() {
     expect(BodyProfile.mayNeedGuardian(year - 15), isFalse);
   });
 
+  /// 목록이 화면 밖 칸은 안 만들어서, 저장 버튼·보호자 카드까지 다 보이게 화면을 길게
+  void tallScreen(WidgetTester tester) {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
   Future<void> fill(WidgetTester tester, int birthYear) async {
     await tester.enterText(
       find.widgetWithText(TextField, '태어난 해'),
@@ -31,6 +38,7 @@ void main() {
       tester.widget<FilledButton>(find.widgetWithText(FilledButton, '저장'));
 
   testWidgets('만 14세 미만이면 보호자 동의를 체크해야 저장할 수 있음', (tester) async {
+    tallScreen(tester);
     final store = BodyProfileStore();
     await tester.pumpWidget(
       MaterialApp(home: BodyProfileScreen(store: store)),
@@ -52,6 +60,7 @@ void main() {
   });
 
   testWidgets('15세 이상이면 보호자 안내가 안 뜸', (tester) async {
+    tallScreen(tester);
     await tester.pumpWidget(
       MaterialApp(home: BodyProfileScreen(store: BodyProfileStore())),
     );
