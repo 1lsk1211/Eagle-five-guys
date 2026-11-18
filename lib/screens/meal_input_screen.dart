@@ -178,8 +178,12 @@ class _MealInputScreenState extends State<MealInputScreen> {
   Widget build(BuildContext context) {
     final profile = widget.services.bodyProfile.profile;
     final kcal = mealTargets(profile, _slot)[Nutrient.energy]!.round();
+    // 제철 재료를 안 골라도 기본 재료(쌀밥·달걀·김치)만으로 식단을 짤 수 있음
     final canSubmit =
-        _pantry.isNotEmpty || _seasonal.isNotEmpty || _extras.isNotEmpty;
+        _basics ||
+        _pantry.isNotEmpty ||
+        _seasonal.isNotEmpty ||
+        _extras.isNotEmpty;
     // 칩으로는 앞의 10개 + 전체 재료에서 고른 제철 재료
     final seasonalChips = {...widget.seasonalNames.take(10), ..._seasonal};
     final matches = _matches;
@@ -502,7 +506,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
           if (!canSubmit) ...[
             const SizedBox(height: 6),
             Text(
-              '집 재료나 더할 재료를 하나 이상 골라 주세요.',
+              '재료를 하나 이상 고르거나 \'기본 재료는 집에 있어요\'를 켜 주세요.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:seasonal_table_seasonal_food/kakao_config.dart';
 import 'package:seasonal_table_seasonal_food/main.dart';
+import 'package:seasonal_table_seasonal_food/widgets/common.dart';
 
 void main() {
   setUp(() {
@@ -62,6 +63,34 @@ void main() {
 
     await tapVisible(tester, find.byKey(const ValueKey('feedback-like')));
     expect(find.text('취향을 배웠어요 (좋아요)'), findsOneWidget);
+  });
+
+  testWidgets('제철 재료를 안 골라도 기본 재료만으로 식단을 짤 수 있음', (tester) async {
+    await tester.pumpWidget(
+      SeasonalTableApp(initialDate: DateTime(2026, 10, 3)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-홈')));
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('meal-plan-card'));
+    await Scrollable.ensureVisible(tester.element(card), alignment: 0.2);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('건너뛰기 (성인 평균 기준으로 계산)'));
+
+    // 처음부터 골라져 있는 제철 재료도 빼서 아무것도 안 고른 상태로 만듦
+    final selectedSeasonal = find.byWidgetPredicate(
+      (w) => w is SelectChip && w.selected,
+    );
+    while (selectedSeasonal.evaluate().isNotEmpty) {
+      await tapVisible(tester, selectedSeasonal.first);
+    }
+
+    final submit = find.byKey(const ValueKey('meal-plan-submit'));
+    expect(tester.widget<ButtonStyleButton>(submit).onPressed, isNotNull);
+    await tapVisible(tester, submit);
+    expect(find.textContaining('추천 식단'), findsOneWidget);
   });
 
   testWidgets('내 정보를 저장하면 하루 필요 열량을 보여줌', (tester) async {
