@@ -352,8 +352,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       ),
     );
-    // 홈 카드의 "최근 추천" 한 줄 새로 고침
-    if (mounted) setState(() {});
   }
 
   void _openProfile() => Navigator.of(context).push<bool>(
@@ -483,9 +481,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             filterSpots(data.spots, month: (month + 10) % 12 + 1),
           ).length,
           onOpenMealPlan: () => _openMealPlan(data),
-          mealPlanHint: _mealCache.lastMenuName == null
-              ? null
-              : '최근 추천: ${_mealCache.lastMenuName}',
           onOpenNearby: () => _openNearby(seasonal),
           nearbyHint: _nearbyHint(seasonal),
           scrollController: _tabScrolls[0],

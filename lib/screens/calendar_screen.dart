@@ -7,6 +7,12 @@ import '../utils/dates.dart';
 import '../widgets/common.dart';
 import 'search_screen.dart';
 
+/// 동그라미·알약 안 한 줄 글자용. 위아래 여백을 똑같이 나눠서 가운데에 오게
+const _evenLeading = TextLeadingDistribution.even;
+
+/// 날짜 숫자는 폭을 같게 (1과 8의 폭이 달라서 줄이 들쭉날쭉해 보이는 것 방지)
+const _tabular = [FontFeature.tabularFigures()];
+
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({
     super.key,
@@ -71,7 +77,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
         if (spots.isEmpty)
           Text(
             '이번 달에 등록된 제철 음식이 없어요.',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+            style: TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 13,
+              height: 1.5,
+            ),
           )
         else ...[
           _CategoryChips(
@@ -96,14 +106,32 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   List<Widget> _buildGroup(String category, List<FoodSpot> spots) => [
     Padding(
-      padding: const EdgeInsets.fromLTRB(2, 6, 2, 8),
-      child: Text(
-        '${categoryEmoji[category] ?? '🍽️'} $category ${spots.length}',
+      padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            // 이모지는 글자보다 커 보여서 조금 작게
+            TextSpan(
+              text: '${categoryEmoji[category] ?? '🍽️'} ',
+              style: const TextStyle(fontSize: 13),
+            ),
+            TextSpan(text: category),
+            TextSpan(
+              text: ' ${spots.length}',
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
         semanticsLabel: '$category ${spots.length}가지',
         style: TextStyle(
-          color: AppColors.text,
-          fontSize: 14,
-          fontWeight: FontWeight.w800,
+          color: AppColors.textStrong,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          height: 1.3,
+          leadingDistribution: _evenLeading,
         ),
       ),
     ),
@@ -225,27 +253,36 @@ class _MonthCalendar extends StatelessWidget {
                 icon: const Icon(Icons.chevron_left_rounded),
                 color: AppColors.icon,
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Semantics(
-                    container: true,
-                    liveRegion: true,
-                    child: Text(
-                      '$year년 $month월',
-                      style: TextStyle(
-                        color: AppColors.textStrong,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
+              Flexible(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Semantics(
+                        container: true,
+                        liveRegion: true,
+                        child: Text(
+                          '$year년 $month월',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.textStrong,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                            height: 1.2,
+                            leadingDistribution: _evenLeading,
+                            fontFeatures: _tabular,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  if (!isSameDay(today, selectedDate)) ...[
-                    const SizedBox(width: 8),
-                    TodayButton(onPressed: () => onDateChanged(today)),
+                    if (!isSameDay(today, selectedDate)) ...[
+                      const SizedBox(width: 8),
+                      TodayButton(onPressed: () => onDateChanged(today)),
+                    ],
                   ],
-                ],
+                ),
               ),
               IconButton(
                 tooltip: '다음 달',
@@ -255,7 +292,8 @@ class _MonthCalendar extends StatelessWidget {
               ),
             ],
           ),
-          Divider(height: 1, color: AppColors.border),
+          const SizedBox(height: 6),
+          Divider(height: 1, color: AppColors.divider),
           const SizedBox(height: 12),
           // 요일은 날짜 칸마다 읽어 줘서 머리글은 스크린리더에서 뺌
           ExcludeSemantics(
@@ -270,10 +308,12 @@ class _MonthCalendar extends StatelessWidget {
                         color: switch (index) {
                           0 => AppColors.sunday,
                           6 => AppColors.saturday,
-                          _ => AppColors.textSubtle,
+                          _ => AppColors.textMuted,
                         },
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
+                        height: 1.2,
+                        leadingDistribution: _evenLeading,
                       ),
                     ),
                   ),
@@ -319,8 +359,8 @@ class _MonthCalendar extends StatelessWidget {
                             : Colors.transparent,
                         shape: BoxShape.circle,
                         // 오늘은 색뿐 아니라 테두리 모양으로도 구분
-                        border: isToday
-                            ? Border.all(color: AppColors.accent, width: 2.5)
+                        border: isToday && !selected
+                            ? Border.all(color: AppColors.accent, width: 1.5)
                             : null,
                       ),
                       child: Text(
@@ -335,8 +375,11 @@ class _MonthCalendar extends StatelessWidget {
                                 },
                           fontWeight: isToday || selected
                               ? FontWeight.w800
-                              : FontWeight.w600,
-                          fontSize: 13,
+                              : FontWeight.w500,
+                          fontSize: 15,
+                          height: 1.2,
+                          leadingDistribution: _evenLeading,
+                          fontFeatures: _tabular,
                         ),
                       ),
                     ),

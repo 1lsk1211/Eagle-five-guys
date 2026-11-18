@@ -279,6 +279,9 @@ class SelectChip extends StatelessWidget {
                   color: selected ? AppColors.onPrimary : AppColors.textMuted,
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  // 알약 안에서 위아래 여백이 같게
+                  height: 1.2,
+                  leadingDistribution: TextLeadingDistribution.even,
                 ),
               ),
             ),
@@ -406,6 +409,8 @@ class TodayButton extends StatelessWidget {
                           color: AppColors.primaryDeep,
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
+                          height: 1.2,
+                          leadingDistribution: TextLeadingDistribution.even,
                         ),
                       ),
                     ],
