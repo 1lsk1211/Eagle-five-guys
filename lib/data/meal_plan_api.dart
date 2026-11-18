@@ -126,10 +126,13 @@ class ServerMealPlanApi implements MealPlanApi {
     final code = details is Map ? details['error'] : null;
     return switch ((status, code)) {
       (_, 'profile_required') => '식단을 짜려면 내 정보(성별·태어난 해)가 필요해요.',
-      (_, 'no_targets_for_age') => '이 나이에 맞는 영양 기준이 아직 없어요.',
+      (_, 'no_targets_for_age') => '만 3세 이상만 추천할 수 있어요. 내 정보를 확인해 주세요.',
+      (_, 'bad_request') => '요청에 문제가 있어요. 잠시 후 다시 시도해 주세요.',
       (_, 'not_configured') => '식단 서버 설정이 아직 안 됐어요.',
       (_, 'db_unavailable') => '성분표를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
       (_, 'no_menus' || 'invalid_json') => '추천할 메뉴를 만들지 못했어요. 다시 시도해 주세요.',
+      (_, 'upstream_error' || 'upstream_unreachable') =>
+        'AI 추천을 지금 쓸 수 없어요. 잠시 후 다시 시도해 주세요.',
       (429, _) || (_, 'rate_limited') => '요청이 많아요. 잠시 후 다시 시도해 주세요.',
       (504, _) || (_, 'timeout') => '응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.',
       (404, _) => '식단 서버가 아직 준비되지 않았어요. (meal-recommend 함수 배포 필요)',

@@ -39,6 +39,9 @@ enum ActivityLevel {
   final double boyPa;
   final double girlPa;
 
+  /// 서버(meal-recommend)에서 쓰는 이름
+  String get serverName => this == veryActive ? 'very_active' : name;
+
   /// [child]면 3~18세 계수
   double paFor(Sex sex, {bool child = false}) => switch ((sex, child)) {
     (Sex.male, false) => malePa,
@@ -118,15 +121,13 @@ class BodyProfile {
 
   /// 서버 함수 `meal-recommend`에 보내는 모양
   ///
-  /// 지금 서버는 sex·birth_year만 씀. 키·몸무게·활동량은 서버가 개인 칼로리를
-  /// 계산하도록 바뀌면 바로 쓰이게 미리 같이 보냄 (서버엔 저장 안 됨)
+  /// 서버가 키·몸무게·활동량으로 한 끼 칼로리 목표를 계산함 (서버엔 저장 안 됨)
   Map<String, Object> toServerJson() => {
     'sex': sex == Sex.male ? 'M' : 'F',
     'birth_year': birthYear,
     'height_cm': heightCm,
     'weight_kg': weightKg,
-    'activity': activity.name,
-    'pa': activity.paFor(sex, child: isChild),
+    'activity_level': activity.serverName,
   };
 
   /// 저장된 값이 깨졌으면 null. 예전 버전(나이로 저장)도 태어난 해로 바꿔서 읽음

@@ -19,7 +19,7 @@
   "profile": {
     "sex": "F", "birth_year": 2016,
     "height_cm": 140, "weight_kg": 33,
-    "activity": "active", "pa": 1.31
+    "activity_level": "active"
   }
 }
 ```
@@ -28,15 +28,15 @@
 - 빼고 싶은 재료는 앱이 `foods`·`pantry`에서 미리 빼고, 그 재료가 든 메뉴는 결과에서도 버림
 - `meal_share`: 아침 0.25 · 점심 0.35 · 저녁 0.30 · 간식 0.10 (서버는 0.2~0.5로 자름)
 - `profile`: 폰에 저장된 내 정보. 서버엔 저장 안 됨 (로그인 없이도 됨)
-  - 지금 서버는 `sex`, `birth_year`만 씀
-  - `height_cm`, `weight_kg`, `activity`(sedentary·low·active·veryActive), `pa`(신체활동계수)는
-    서버가 개인 칼로리를 계산하도록 바뀌면 쓰라고 미리 같이 보냄
-  - `pa`는 2020 한국인 영양소 섭취기준 계수 (19세 이상 / 3~18세 남녀 따로)
+  - `activity_level`: sedentary · low · active · very_active
+  - 서버(v5~)가 키·몸무게·활동량으로 한 끼 칼로리 목표를 계산함 (2020 섭취기준 공식).
+    응답 `targets.energy_basis`가 `body`면 이렇게 계산한 값, `standard`면 성별·나이 평균
 
 ## 응답 (서버 → 앱)
 `{ profile, meal_share, month, targets, menus: [...] }`, 실패하면 `{ error: 코드 }`
 
 앱이 쓰는 값:
+- 목표: `targets.energy_kcal`, `targets.energy_basis` → 영양 카드에 "내 체격·활동량에 맞춘 한 끼 목표 ○○kcal"
 - 메뉴: `name`, `description`, `steps`, `revised`(AI가 한 번 고침), `score`(0~100), `issues`
 - 재료: `name`, `grams`, `matched`(null이면 "영양 정보 없음"), `estimated`(true면 "추정")
 - 영양: `key`, `amount`, `target`, `status`(ok·low·high·unknown), `note`
@@ -49,13 +49,13 @@
 | 코드 | 문구 |
 |---|---|
 | `profile_required` | 식단을 짜려면 내 정보(성별·태어난 해)가 필요해요. |
-| `no_targets_for_age` | 이 나이에 맞는 영양 기준이 아직 없어요. |
+| `no_targets_for_age` | 만 3세 이상만 추천할 수 있어요. 내 정보를 확인해 주세요. |
+| `upstream_error`, `upstream_unreachable` | AI 추천을 지금 쓸 수 없어요. 잠시 후 다시 시도해 주세요. |
 | `rate_limited` / 429 | 요청이 많아요. 잠시 후 다시 시도해 주세요. |
 | `timeout` / 504 | 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요. |
 | `no_menus`, `invalid_json` | 추천할 메뉴를 만들지 못했어요. 다시 시도해 주세요. |
 | 404 | 식단 서버가 아직 준비되지 않았어요. |
 
 ## 서버에 부탁할 것
-- `profile`의 키·몸무게·활동량으로 개인 칼로리 계산 (지금은 성별·나이 평균)
 - 기본 재료·빼고 싶은 재료·좋아하는/싫어하는 재료를 AI 요청에 넣기
 - 간식(0.10)도 받을 수 있게 `meal_share` 하한 낮추기

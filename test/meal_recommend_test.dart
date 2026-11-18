@@ -52,7 +52,7 @@ void main() {
     'profile': {'sex': 'F', 'birth_year': bornAgo(10)},
     'meal_share': 0.35,
     'month': 11,
-    'targets': {'age': 10, 'energy_kcal': 630},
+    'targets': {'age': 10, 'energy_kcal': 630.4, 'energy_basis': 'body'},
     'menus': [
       {
         'name': '고등어 무조림 정식',
@@ -149,9 +149,7 @@ void main() {
         'birth_year': bornAgo(10),
         'height_cm': 140.0,
         'weight_kg': 33.0,
-        'activity': 'active',
-        // 10살 여자 활동적 = 3~18세 계수
-        'pa': ActivityLevel.active.girlPa,
+        'activity_level': 'active',
       });
     });
 
@@ -179,7 +177,12 @@ void main() {
       );
       final json = man.toServerJson();
       expect(json['sex'], 'M');
-      expect(json['pa'], ActivityLevel.low.malePa);
+      expect(json['activity_level'], 'low');
+    });
+
+    test('활동량 이름은 서버 이름으로 바꿔서 보냄', () {
+      expect(ActivityLevel.veryActive.serverName, 'very_active');
+      expect(ActivityLevel.sedentary.serverName, 'sedentary');
     });
 
     test('성별·나이가 다르면 저장된 결과를 다시 안 씀', () {
@@ -204,6 +207,7 @@ void main() {
         request(body: profile, exclude: ['땅콩']),
       );
       expect(result.demo, isFalse);
+      expect(result.targetNote, '내 체격·활동량에 맞춘 한 끼 목표 630kcal');
       // 땅콩 메뉴는 빼고, 이름 없는 메뉴도 버림
       expect(result.candidates, hasLength(1));
       final meal = result.candidates.single;
@@ -259,6 +263,7 @@ void main() {
         request(body: profile),
       );
       final again = MealPlanResult.fromJson(result.toJson());
+      expect(again.targetNote, result.targetNote);
       final meal = again.candidates.first;
       expect(meal.description, isNotEmpty);
       expect(meal.revised, isTrue);
@@ -283,7 +288,8 @@ void main() {
       String text(int status, String code) =>
           ServerMealPlanApi.describeError(status, {'error': code});
       expect(text(400, 'profile_required'), contains('내 정보'));
-      expect(text(400, 'no_targets_for_age'), contains('나이'));
+      expect(text(400, 'no_targets_for_age'), contains('3세'));
+      expect(text(502, 'upstream_error'), contains('AI 추천'));
       expect(text(429, 'rate_limited'), contains('요청이 많아요'));
       expect(text(504, 'timeout'), contains('늦어요'));
       expect(text(502, 'no_menus'), contains('메뉴를 만들지 못했어요'));

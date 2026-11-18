@@ -210,7 +210,10 @@ class _MealResultScreenState extends State<MealResultScreen> {
         const SizedBox(height: 12),
         _IngredientsCard(ingredients: meal.ingredients),
         const SizedBox(height: 12),
-        _NutrientsCard(nutrients: meal.nutrients),
+        _NutrientsCard(
+          nutrients: meal.nutrients,
+          targetNote: data.result.targetNote,
+        ),
         if (meal.suggestions.isNotEmpty) ...[
           const SizedBox(height: 12),
           _SuggestionsCard(suggestions: meal.suggestions),
@@ -560,9 +563,10 @@ class _SourceBadge extends StatelessWidget {
 }
 
 class _NutrientsCard extends StatelessWidget {
-  const _NutrientsCard({required this.nutrients});
+  const _NutrientsCard({required this.nutrients, this.targetNote});
 
   final Map<Nutrient, NutrientResult> nutrients;
+  final String? targetNote;
 
   static String _amount(double value) =>
       value >= 100 ? value.round().toString() : value.toStringAsFixed(1);
@@ -576,7 +580,7 @@ class _NutrientsCard extends StatelessWidget {
           const _CardTitle('한 끼 영양 충족률'),
           const SizedBox(height: 2),
           Text(
-            '나트륨·당류는 목표 이하가 좋아요.',
+            [?targetNote, '나트륨·당류는 목표 이하가 좋아요.'].join('\n'),
             style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
           const SizedBox(height: 8),

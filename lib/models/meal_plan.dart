@@ -296,6 +296,7 @@ class MealPlanResult {
     this.modelVersion,
     this.demo = false,
     this.notice,
+    this.targetNote,
   });
 
   final List<MealCandidate> candidates;
@@ -307,6 +308,9 @@ class MealPlanResult {
   /// 예시 계산기로 바꾼 이유 (화면 위 안내 문구)
   final String? notice;
 
+  /// 한 끼 목표 설명 (예: "내 체격·활동량에 맞춘 한 끼 목표 693kcal")
+  final String? targetNote;
+
   factory MealPlanResult.fromJson(Map<String, dynamic> json) => MealPlanResult(
     candidates: [
       for (final c in json['candidates'] as List? ?? const [])
@@ -315,6 +319,7 @@ class MealPlanResult {
     modelVersion: json['model_version'] as String?,
     demo: json['demo'] == true,
     notice: json['notice'] as String?,
+    targetNote: json['target_note'] as String?,
   );
 
   Map<String, Object> toJson() => {
@@ -322,5 +327,6 @@ class MealPlanResult {
     'model_version': ?modelVersion,
     'demo': demo,
     'notice': ?notice,
+    'target_note': ?targetNote,
   };
 }

@@ -36,7 +36,21 @@ MealPlanResult parseRecommendResponse(
     if (candidate.ingredients.any((i) => request.isExcluded(i.name))) continue;
     candidates.add(candidate);
   }
-  return MealPlanResult(candidates: candidates);
+  return MealPlanResult(
+    candidates: candidates,
+    targetNote: _targetNote(json['targets']),
+  );
+}
+
+/// `targets.energy_basis`가 body면 키·몸무게·활동량으로, standard면 성별·나이 평균으로 계산한 값
+String? _targetNote(Object? targets) {
+  if (targets is! Map) return null;
+  final kcal = (targets['energy_kcal'] as num?)?.round();
+  if (kcal == null) return null;
+  return switch (targets['energy_basis']) {
+    'body' => '내 체격·활동량에 맞춘 한 끼 목표 ${kcal}kcal',
+    _ => '성별·나이 평균 한 끼 목표 ${kcal}kcal',
+  };
 }
 
 MealCandidate? _candidate(Map<String, dynamic> m, MealPlanRequest request) {
