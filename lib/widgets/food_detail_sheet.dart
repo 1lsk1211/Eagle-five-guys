@@ -5,14 +5,14 @@ import '../models/food_spot.dart';
 import '../theme.dart';
 import 'common.dart';
 
-/// 음식 상세(디자인 시안 5쪽 아래 시트).
+/// 음식 상세 (아래에서 올라오는 시트)
 ///
 /// 배지(농산물·수산물 / 카테고리 / 지금 제철) → 이름 → 산지·제철 → 설명 →
-/// 12달 제철 막대 → 같은 음식의 다른 산지 순서입니다. 오른쪽 위 하트는
-/// "관심 식재료"(저장) 토글입니다.
+/// 12달 제철 막대 → 같은 음식의 다른 산지 순서. 오른쪽 위 하트는
+/// "관심 식재료"(저장) 토글
 ///
-/// [allSpots]가 있으면 "다른 산지"를 보여주고, 누르면 그 산지 상세로 바꿉니다.
-/// [month]는 지금 보고 있는 달(제철 막대에서 강조할 달)입니다.
+/// [allSpots]가 있으면 "다른 산지"를 보여주고, 누르면 그 산지 상세로 바꿈.
+/// [month]는 지금 보는 달 (제철 막대에서 강조할 달)
 void showFoodDetails(
   BuildContext context,
   FoodSpot spot,
@@ -77,7 +77,7 @@ class _FoodDetail extends StatelessWidget {
     final inSeason = spot.isInSeason(month);
     final sea = AppColors.isSea(spot.category);
 
-    // 같은 산지가 여러 번 들어 있으면 한 번만 보여줍니다.
+    // 같은 산지가 여러 번 있으면 한 번만
     final seen = <String>{};
     final otherPlaces = [
       for (final other in others)
@@ -239,7 +239,7 @@ class _Tag extends StatelessWidget {
   }
 }
 
-/// 관심 식재료(저장) 하트. 흰 동그라미 안에 감빛 하트입니다.
+/// 관심 식재료(저장) 하트. 흰 동그라미 안에 감빛 하트
 class _HeartButton extends StatelessWidget {
   const _HeartButton({required this.spot, required this.savedFoods});
 
@@ -270,7 +270,7 @@ class _HeartButton extends StatelessWidget {
   }
 }
 
-/// 1~12월 칸 막대. 제철인 달은 진하게, 지금 달 이름은 굵은 주색으로.
+/// 1~12월 칸 막대. 제철인 달은 진하게, 지금 달 이름은 굵은 주색
 class _SeasonBar extends StatelessWidget {
   const _SeasonBar({
     required this.months,
@@ -335,7 +335,7 @@ class _SeasonBar extends StatelessWidget {
   }
 }
 
-/// "다른 산지" 칩. 보이는 높이는 작아도 48 높이로 눌립니다.
+/// "다른 산지" 칩. 보이는 높이는 작아도 48 높이로 눌림
 class _PlaceChip extends StatelessWidget {
   const _PlaceChip({required this.label, required this.onTap});
 
