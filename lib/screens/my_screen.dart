@@ -11,6 +11,7 @@ import '../theme_mode.dart';
 import '../utils/intake_target.dart';
 import '../widgets/common.dart';
 import 'login_screen.dart';
+import 'privacy_screen.dart';
 
 class MyScreen extends StatelessWidget {
   const MyScreen({
@@ -157,11 +158,84 @@ class MyScreen extends StatelessWidget {
                 title: '알림 설정',
                 onTap: onOpenAlerts,
               ),
+              Divider(height: 1, indent: 58, color: AppColors.divider),
+              _MenuRow(
+                icon: Icons.privacy_tip_outlined,
+                title: '개인정보 처리방침',
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const PrivacyScreen()),
+                ),
+              ),
             ],
           ),
         ),
+        // 로그인했을 때만 탈퇴 버튼 (눈에 덜 띄게 맨 아래)
+        ListenableBuilder(
+          listenable: account,
+          builder: (context, _) => account.isSignedIn
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Center(
+                    child: TextButton(
+                      key: const ValueKey('delete-account'),
+                      onPressed: () => _confirmDelete(context),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.textMuted,
+                        minimumSize: const Size(0, kMinTapSize),
+                      ),
+                      child: const Text('회원 탈퇴'),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
       ],
     );
+  }
+
+  /// 회원 탈퇴 확인 → 서버 계정 삭제 → 이 폰의 내 정보도 지움
+  Future<void> _confirmDelete(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('회원 탈퇴'),
+        content: const Text(
+          '탈퇴하면 계정과 저장한 내 정보(키·몸무게 등)가 바로 지워지고 되돌릴 수 없어요.\n'
+          '이 폰에만 저장한 관심 식재료와 취향 기록은 남아요.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            key: const ValueKey('delete-account-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.primaryDeep),
+            child: const Text('탈퇴하기'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await account.deleteAccount();
+    } on AccountException catch (error) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    }
+    // 서버 쪽은 계정과 함께 지워졌고, 이 폰에 남은 내 정보 사본도 지움
+    try {
+      await bodyProfile?.clear();
+    } catch (error) {
+      debugPrint('Failed to clear body profile after delete: $error');
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('탈퇴했어요. 그동안 고마웠어요.')));
   }
 }
 

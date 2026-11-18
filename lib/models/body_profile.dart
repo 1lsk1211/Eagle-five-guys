@@ -88,6 +88,14 @@ class BodyProfile {
   /// 3~18세라 어린이·청소년 기준으로 계산하는지
   bool get isChild => age < adultAge;
 
+  /// 이 나이 미만은 보호자 동의 필요 (개인정보 보호법 제22조의2, 만 14세 미만)
+  static const guardianAge = 14;
+
+  /// [birthYear]에 태어난 사람이 만 14세 미만일 수 있는지.
+  /// 태어난 해만 알아서 생일이 안 지났을 수도 있는 "올해 14세"까지 포함
+  static bool mayNeedGuardian(int birthYear) =>
+      DateTime.now().year - birthYear <= guardianAge;
+
   /// 문제 없으면 null, 아니면 화면에 보여줄 안내 문구
   static String? validate({
     int? birthYear,

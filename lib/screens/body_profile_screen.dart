@@ -41,6 +41,19 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
   String? _error;
   bool _saving = false;
 
+  /// "보호자이며 아이 정보 입력에 동의합니다" 체크. 예전에 저장한 아이 정보면 이미 동의한 것으로 봄
+  late bool _guardianAgreed =
+      _initial != null && BodyProfile.mayNeedGuardian(_initial.birthYear);
+
+  /// 입력한 태어난 해로 보면 만 14세 미만일 수 있는지 (보호자 안내·동의 체크를 띄움)
+  bool get _needsGuardian {
+    final year = int.tryParse(_birthYear.text.trim());
+    return year != null && BodyProfile.mayNeedGuardian(year);
+  }
+
+  /// 저장 버튼을 누를 수 있는지 (만 14세 미만이면 보호자 동의 체크 필요)
+  bool get _canSave => !_saving && (!_needsGuardian || _guardianAgreed);
+
   static String _format(double value) =>
       value == value.roundToDouble() ? value.toInt().toString() : '$value';
 
@@ -76,6 +89,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
       setState(() => _error = error);
       return;
     }
+    if (!_canSave) return;
     setState(() => _saving = true);
     try {
       await widget.store.save(_read()!);
@@ -225,9 +239,16 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
               ),
             ),
           ),
+          if (_needsGuardian) ...[
+            const SizedBox(height: 12),
+            _GuardianConsent(
+              agreed: _guardianAgreed,
+              onChanged: (value) => setState(() => _guardianAgreed = value),
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: _saving ? null : _save,
+            onPressed: _canSave ? _save : null,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.warm,
               foregroundColor: AppColors.warmInk,
@@ -336,6 +357,63 @@ class _ChoiceRow extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 만 14세 미만일 때: 보호자가 대신 입력하라는 안내 + 동의 체크
+class _GuardianConsent extends StatelessWidget {
+  const _GuardianConsent({required this.agreed, required this.onChanged});
+
+  final bool agreed;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            container: true,
+            header: true,
+            child: Text(
+              '만 ${BodyProfile.guardianAge}세 미만은 보호자가 대신 입력해 주세요.',
+              style: TextStyle(
+                color: AppColors.textStrong,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '아이의 키·몸무게 같은 정보는 보호자가 동의해야 입력할 수 있어요.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+          // 체크 줄의 누름 효과가 카드 색에 안 가려지게 투명한 면을 하나 둠
+          Material(
+            type: MaterialType.transparency,
+            child: CheckboxListTile(
+              key: const ValueKey('guardian-consent'),
+              value: agreed,
+              onChanged: (value) => onChanged(value ?? false),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              activeColor: AppColors.warm,
+              title: Text(
+                '보호자이며 아이 정보 입력에 동의합니다',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

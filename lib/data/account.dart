@@ -158,6 +158,33 @@ class Account extends ChangeNotifier {
 
   Future<void> signOut() => _run(() => _requireClient().auth.signOut());
 
+  /// 회원 탈퇴. 서버에서 내 계정을 지우고(내 정보·아이디도 같이 지워짐) 로그아웃
+  Future<void> deleteAccount() async {
+    final client = _requireClient();
+    if (client.auth.currentSession == null) {
+      throw const AccountException('로그인이 필요해요.');
+    }
+    try {
+      await client.rpc('delete_my_account');
+    } on PostgrestException catch (error) {
+      debugPrint('Failed to delete account: ${error.message}');
+      throw AccountException(
+        error.code == 'PGRST202'
+            ? '탈퇴 기능이 아직 서버에 준비되지 않았어요.'
+            : '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      );
+    } catch (error) {
+      debugPrint('Failed to delete account: $error');
+      throw const AccountException('인터넷 연결을 확인해 주세요.');
+    }
+    // 계정은 이미 지워졌으니 이 폰의 로그인 정보만 정리 (실패해도 괜찮음)
+    try {
+      await client.auth.signOut();
+    } catch (error) {
+      debugPrint('Sign out after delete failed: $error');
+    }
+  }
+
   /// Supabase 오류를 [AccountException]으로 바꿔서 던짐
   Future<T> _run<T>(Future<T> Function() action) async {
     try {

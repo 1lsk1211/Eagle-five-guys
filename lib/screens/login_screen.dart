@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../data/account.dart';
 import '../theme.dart';
+import '../widgets/common.dart';
+import 'privacy_screen.dart';
 
 /// 로그인과 회원가입을 위쪽 탭으로 바꾸는 화면. 성공하면 닫힘
 class LoginScreen extends StatefulWidget {
@@ -254,6 +256,21 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
             ),
+            if (_signUpMode) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(builder: (_) => const PrivacyScreen()),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textMuted,
+                    minimumSize: const Size(0, kMinTapSize),
+                  ),
+                  child: const Text('가입하면 개인정보 처리방침에 동의하게 돼요 (보기)'),
+                ),
+              ),
+            ],
           ],
         ),
       ),
