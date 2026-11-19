@@ -127,7 +127,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
   }
 
   MealPlanRequest _buildRequest() {
-    final taste = widget.services.taste.summary();
+    final taste = widget.services.taste.ingredientSummary();
     return MealPlanRequest(
       month: widget.month,
       slot: _slot,

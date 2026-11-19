@@ -379,6 +379,11 @@ void main() {
       expect(ranked.ranked.first.candidate.name, '닭 메뉴');
       expect(taste.summary().likes, contains('닭가슴살'));
       expect(taste.summary().dislikes, contains('고등어'));
+      // 서버에 보낼 건 재료 이름만
+      final forServer = taste.ingredientSummary();
+      expect(forServer.likes, contains('닭가슴살'));
+      expect(forServer.dislikes, contains('고등어'));
+      expect(forServer.likes.any((n) => n.endsWith('요리')), isFalse);
     });
 
     test('피드백이 없으면 취향 점수를 안 씀 (α = 0)', () {

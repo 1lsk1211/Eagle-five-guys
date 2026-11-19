@@ -54,6 +54,7 @@ class MealPlanRequest {
 
   /// 쌀밥·달걀 같은 기본 재료가 집에 있다고 볼지
   final bool basics;
+  /// 👍/👎로 배운 좋아하는/싫어하는 재료 이름 (폰의 취향 모델)
   final List<String> likes;
   final List<String> dislikes;
   final List<String> exclude;
@@ -65,8 +66,8 @@ class MealPlanRequest {
 
   /// 서버 함수 `meal-recommend` 요청 본문
   ///
-  /// 서버가 아직 기본 재료·빼고 싶은 재료·취향을 따로 안 받아서
-  /// 기본 재료는 집 재료에 넣고, 빼고 싶은 재료는 앱에서 미리 걸러서 보냄
+  /// 서버가 기본 재료를 따로 안 받아서 집 재료에 넣음.
+  /// 빼고 싶은 재료는 앱에서 미리 거르고, 싫어하는 재료로도 같이 보냄
   Map<String, Object> toRecommendJson() {
     final pantryItems = [
       for (final item in pantry)
@@ -89,7 +90,25 @@ class MealPlanRequest {
       'count': 3,
       'meal_share': slot.share,
       'profile': ?profile?.toServerJson(),
+      'preferences': ?_preferencesJson(),
     };
+  }
+
+  /// 서버가 AI 요청과 메뉴 순서에 반영하는 취향. 빼고 싶은 재료도 싫어하는 재료로 같이 보냄
+  ///
+  /// 로그인 안 해도 되게 폰의 취향을 요청마다 보냄 (서버엔 저장 안 됨). 없으면 null
+  Map<String, Object>? _preferencesJson() {
+    final dislikeNames = <String>{
+      for (final word in exclude)
+        if (word.trim().isNotEmpty) word.trim(),
+      ...dislikes,
+    }.take(6).toList();
+    final likeNames = [
+      for (final name in likes)
+        if (!dislikeNames.contains(name) && !isExcluded(name)) name,
+    ].take(6).toList();
+    if (likeNames.isEmpty && dislikeNames.isEmpty) return null;
+    return {'likes': likeNames, 'dislikes': dislikeNames};
   }
 
   /// 같은 요청인지 비교하는 키 (취향 요약은 빼서 결과 저장을 재사용)

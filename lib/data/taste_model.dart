@@ -148,6 +148,26 @@ class TasteModel extends ChangeNotifier {
     );
   }
 
+  /// 서버(meal-recommend)에 보낼 재료 취향. 재료 이름만, 많아야 6개씩
+  ///
+  /// 카테고리·조리법("볶음 요리" 등)은 서버가 재료로 잘못 알아들을 수 있어서 뺌
+  ({List<String> likes, List<String> dislikes}) ingredientSummary() {
+    final entries = [
+      for (final e in ranked())
+        if (e.key.startsWith('ing:')) e,
+    ];
+    return (
+      likes: [
+        for (final e in entries.take(6))
+          if (e.value > 0.05) featureLabel(e.key),
+      ],
+      dislikes: [
+        for (final e in entries.reversed.take(6))
+          if (e.value < -0.05) featureLabel(e.key),
+      ],
+    );
+  }
+
   Map<String, Object> _toJson() => {
     'weights': _weights,
     'bias': _bias,
