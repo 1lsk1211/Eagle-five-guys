@@ -113,17 +113,6 @@ class TasteModel extends ChangeNotifier {
     await _save();
   }
 
-  /// 서버에서 받은 전체 평균 가중치로 시작 (아직 내 피드백이 없을 때만)
-  void seedFrom(Map<String, double> weights, {double bias = 0}) {
-    if (_feedbackCount > 0) return;
-    _weights = {
-      for (final MapEntry(:key, :value) in weights.entries)
-        if (featureNames.contains(key)) key: value,
-    };
-    _bias = bias;
-    notifyListeners();
-  }
-
   /// 가중치 큰 순 / 작은 순 (프롬프트·"배우는 중" 화면용)
   List<MapEntry<String, double>> ranked({bool promptOnly = false}) {
     final entries = [
@@ -143,6 +132,26 @@ class TasteModel extends ChangeNotifier {
       ],
       dislikes: [
         for (final e in entries.reversed.take(3))
+          if (e.value < -0.05) featureLabel(e.key),
+      ],
+    );
+  }
+
+  /// 서버(meal-recommend)에 보낼 재료 취향. 재료 이름만, 많아야 6개씩
+  ///
+  /// 카테고리·조리법("볶음 요리" 등)은 서버가 재료로 잘못 알아들을 수 있어서 뺌
+  ({List<String> likes, List<String> dislikes}) ingredientSummary() {
+    final entries = [
+      for (final e in ranked())
+        if (e.key.startsWith('ing:')) e,
+    ];
+    return (
+      likes: [
+        for (final e in entries.take(6))
+          if (e.value > 0.05) featureLabel(e.key),
+      ],
+      dislikes: [
+        for (final e in entries.reversed.take(6))
           if (e.value < -0.05) featureLabel(e.key),
       ],
     );

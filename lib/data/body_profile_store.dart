@@ -42,8 +42,7 @@ class SupabaseBodyRemote implements BodyRemote {
 /// 내 정보 저장소
 ///
 /// - 폰(shared_preferences)에는 항상 저장 (로그인 안 해도, 인터넷이 끊겨도 씀)
-/// - 로그인했으면 성별·태어난 해·키·몸무게는 서버에도 저장 (다른 폰에서도 불러옴)
-/// - 활동량은 서버 테이블에 칸이 없어서 폰에만 저장
+/// - 로그인했으면 성별·태어난 해·키·몸무게·활동량을 서버에도 저장 (다른 폰에서도 불러옴)
 class BodyProfileStore extends ChangeNotifier {
   BodyProfileStore({this.remote});
 
@@ -63,8 +62,8 @@ class BodyProfileStore extends ChangeNotifier {
   /// 로그인해서 계정에도 저장되는지 (안내 문구용)
   bool get syncsToAccount => remote?.signedIn ?? false;
 
-  /// 서버 테이블이 받는 값인지. 서버는 키 100cm·몸무게 20kg부터라
-  /// 그보다 작은 아이 값은 폰에만 저장
+  /// 서버 표가 받는 값인지 (키 60cm·몸무게 8kg부터). 앱 입력 범위가 더 좁아서
+  /// 보통은 항상 true, 혹시 기준이 달라지면 서버엔 안 올리고 폰에만 저장
   static bool fitsAccount(BodyProfile profile) =>
       toUserBody(profile).validate() == null;
 
@@ -104,6 +103,10 @@ class BodyProfileStore extends ChangeNotifier {
       _profile = merged;
       notifyListeners();
       await _saveLocal(merged);
+      // 활동량 칸이 생기기 전에 저장한 계정이면 폰 값을 채워 올림
+      if (body.activityLevel == null && fitsAccount(merged)) {
+        await remote.save(toUserBody(merged));
+      }
     } catch (error) {
       debugPrint('Failed to sync body profile: $error');
     }
@@ -157,15 +160,17 @@ class BodyProfileStore extends ChangeNotifier {
   }
 }
 
-/// 앱 값 → 서버 값 (성별 'M'/'F', 활동량은 안 보냄)
+/// 앱 값 → 서버 값 (성별 'M'/'F', 활동량은 서버 이름으로)
 UserBody toUserBody(BodyProfile profile) => UserBody(
   sex: profile.sex == Sex.male ? 'M' : 'F',
   birthYear: profile.birthYear,
   heightCm: profile.heightCm,
   weightKg: profile.weightKg,
+  activityLevel: profile.activity.serverName,
 );
 
-/// 서버 값 → 앱 값. 활동량은 폰에 있던 값을 붙임. 값이 이상하면 null
+/// 서버 값 → 앱 값. 서버에 활동량이 없으면 [activity](폰에 있던 값)를 씀.
+/// 값이 이상하면 null
 BodyProfile? fromUserBody(UserBody body, {required ActivityLevel activity}) {
   final sex = switch (body.sex) {
     'M' => Sex.male,
@@ -186,6 +191,6 @@ BodyProfile? fromUserBody(UserBody body, {required ActivityLevel activity}) {
     birthYear: body.birthYear,
     heightCm: body.heightCm,
     weightKg: body.weightKg,
-    activity: activity,
+    activity: ActivityLevel.fromServerName(body.activityLevel) ?? activity,
   );
 }

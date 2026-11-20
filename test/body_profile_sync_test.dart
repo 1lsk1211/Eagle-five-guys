@@ -56,16 +56,45 @@ void main() {
     expect(remote.fetches, 0);
   });
 
-  test('로그인했으면 서버에도 M/F·태어난 해로 저장 (활동량은 안 보냄)', () async {
+  test('로그인했으면 서버에도 M/F·태어난 해·활동량까지 저장', () async {
     final remote = FakeRemote();
     final store = BodyProfileStore(remote: remote);
     await store.save(local);
     expect(remote.stored?.sex, 'F');
     expect(remote.stored?.birthYear, year - 25);
     expect(remote.stored?.heightCm, 162);
+    expect(remote.stored?.activityLevel, 'active');
   });
 
-  test('서버 값을 불러오고, 활동량은 폰 값을 그대로 씀', () async {
+  test('서버에 활동량이 있으면 서버 값을 씀', () async {
+    final remote = FakeRemote(
+      stored: UserBody(
+        sex: 'F',
+        birthYear: year - 25,
+        heightCm: 162,
+        weightKg: 55,
+        activityLevel: 'very_active',
+      ),
+    );
+    final store = BodyProfileStore(remote: remote);
+    await store.load();
+    expect(store.profile?.activity, ActivityLevel.veryActive);
+  });
+
+  test('아이 값(키 90cm·몸무게 13kg)도 서버 기준에 맞아서 계정에 저장', () async {
+    final remote = FakeRemote();
+    final child = BodyProfile(
+      sex: Sex.male,
+      birthYear: year - 4,
+      heightCm: 90,
+      weightKg: 13,
+    );
+    expect(BodyProfileStore.fitsAccount(child), isTrue);
+    await BodyProfileStore(remote: remote).save(child);
+    expect(remote.stored?.heightCm, 90);
+  });
+
+  test('서버에 활동량이 없으면 폰 값을 그대로 쓰고 서버에도 채워 올림', () async {
     final remote = FakeRemote(signedIn: false);
     await BodyProfileStore(remote: remote).save(local);
 
@@ -82,6 +111,8 @@ void main() {
     expect(store.profile?.sex, Sex.male);
     expect(store.profile?.birthYear, year - 30);
     expect(store.profile?.activity, ActivityLevel.active);
+    expect(remote.stored?.activityLevel, 'active');
+    expect(remote.stored?.sex, 'M');
   });
 
   test('서버가 비어 있고 폰에 있으면 폰 값을 올림', () async {

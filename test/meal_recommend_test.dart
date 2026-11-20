@@ -36,6 +36,8 @@ void main() {
     BodyProfile? body,
     List<String> exclude = const [],
     bool basics = true,
+    List<String> likes = const [],
+    List<String> dislikes = const [],
   }) => MealPlanRequest(
     month: 11,
     slot: MealSlot.lunch,
@@ -45,6 +47,8 @@ void main() {
     profile: body,
     basics: basics,
     exclude: exclude,
+    likes: likes,
+    dislikes: dislikes,
   );
 
   /// 서버 응답 예시 (가이드 형식 그대로)
@@ -159,6 +163,27 @@ void main() {
         'weight_kg': 33.0,
         'activity_level': 'active',
       });
+    });
+
+    test('폰에서 배운 취향과 빼고 싶은 재료를 preferences로 보냄', () {
+      final json = request(
+        body: profile,
+        likes: ['두부', '땅콩', '고등어'],
+        dislikes: ['가지'],
+        exclude: ['땅콩'],
+      ).toRecommendJson();
+      expect(json['preferences'], {
+        // 빼고 싶은 재료는 좋아하는 재료에서 빠지고 싫어하는 재료로 감
+        'likes': ['두부', '고등어'],
+        'dislikes': ['땅콩', '가지'],
+      });
+    });
+
+    test('취향이 없으면 preferences를 안 보냄', () {
+      expect(
+        request(body: profile).toRecommendJson().containsKey('preferences'),
+        isFalse,
+      );
     });
 
     test('내 정보가 없으면 profile을 안 보냄', () {

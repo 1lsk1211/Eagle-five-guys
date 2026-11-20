@@ -67,12 +67,6 @@ class MyScreen extends StatelessWidget {
       controller: scrollController,
       padding: const EdgeInsets.fromLTRB(18, 8, 18, kFloatingNavSpace),
       children: [
-        const PageTitle(
-          title: 'MY',
-          semanticsLabel: '내 정보',
-          subtitle: '제철밥상을 더 편하게 이용해 보세요.',
-        ),
-        const SizedBox(height: 16),
         ListenableBuilder(
           listenable: savedFoods,
           builder: (context, _) {
@@ -201,8 +195,8 @@ class MyScreen extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('회원 탈퇴'),
         content: const Text(
-          '탈퇴하면 계정과 저장한 내 정보(키·몸무게 등)가 바로 지워지고 되돌릴 수 없어요.\n'
-          '이 폰에만 저장한 관심 식재료와 취향 기록은 남아요.',
+          '탈퇴하면 계정, 저장한 내 정보(키·몸무게 등), 식단 평가 기록이 바로 지워지고 되돌릴 수 없어요.\n'
+          '이 폰에만 저장한 관심 식재료와 취향 학습은 남아요.',
         ),
         actions: [
           TextButton(
@@ -313,26 +307,32 @@ class _ProfileCard extends StatelessWidget {
           child: Icon(Icons.person_rounded, color: AppColors.primary, size: 28),
         ),
         const SizedBox(width: 12),
+        // 로그인 전엔 글자 없이 버튼만
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                signedIn ? '${account.username ?? ''}님, 반가워요!' : '반가워요!',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textStrong,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                signedIn ? '나만의 제철 식재료를 찾아보세요.' : '로그인하고 제철밥상을 더 편하게 이용해 보세요.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 11),
-              ),
-            ],
-          ),
+          child: signedIn
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${account.username ?? ''}님, 반가워요!',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.textStrong,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '나만의 제철 식재료를 찾아보세요.',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                )
+              : const SizedBox.shrink(),
         ),
         const SizedBox(width: 8),
         if (signedIn)
@@ -388,7 +388,7 @@ class _StatBox extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),
           ],
         ),
@@ -437,8 +437,8 @@ class _AlertPromo extends StatelessWidget {
             '관심 식재료 제철 알림',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 4),
@@ -451,7 +451,7 @@ class _AlertPromo extends StatelessWidget {
             onPressed: onPressed,
             style: FilledButton.styleFrom(
               backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFFA8380B),
+              foregroundColor: AppColors.warmDeep,
               textStyle: const TextStyle(fontWeight: FontWeight.w800),
               minimumSize: const Size(0, 48),
               tapTargetSize: MaterialTapTargetSize.padded,
@@ -565,10 +565,14 @@ class _FavoriteFoods extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionTitle(
-          title: '관심 식재료 ${spots.length}',
-          action: '편집',
-          onAction: onEdit,
+        // 카드 오른쪽 여백이 0이라(가로 목록용) 편집 › 끝을 아래 상자 끝에 맞춤
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: SectionTitle(
+            title: '관심 식재료 ${spots.length}',
+            action: '편집',
+            onAction: onEdit,
+          ),
         ),
         const SizedBox(height: 6),
         if (spots.isEmpty)
@@ -656,8 +660,8 @@ class _FavoriteCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.textStrong,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 2),
@@ -708,8 +712,8 @@ class _ThemeModeCard extends StatelessWidget {
                     '화면 모드',
                     style: TextStyle(
                       color: AppColors.textStrong,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),

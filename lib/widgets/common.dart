@@ -99,12 +99,14 @@ class PageTitle extends StatelessWidget {
   const PageTitle({
     super.key,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.semanticsLabel,
   });
 
   final String title;
-  final String subtitle;
+
+  /// 제목 아래 설명. 없으면 제목만
+  final String? subtitle;
 
   /// 제목 글자와 다르게 읽혀야 할 때 (예: "MY" → "내 정보")
   final String? semanticsLabel;
@@ -122,17 +124,19 @@ class PageTitle extends StatelessWidget {
             semanticsLabel: semanticsLabel,
             style: TextStyle(
               color: AppColors.textStrong,
-              fontSize: 25,
+              fontSize: 20,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
             ),
           ),
         ),
-        const SizedBox(height: 5),
-        Text(
-          subtitle,
-          style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-        ),
+        if (subtitle case final text?) ...[
+          const SizedBox(height: 5),
+          Text(
+            text,
+            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+          ),
+        ],
       ],
     );
   }
@@ -408,7 +412,7 @@ class TodayButton extends StatelessWidget {
                         style: TextStyle(
                           color: AppColors.primaryDeep,
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           height: 1.2,
                           leadingDistribution: TextLeadingDistribution.even,
                         ),

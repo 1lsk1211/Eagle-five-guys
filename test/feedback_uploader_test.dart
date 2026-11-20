@@ -1,0 +1,132 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:seasonal_table_seasonal_food/data/feedback_uploader.dart';
+import 'package:seasonal_table_seasonal_food/data/taste_model.dart';
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('로그인했으면 서버 표 모양(user_id·menu_name·ingredients·rating)으로 보냄', () async {
+    final sent = <Map<String, Object>>[];
+    final uploader = FeedbackUploader(
+      userId: () => 'user-1',
+      insert: (rows) async => sent.addAll(rows),
+    );
+    await uploader.record(
+      menuName: '고등어 무조림 정식',
+      ingredients: ['고등어', '무', '무', ' ', '간장'],
+      kind: FeedbackKind.like,
+    );
+    await uploader.record(
+      menuName: '가지볶음',
+      ingredients: ['가지'],
+      kind: FeedbackKind.dislike,
+    );
+    await uploader.record(
+      menuName: '두부조림',
+      ingredients: ['두부'],
+      kind: FeedbackKind.cooked,
+    );
+
+    expect(sent, hasLength(3));
+    expect(sent[0]['user_id'], 'user-1');
+    expect(sent[0]['menu_name'], '고등어 무조림 정식');
+    expect(sent[0]['ingredients'], ['고등어', '무', '간장']);
+    expect(sent[0]['rating'], 1);
+    expect(sent[1]['rating'], -1);
+    // "이걸로 만들었어요"도 좋아요로
+    expect(sent[2]['rating'], 1);
+    expect(
+      sent[0].keys,
+      unorderedEquals([
+        'user_id',
+        'menu_name',
+        'ingredients',
+        'rating',
+        'created_at',
+      ]),
+    );
+  });
+
+  test('로그인 안 했으면 아무것도 안 모으고 안 보냄', () async {
+    var calls = 0;
+    final uploader = FeedbackUploader(
+      userId: () => null,
+      insert: (rows) async => calls++,
+    );
+    await uploader.record(
+      menuName: '가지볶음',
+      ingredients: ['가지'],
+      kind: FeedbackKind.like,
+    );
+    expect(calls, 0);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('meal_feedback_queue_v2'), isNull);
+  });
+
+  test('보내기 실패하면 모아 뒀다가 다음에 보내고, 옛 형식 기록은 지움', () async {
+    SharedPreferences.setMockInitialValues({
+      'meal_feedback_queue': ['{"anonymous_id":"x"}'],
+    });
+    var fail = true;
+    final sent = <Map<String, Object>>[];
+    final uploader = FeedbackUploader(
+      userId: () => 'user-1',
+      insert: (rows) async {
+        if (fail) throw Exception('offline');
+        sent.addAll(rows);
+      },
+    );
+    await uploader.record(
+      menuName: '가지볶음',
+      ingredients: ['가지'],
+      kind: FeedbackKind.like,
+    );
+    expect(sent, isEmpty);
+
+    fail = false;
+    await uploader.flush();
+    expect(sent, hasLength(1));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('meal_feedback_queue'), isNull);
+    expect(prefs.getStringList('meal_feedback_queue_v2'), isNull);
+  });
+
+  test('다른 계정이 모아 둔 기록은 보내지 않음', () async {
+    var user = 'user-1';
+    var fail = true;
+    final sent = <Map<String, Object>>[];
+    final uploader = FeedbackUploader(
+      userId: () => user,
+      insert: (rows) async {
+        if (fail) throw Exception('offline');
+        sent.addAll(rows);
+      },
+    );
+    await uploader.record(
+      menuName: '가지볶음',
+      ingredients: ['가지'],
+      kind: FeedbackKind.like,
+    );
+    user = 'user-2';
+    fail = false;
+    await uploader.flush();
+    expect(sent, isEmpty);
+  });
+
+  test('메뉴 이름은 40자, 재료는 20개까지만', () async {
+    final sent = <Map<String, Object>>[];
+    final uploader = FeedbackUploader(
+      userId: () => 'user-1',
+      insert: (rows) async => sent.addAll(rows),
+    );
+    await uploader.record(
+      menuName: '가' * 50,
+      ingredients: [for (var i = 0; i < 30; i++) '재료$i'],
+      kind: FeedbackKind.like,
+    );
+    expect((sent.single['menu_name'] as String).length, 40);
+    expect(sent.single['ingredients'] as List, hasLength(20));
+  });
+}

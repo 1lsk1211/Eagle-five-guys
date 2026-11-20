@@ -13,7 +13,9 @@ void main() {
   });
 
   testWidgets('MY에서 개인정보 처리방침을 열 수 있음', (tester) async {
-    await tester.pumpWidget(SeasonalTableApp(initialDate: DateTime(2026, 10, 3)));
+    await tester.pumpWidget(
+      SeasonalTableApp(initialDate: DateTime(2026, 10, 3)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-MY')));
     await tester.pumpAndSettle();
@@ -34,7 +36,9 @@ void main() {
   });
 
   testWidgets('로그인 안 했으면 회원 탈퇴 버튼이 없음', (tester) async {
-    await tester.pumpWidget(SeasonalTableApp(initialDate: DateTime(2026, 10, 3)));
+    await tester.pumpWidget(
+      SeasonalTableApp(initialDate: DateTime(2026, 10, 3)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-MY')));
     await tester.pumpAndSettle();

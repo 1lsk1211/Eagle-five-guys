@@ -136,7 +136,7 @@ class _FoodDetail extends StatelessWidget {
                     spot.regionalName,
                     style: TextStyle(
                       color: AppColors.textStrong,
-                      fontSize: 27,
+                      fontSize: 26,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.6,
                     ),
@@ -204,7 +204,7 @@ class _Heading extends StatelessWidget {
         text,
         style: TextStyle(
           color: AppColors.textStrong,
-          fontSize: 16,
+          fontSize: 17,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -318,7 +318,7 @@ class _SeasonBar extends StatelessWidget {
                           color: m == current
                               ? AppColors.primary
                               : AppColors.textMuted,
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: m == current
                               ? FontWeight.w800
                               : FontWeight.w500,

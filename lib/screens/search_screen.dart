@@ -215,7 +215,7 @@ class SearchFolderScreen extends StatelessWidget {
           semanticsLabel: name,
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -314,8 +314,8 @@ class _SeasonBadge extends StatelessWidget {
         inSeason ? '지금 제철' : '${spot.nextSeasonMonth(month)}월부터',
         style: TextStyle(
           color: inSeason ? AppColors.primary : AppColors.textMuted,
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -384,8 +384,8 @@ class FoodFolderRow extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: AppColors.textStrong,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -403,8 +403,8 @@ class FoodFolderRow extends StatelessWidget {
                                 '${spots.length}곳',
                                 style: TextStyle(
                                   color: AppColors.onPrimary,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -538,7 +538,7 @@ class _FolderSummary extends StatelessWidget {
                   '전국 $total곳에서 나요',
                   style: TextStyle(
                     color: AppColors.textStrong,
-                    fontSize: 16,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -590,7 +590,7 @@ class _SectionLabel extends StatelessWidget {
           style: TextStyle(
             color: AppColors.text,
             fontSize: 13,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

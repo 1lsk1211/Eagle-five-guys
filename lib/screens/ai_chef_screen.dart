@@ -101,7 +101,7 @@ class _AiChefScreenState extends State<AiChefScreen> {
               'AI 제철 셰프',
               style: TextStyle(
                 color: AppColors.textStrong,
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: FontWeight.w800,
               ),
             ),

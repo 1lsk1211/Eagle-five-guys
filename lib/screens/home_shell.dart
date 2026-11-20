@@ -175,7 +175,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   void _onAccountChanged() {
     final signedIn = _account.isSignedIn;
-    if (signedIn && !_wasSignedIn) _bodyProfile.refresh();
+    if (signedIn && !_wasSignedIn) {
+      _bodyProfile.refresh();
+      _feedback.flush();
+    }
     _wasSignedIn = signedIn;
   }
 
@@ -187,11 +190,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await _alerts.sync(_savedFoods.savedIn(data.spots), DateTime.now());
   }
 
-  /// 내 취향 불러오고, 아직 피드백이 없으면 서버의 전체 평균으로 시작.
-  /// 못 보낸 피드백이 있으면 다시 보냄
+  /// 내 취향 불러오고, 못 보낸 👍/👎가 있으면 다시 보냄
   Future<void> _loadTaste() async {
     await _taste.load();
-    await _feedback.seedTaste(_taste);
     await _feedback.flush();
   }
 
@@ -322,8 +323,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
-  /// 홈 "근처 제철" 카드 한 줄: 기준 위치에서 가장 가까운 제철 음식
-  String? _nearbyHint(List<FoodSpot> seasonal) {
+  /// 홈 "근처 제철" 네모: 기준 위치에서 가장 가까운 제철 음식과 거리
+  ({String name, double km})? _nearest(List<FoodSpot> seasonal) {
     final place = _myPlace.place;
     if (place == null || seasonal.isEmpty) return null;
     final (:spot, :km) = nearestSpots(
@@ -331,7 +332,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       place.latitude,
       place.longitude,
     ).first;
-    return '${spot.regionalName} · ${distanceLabel(km)}';
+    return (name: spot.regionalName, km: km);
   }
 
   /// 식단 짜기. 내 정보가 없으면 처음 한 번만 먼저 물어봄 (건너뛰기 가능).
@@ -426,11 +427,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         body: SafeArea(
           child: Column(
             children: [
-              _Header(
-                today: _today,
-                onSearch: _openSearch,
-                onAlerts: _openAlerts,
-              ),
+              _Header(onSearch: _openSearch, onAlerts: _openAlerts),
               // 메뉴 바는 화면 위에 떠 있고 뒤로 콘텐츠가 비쳐 보임.
               // 각 화면은 맨 아래에 kFloatingNavSpace만큼 여백을 둠
               Expanded(
@@ -491,12 +488,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           onShowDetails: _showDetails,
           onOpenCalendar: () => setState(() => _tabIndex = _calendarTab),
           onAskChef: (question) => _askChef(question, seasonal),
-          lastMonthCount: uniqueByGroup(
-            filterSpots(data.spots, month: (month + 10) % 12 + 1),
-          ).length,
           onOpenMealPlan: () => _openMealPlan(data),
           onOpenNearby: () => _openNearby(seasonal),
-          nearbyHint: _nearbyHint(seasonal),
+          nearest: _nearest(seasonal),
           scrollController: _tabScrolls[0],
           shuffleSeed: _shuffleSeed,
         ),
@@ -546,51 +540,31 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
 /// 맨 위 머리글 (오늘 날짜 + 앱 이름 + 검색 + 알림)
 class _Header extends StatelessWidget {
-  const _Header({
-    required this.today,
-    required this.onSearch,
-    required this.onAlerts,
-  });
+  const _Header({required this.onSearch, required this.onAlerts});
 
-  final DateTime today;
   final VoidCallback onSearch;
   final VoidCallback onAlerts;
 
   @override
   Widget build(BuildContext context) {
-    final weekday = weekdayLabels[today.weekday % 7];
     return Container(
       color: AppColors.background,
       padding: const EdgeInsets.fromLTRB(20, 10, 12, 8),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${today.month}월 ${today.day}일 $weekday요일',
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
+            child: Semantics(
+              container: true,
+              header: true,
+              child: Text(
+                '제철밥상',
+                style: TextStyle(
+                  color: AppColors.textStrong,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
                 ),
-                const SizedBox(height: 2),
-                Semantics(
-                  container: true,
-                  header: true,
-                  child: Text(
-                    '제철밥상',
-                    style: TextStyle(
-                      color: AppColors.textStrong,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           _headerButton(Icons.search_rounded, '검색', onSearch),

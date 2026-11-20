@@ -84,8 +84,8 @@ class FoodMarkerPin extends StatelessWidget {
             label,
             style: TextStyle(
               color: selected ? AppColors.textStrong : AppColors.textMuted,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),

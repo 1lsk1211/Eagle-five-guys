@@ -79,8 +79,10 @@ Supabase 값은 Supabase Dashboard의 **Project Settings → API**에서 확인�
    로그인용 `profiles` 테이블과 함수 생성 · 데이터는 없음)
    운영 DB에 반영된 변경 이력은 `supabase/migrations/`, 데이터 정제 기록은 `supabase/data_*.sql`에 있습니다.
    운영 데이터까지 똑같이 넣으려면 이어서 [supabase/seed.sql](supabase/seed.sql)을 실행합니다(회원 정보 제외).
-2. 앱은 시작할 때 `foods`를 큰 분류(`food_groups`)·제철 월(`food_seasons`)·지역(`food_regions` → `regions`)과
-   함께 한 번에 받아오고, 날짜·카테고리 필터는 앱 안에서 처리합니다. 검색 결과는 큰 분류별 폴더로 묶입니다.
+2. 앱은 처음 실행할 때 `foods`를 큰 분류(`food_groups`)·제철 월(`food_seasons`)·지역(`food_regions` → `regions`)과
+   함께 한 번에 받아 폰에 저장합니다. 다음부터는 저장본으로 바로 띄우고, `food_data_version`의 숫자가
+   바뀌었을 때만(데이터 표를 고치면 트리거가 올림) 다시 받습니다. 날짜·카테고리 필터는 앱 안에서 처리하고,
+   검색 결과는 큰 분류별 폴더로 묶입니다.
 3. 키가 없거나, 연결에 실패하거나, 테이블이 비어 있으면 `lib/data/local_foods.dart`의 기본 데이터를 사용합니다.
    현재 어떤 데이터를 쓰는지는 MY 화면에서 확인할 수 있습니다.
 
@@ -105,6 +107,13 @@ npx supabase functions deploy ai-chef
 대신 함수가 요청 크기(식재료 40개, 대화 6턴, 답변 1500토큰)를 서버에서 제한합니다.
 모델을 바꾸려면 `npx supabase secrets set NVIDIA_MODEL=...`을 설정합니다.
 
+### AI 영양 식단 (Supabase Edge Function `meal-recommend`)
+
+"제철 식단 짜기"는 `meal-recommend` 함수 하나만 부릅니다. 함수가 AI(`meal-plan`)로 메뉴를 받고,
+성분표로 영양을 계산해 내 한 끼 목표와 비교합니다. 로그인하지 않아도 되게 폰의 내 정보와 취향을
+요청마다 같이 보냅니다(서버에 저장하지 않음). 요청·응답 모양은 [docs/meal_plan_contract.md](docs/meal_plan_contract.md)에 있습니다.
+인터넷이 없거나 내 정보가 없으면 앱 안 예시 계산기로 대신 보여줍니다.
+
 ### DB 변경 반영
 
 스키마를 바꿀 때는 `supabase/migrations/`에 파일을 추가하고 운영 DB에 올립니다.
@@ -120,7 +129,8 @@ npx supabase db push --remote
 
 ### 보안 메모
 
-- 앱(publishable key)은 모든 테이블을 **읽기만** 할 수 있고, `profiles`는 로그인한 본인 행만 수정할 수 있습니다.
+- 앱(publishable key)은 데이터 테이블을 **읽기만** 할 수 있습니다. 로그인한 사용자는 본인 행만
+  읽고 쓸 수 있습니다(`profiles` 수정, `user_body` 내 정보, `meal_feedback` 👍/👎 기록).
   새 테이블을 만들면 Supabase 기본값으로 anon에게 모든 권한이 열리므로 RLS와 권한을 직접 정리하세요.
 - `foods.is_visible = false`인 품목은 RLS로 앱·API에서 숨겨집니다(대시보드에서는 보임).
 - `email_for_username`은 로그인 전에 불러야 해서 anon도 호출할 수 있습니다. 아이디를 알면 이메일을 알 수 있는데,

@@ -39,8 +39,16 @@ enum ActivityLevel {
   final double boyPa;
   final double girlPa;
 
-  /// 서버(meal-recommend)에서 쓰는 이름
+  /// 서버(meal-recommend, user_body)에서 쓰는 이름
   String get serverName => this == veryActive ? 'very_active' : name;
+
+  /// 서버 이름 → 활동량. 모르는 값이면 null
+  static ActivityLevel? fromServerName(String? name) {
+    for (final level in values) {
+      if (level.serverName == name) return level;
+    }
+    return null;
+  }
 
   /// [child]면 3~18세 계수
   double paFor(Sex sex, {bool child = false}) => switch ((sex, child)) {

@@ -62,8 +62,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
       controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(18, 8, 18, kFloatingNavSpace),
       children: [
-        const PageTitle(title: '제철 캘린더', subtitle: '달력에서 계절의 맛을 한눈에 확인해 보세요.'),
-        const SizedBox(height: 18),
         _MonthCalendar(
           selectedDate: widget.selectedDate,
           today: widget.today,
@@ -128,7 +126,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         semanticsLabel: '$category ${spots.length}가지',
         style: TextStyle(
           color: AppColors.textStrong,
-          fontSize: 15,
+          fontSize: 14,
           fontWeight: FontWeight.w700,
           height: 1.3,
           leadingDistribution: _evenLeading,
@@ -267,7 +265,7 @@ class _MonthCalendar extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: AppColors.textStrong,
-                            fontSize: 18,
+                            fontSize: 17,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.3,
                             height: 1.2,
@@ -376,7 +374,7 @@ class _MonthCalendar extends StatelessWidget {
                           fontWeight: isToday || selected
                               ? FontWeight.w800
                               : FontWeight.w500,
-                          fontSize: 15,
+                          fontSize: 14,
                           height: 1.2,
                           leadingDistribution: _evenLeading,
                           fontFeatures: _tabular,

@@ -54,7 +54,7 @@ class AlertsScreen extends StatelessWidget {
           '알림',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -130,8 +130,8 @@ class _SettingsCard extends StatelessWidget {
                     '관심 식재료 제철 알림',
                     style: TextStyle(
                       color: AppColors.textStrong,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   subtitle: Text(
@@ -228,8 +228,8 @@ class _AlertListCard extends StatelessWidget {
               title,
               style: TextStyle(
                 color: AppColors.textStrong,
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -300,7 +300,7 @@ class _AlertRow extends StatelessWidget {
                     style: TextStyle(
                       color: AppColors.text,
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 2),

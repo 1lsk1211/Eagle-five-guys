@@ -58,7 +58,9 @@ class _MealInputScreenState extends State<MealInputScreen> {
   /// 전체 재료에서 고른, 이번 달 제철이 아닌 재료
   final _extras = <String>{};
   late MealSlot _slot = _slotFor(widget.now ?? DateTime.now());
-  bool _basics = true;
+
+  /// "빼고 싶은 재료" 스위치. 켜야 입력칸이 열리고, 꺼 두면 적은 내용은 안 씀
+  bool _excludeOn = false;
 
   static MealSlot _slotFor(DateTime time) => switch (time.hour) {
     < 10 => MealSlot.breakfast,
@@ -127,7 +129,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
   }
 
   MealPlanRequest _buildRequest() {
-    final taste = widget.services.taste.summary();
+    final taste = widget.services.taste.ingredientSummary();
     return MealPlanRequest(
       month: widget.month,
       slot: _slot,
@@ -145,12 +147,14 @@ class _MealInputScreenState extends State<MealInputScreen> {
       seasonal: _seasonal.toList(),
       target: mealTargets(widget.services.bodyProfile.profile, _slot),
       profile: widget.services.bodyProfile.profile,
-      basics: _basics,
+      // 쌀밥·달걀·김치는 항상 있는 걸로 침 (빼려면 "빼고 싶은 재료"에 적음)
+      basics: true,
       likes: taste.likes,
       dislikes: taste.dislikes,
       exclude: [
-        for (final word in _exclude.text.split(','))
-          if (word.trim().isNotEmpty) word.trim(),
+        if (_excludeOn)
+          for (final word in _exclude.text.split(','))
+            if (word.trim().isNotEmpty) word.trim(),
       ],
     );
   }
@@ -179,12 +183,6 @@ class _MealInputScreenState extends State<MealInputScreen> {
   Widget build(BuildContext context) {
     final profile = widget.services.bodyProfile.profile;
     final kcal = mealTargets(profile, _slot)[Nutrient.energy]!.round();
-    // 제철 재료를 안 골라도 기본 재료(쌀밥·달걀·김치)만으로 식단을 짤 수 있음
-    final canSubmit =
-        _basics ||
-        _pantry.isNotEmpty ||
-        _seasonal.isNotEmpty ||
-        _extras.isNotEmpty;
     // 칩으로는 앞의 10개 + 전체 재료에서 고른 제철 재료
     final seasonalChips = {...widget.seasonalNames.take(10), ..._seasonal};
     final matches = _matches;
@@ -198,7 +196,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
           '제철 식단 짜기',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -219,8 +217,8 @@ class _MealInputScreenState extends State<MealInputScreen> {
                         '${_slot.label} 목표 약 ${kcal}kcal',
                         style: TextStyle(
                           color: AppColors.textStrong,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -289,7 +287,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
                 const _SectionLabel('우리 집 재료'),
                 const SizedBox(height: 2),
                 Text(
-                  '양(g)은 몰라도 돼요. 비워 두면 1회 기본량으로 계산해요.',
+                  '양(g)은 비워 두면 1회 기본량으로 계산해요.',
                   style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
                 const SizedBox(height: 10),
@@ -304,7 +302,8 @@ class _MealInputScreenState extends State<MealInputScreen> {
                         onSubmitted: _add,
                         style: TextStyle(color: AppColors.textStrong),
                         decoration: InputDecoration(
-                          labelText: '재료 이름 (예: 상추, 닭)',
+                          hintText: '예: 상추, 닭',
+                          hintStyle: TextStyle(color: AppColors.textMuted),
                           filled: true,
                           fillColor: AppColors.surfaceSoft,
                           border: OutlineInputBorder(
@@ -342,21 +341,9 @@ class _MealInputScreenState extends State<MealInputScreen> {
                     ],
                   ),
                 ],
-                const SizedBox(height: 8),
-                if (_pantry.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      '아직 추가한 재료가 없어요.',
-                      style: TextStyle(
-                        color: AppColors.textSubtle,
-                        fontSize: 13,
-                      ),
-                    ),
-                  )
-                else
-                  for (final entry in _pantry)
-                    _PantryRow(entry: entry, onRemove: () => _remove(entry)),
+                if (_pantry.isNotEmpty) const SizedBox(height: 8),
+                for (final entry in _pantry)
+                  _PantryRow(entry: entry, onRemove: () => _remove(entry)),
               ],
             ),
           ),
@@ -439,9 +426,9 @@ class _MealInputScreenState extends State<MealInputScreen> {
             const SizedBox(height: 12),
           ],
 
-          // 기타 설정
+          // 빼고 싶은 재료: 스위치를 켜면 입력칸이 열림
           AppCard(
-            padding: const EdgeInsets.fromLTRB(16, 6, 8, 16),
+            padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
             child:
                 // 스위치 줄의 누름 효과가 카드 색에 안 가려지게 카드 위에 투명한 면을 하나 둠
                 Material(
@@ -450,43 +437,40 @@ class _MealInputScreenState extends State<MealInputScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SwitchListTile(
-                        value: _basics,
-                        onChanged: (value) => setState(() => _basics = value),
+                        key: const ValueKey('exclude-switch'),
+                        value: _excludeOn,
+                        onChanged: (value) =>
+                            setState(() => _excludeOn = value),
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                          '기본 재료는 집에 있어요',
+                          '빼고 싶은 재료',
                           style: TextStyle(
-                            color: AppColors.text,
+                            color: AppColors.textStrong,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        subtitle: Text(
-                          '쌀밥 · 달걀 · 김치',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12,
-                          ),
-                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: TextField(
-                          controller: _exclude,
-                          style: TextStyle(color: AppColors.textStrong),
-                          decoration: InputDecoration(
-                            labelText: '빼고 싶은 재료 (쉼표로 구분)',
-                            helperText: '알레르기나 싫어하는 재료',
-                            filled: true,
-                            fillColor: AppColors.surfaceSoft,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide.none,
+                      if (_excludeOn)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 2, 8, 10),
+                          child: TextField(
+                            key: const ValueKey('exclude-field'),
+                            controller: _exclude,
+                            autofocus: true,
+                            style: TextStyle(color: AppColors.textStrong),
+                            decoration: InputDecoration(
+                              hintText: '예: 땅콩, 새우',
+                              hintStyle: TextStyle(color: AppColors.textMuted),
+                              filled: true,
+                              fillColor: AppColors.surfaceSoft,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide.none,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -494,7 +478,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
           const SizedBox(height: 16),
           FilledButton.icon(
             key: const ValueKey('meal-plan-submit'),
-            onPressed: canSubmit ? _submit : null,
+            onPressed: _submit,
             icon: const Icon(Icons.auto_awesome),
             label: const Text('식단 짜기'),
             style: FilledButton.styleFrom(
@@ -504,14 +488,6 @@ class _MealInputScreenState extends State<MealInputScreen> {
               textStyle: const TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
-          if (!canSubmit) ...[
-            const SizedBox(height: 6),
-            Text(
-              '재료를 하나 이상 고르거나 \'기본 재료는 집에 있어요\'를 켜 주세요.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-            ),
-          ],
         ],
       ),
     );
@@ -532,8 +508,8 @@ class _SectionLabel extends StatelessWidget {
         text,
         style: TextStyle(
           color: AppColors.textStrong,
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -558,27 +534,53 @@ class _PantryRow extends StatelessWidget {
               entry.name,
               style: TextStyle(
                 color: AppColors.textStrong,
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
           SizedBox(
             width: 96,
-            child: TextField(
-              controller: entry.grams,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: TextStyle(color: AppColors.textStrong, fontSize: 14),
-              decoration: InputDecoration(
-                labelText: '${entry.name} 양',
-                suffixText: 'g',
-                isDense: true,
-                filled: true,
-                fillColor: AppColors.surfaceSoft,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+            // 숫자는 오른쪽, 끝에 g 고정. 비우면 "기본량"
+            // 화면 읽기용으로 어떤 재료의 양인지 붙임
+            child: Semantics(
+              label: '${entry.name} 양, 그램',
+              child: TextField(
+                controller: entry.grams,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: AppColors.textStrong,
+                  fontSize: 14,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                decoration: InputDecoration(
+                  hintText: '기본량',
+                  hintStyle: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 13,
+                  ),
+                  // suffixText는 칸이 비어 있으면 숨겨져서, 늘 보이게 아이콘 자리에 둠
+                  suffixIcon: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Text(
+                      'g',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  suffixIconConstraints: const BoxConstraints(),
+                  isDense: true,
+                  filled: true,
+                  fillColor: AppColors.surfaceSoft,
+                  contentPadding: const EdgeInsets.fromLTRB(10, 11, 4, 11),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
               ),
             ),

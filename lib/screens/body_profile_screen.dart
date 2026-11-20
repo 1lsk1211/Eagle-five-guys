@@ -135,7 +135,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
           '내 정보',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -231,7 +231,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
                   (preview == null
                       ? '입력하면 하루 필요 열량을 바로 보여줘요.'
                       : '하루 약 ${dailyEnergy(preview)}kcal가 필요해요. (점심 약 ${(dailyEnergy(preview) * MealSlot.lunch.share).round()}kcal)'
-                            '${widget.store.syncsToAccount && !BodyProfileStore.fitsAccount(preview) ? '\n키 100cm·몸무게 20kg보다 작으면 계정에는 저장이 안 돼서 이 폰에만 저장해요.' : ''}'),
+                            '${widget.store.syncsToAccount && !BodyProfileStore.fitsAccount(preview) ? '\n이 값은 계정에는 저장이 안 돼서 이 폰에만 저장해요.' : ''}'),
               style: TextStyle(
                 color: _error != null ? AppColors.primaryDeep : AppColors.text,
                 fontSize: 14,
@@ -283,7 +283,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
           ],
           const SizedBox(height: 8),
           Text(
-            '일반 성인 기준 참고용이에요. 임신·수유 중이거나 질환이 있으면 전문가와 상담하세요.',
+            '참고용 정보이며 의학적 조언이 아니에요. 임신·수유 중이거나 질환이 있으면 전문가와 상담하세요.',
             style: TextStyle(color: AppColors.textSubtle, fontSize: 12),
           ),
         ],
@@ -384,7 +384,7 @@ class _GuardianConsent extends StatelessWidget {
               style: TextStyle(
                 color: AppColors.textStrong,
                 fontSize: 14,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -433,9 +433,7 @@ class _PrivacyNote extends StatelessWidget {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            syncsToAccount
-                ? '내 계정에 저장돼서 나만 볼 수 있어요. 활동량은 이 폰에만 저장해요.'
-                : '로그인하지 않으면 이 폰에만 저장돼요.',
+            syncsToAccount ? '내 계정에 저장돼서 나만 볼 수 있어요.' : '로그인하지 않으면 이 폰에만 저장돼요.',
             style: TextStyle(
               color: AppColors.successDeep,
               fontSize: 12,
@@ -462,8 +460,8 @@ class _Label extends StatelessWidget {
         text,
         style: TextStyle(
           color: AppColors.textStrong,
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -498,7 +496,7 @@ class _NumberField extends StatelessWidget {
         ),
       ],
       onChanged: (_) => onChanged(),
-      style: TextStyle(color: AppColors.textStrong, fontSize: 15),
+      style: TextStyle(color: AppColors.textStrong, fontSize: 14),
       decoration: InputDecoration(
         labelText: label,
         suffixText: suffix,
