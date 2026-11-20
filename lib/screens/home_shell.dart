@@ -82,6 +82,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   String _category = allCategory;
   int? _selectedSpotId;
   late Future<FoodData> _dataFuture = widget.repository.load();
+
+  /// DB 버전 확인이 진행 중이면 true (앱으로 빠르게 여러 번 돌아와도 한 번만)
+  bool _checkingData = false;
   final _savedFoods = SavedFoods()..load();
   final _aiChef = AiChef();
   final _account = Account();
@@ -160,6 +163,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _savedFoods.addListener(_syncAlerts);
     _alerts.addListener(_syncAlerts);
     _alerts.load();
+    // 저장본으로 띄웠으면 뒤에서 DB가 바뀌었는지 확인 (방금 서버에서 받았으면 생략)
+    _dataFuture.then((data) {
+      if (data.source == FoodDataSource.cached) _checkForDataUpdate();
+    });
   }
 
   void _rebuild() {
@@ -188,23 +195,30 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await _feedback.flush();
   }
 
-  /// 앱으로 돌아왔을 때 인터넷 없이 보던 중이면 몰래 다시 받아 봄.
-  /// 받는 동안 보던 화면은 그대로, 성공했을 때만 바꿈
+  /// 앱으로 돌아왔을 때 DB가 바뀌었는지(또는 인터넷이 돌아왔는지) 확인.
+  /// 확인하는 동안 보던 화면은 그대로, 바뀐 게 있을 때만 바꿈
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    _retryIfOffline();
+    _checkForDataUpdate();
     _syncAlerts();
   }
 
-  Future<void> _retryIfOffline() async {
-    final current = await _dataFuture;
-    if (!current.offline) return;
-    final fresh = await widget.repository.load();
-    if (!mounted || fresh.offline) return;
-    setState(() {
-      _dataFuture = Future.value(fresh);
-    });
+  Future<void> _checkForDataUpdate() async {
+    if (_checkingData) return;
+    _checkingData = true;
+    try {
+      final current = await _dataFuture;
+      final fresh = await widget.repository.refresh(current);
+      if (!mounted || fresh == null) return;
+      setState(() {
+        _dataFuture = Future.value(fresh);
+      });
+      // 음식 목록이 바뀌었을 수 있으니 알림도 다시 예약
+      _syncAlerts();
+    } finally {
+      _checkingData = false;
+    }
   }
 
   @override
