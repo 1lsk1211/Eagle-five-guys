@@ -532,7 +532,7 @@ class _MealPlanCard extends StatelessWidget {
   }
 }
 
-/// 홈 숫자 네모 공통 틀: 제목 › / 큰 숫자 (+오른쪽 배지) / 이름 / 설명.
+/// 홈 숫자 네모 공통 틀: 제목 › / 큰 숫자 (+오른쪽 배지) / 이름.
 /// 두 네모가 줄마다 높이가 같아서 나란히 놓으면 아래 빈 곳이 안 생김
 class _StatCard extends StatelessWidget {
   const _StatCard({
@@ -540,7 +540,6 @@ class _StatCard extends StatelessWidget {
     required this.title,
     required this.big,
     required this.name,
-    required this.description,
     required this.semanticLabel,
     required this.onTap,
     this.warm = false,
@@ -553,7 +552,6 @@ class _StatCard extends StatelessWidget {
   /// 큰 숫자 줄 (숫자+단위, 또는 "위치 정하기" 같은 버튼 모양)
   final Widget big;
   final String name;
-  final String description;
   final String semanticLabel;
   final VoidCallback onTap;
 
@@ -566,7 +564,6 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = warm ? AppColors.warmInk : AppColors.textStrong;
-    final sub = warm ? AppColors.warmInk : AppColors.textMuted;
     final radius = BorderRadius.circular(22);
     return Semantics(
       container: true,
@@ -670,12 +667,6 @@ class _StatCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Text(
-                    description,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: sub, fontSize: 12),
-                  ),
                 ],
               ),
             ),
@@ -752,8 +743,7 @@ class _NearbyCard extends StatelessWidget {
             ),
           ),
         ),
-        name: '가까운 산지',
-        description: '내 위치 기준',
+        name: '가까운 산지 보기',
         semanticLabel: '근처 제철, 내 위치를 정하면 가까운 산지의 제철 음식을 보여줘요',
         onTap: onOpen,
       );
@@ -764,7 +754,6 @@ class _NearbyCard extends StatelessWidget {
       title: '근처 제철',
       big: _BigNumber(number, 'km', color: AppColors.textStrong),
       name: near.name,
-      description: '가장 가까운 산지',
       semanticLabel: '근처 제철, 가장 가까운 산지 ${near.name}, $number킬로미터',
       onTap: onOpen,
     );
@@ -800,7 +789,6 @@ class _EndingCard extends StatelessWidget {
       big: _BigNumber('${ending.length}', '가지', color: AppColors.warmInk),
       badge: ending.isEmpty ? null : badge,
       name: name,
-      description: ending.isEmpty ? '이번 달엔 끝나는 게 없어요' : '이번 달이 마지막이에요',
       semanticLabel: ending.isEmpty
           ? '곧 끝나는 제철 없음, 캘린더 보기'
           : '곧 끝나는 제철 ${ending.length}가지, $name, $badge, 캘린더 보기',
