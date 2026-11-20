@@ -540,14 +540,16 @@ class _PantryRow extends StatelessWidget {
           ),
           SizedBox(
             width: 96,
-            child: TextField(
+            // 칸 이름은 모두 "양(g)"이라, 화면 읽기용으로 어떤 재료인지 붙임
+            child: Semantics(
+              label: '${entry.name} 양',
+              child: TextField(
               controller: entry.grams,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               style: TextStyle(color: AppColors.textStrong, fontSize: 14),
               decoration: InputDecoration(
-                labelText: '${entry.name} 양',
-                suffixText: 'g',
+                labelText: '양(g)',
                 isDense: true,
                 filled: true,
                 fillColor: AppColors.surfaceSoft,
@@ -556,6 +558,7 @@ class _PantryRow extends StatelessWidget {
                   borderSide: BorderSide.none,
                 ),
               ),
+            ),
             ),
           ),
           IconButton(
