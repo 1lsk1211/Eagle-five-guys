@@ -689,30 +689,30 @@ class _MealPlanCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final step in _steps)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0x33FFFFFF),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          child: Text(
-                            step,
-                            style: TextStyle(
-                              color: AppColors.warmInk,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final step in _steps)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0x33FFFFFF),
+                          borderRadius: BorderRadius.circular(100),
+                        ),
+                        child: Text(
+                          step,
+                          style: TextStyle(
+                            color: AppColors.warmInk,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 14),
                 // 버튼처럼 보이는 장식 (누르는 건 카드 전체)
                 Container(

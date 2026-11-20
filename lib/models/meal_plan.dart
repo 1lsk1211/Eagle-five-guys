@@ -54,6 +54,7 @@ class MealPlanRequest {
 
   /// 쌀밥·달걀 같은 기본 재료가 집에 있다고 볼지
   final bool basics;
+
   /// 👍/👎로 배운 좋아하는/싫어하는 재료 이름 (폰의 취향 모델)
   final List<String> likes;
   final List<String> dislikes;

@@ -40,9 +40,7 @@ void main() {
   testWidgets('만 14세 미만이면 보호자 동의를 체크해야 저장할 수 있음', (tester) async {
     tallScreen(tester);
     final store = BodyProfileStore();
-    await tester.pumpWidget(
-      MaterialApp(home: BodyProfileScreen(store: store)),
-    );
+    await tester.pumpWidget(MaterialApp(home: BodyProfileScreen(store: store)));
     await fill(tester, year - 10);
 
     expect(find.text('만 14세 미만은 보호자가 대신 입력해 주세요.'), findsOneWidget);

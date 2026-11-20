@@ -433,9 +433,7 @@ class _PrivacyNote extends StatelessWidget {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            syncsToAccount
-                ? '내 계정에 저장돼서 나만 볼 수 있어요.'
-                : '로그인하지 않으면 이 폰에만 저장돼요.',
+            syncsToAccount ? '내 계정에 저장돼서 나만 볼 수 있어요.' : '로그인하지 않으면 이 폰에만 저장돼요.',
             style: TextStyle(
               color: AppColors.successDeep,
               fontSize: 12,
