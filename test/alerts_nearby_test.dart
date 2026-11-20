@@ -17,6 +17,7 @@ import 'package:seasonal_table_seasonal_food/main.dart';
 import 'package:seasonal_table_seasonal_food/models/food_spot.dart';
 import 'package:seasonal_table_seasonal_food/models/meal_plan.dart';
 import 'package:seasonal_table_seasonal_food/screens/alerts_screen.dart';
+import 'package:seasonal_table_seasonal_food/screens/home_screen.dart';
 import 'package:seasonal_table_seasonal_food/screens/meal_result_screen.dart';
 import 'package:seasonal_table_seasonal_food/screens/nearby_screen.dart';
 import 'package:seasonal_table_seasonal_food/utils/intake_target.dart';
@@ -232,6 +233,10 @@ void main() {
       expect(sorted.first.spot, near);
       expect(distanceLabel(0.4), '1km 이내');
       expect(distanceLabel(12.4), '약 12km');
+      // 홈 근처 제철 네모의 큰 숫자
+      expect(nearbyDistanceNumber(0.04), '0.1');
+      expect(nearbyDistanceNumber(0.63), '0.6');
+      expect(nearbyDistanceNumber(12.4), '12');
     });
 
     Future<MyPlace> pumpNearby(

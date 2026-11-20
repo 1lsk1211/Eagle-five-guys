@@ -48,8 +48,8 @@ class WeekStrip extends StatelessWidget {
                     '${selectedDate.year}년 ${selectedDate.month}월',
                     style: TextStyle(
                       color: AppColors.textStrong,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: -0.2,
                     ),
                   ),
@@ -149,6 +149,8 @@ class _DayCell extends StatelessWidget {
                         : AppColors.textStrong,
                     fontSize: 17,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                    // 숫자 폭을 같게 (1과 8이 같은 폭)
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],

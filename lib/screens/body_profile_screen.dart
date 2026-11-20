@@ -135,7 +135,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
           '내 정보',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -384,7 +384,7 @@ class _GuardianConsent extends StatelessWidget {
               style: TextStyle(
                 color: AppColors.textStrong,
                 fontSize: 14,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -460,8 +460,8 @@ class _Label extends StatelessWidget {
         text,
         style: TextStyle(
           color: AppColors.textStrong,
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -496,7 +496,7 @@ class _NumberField extends StatelessWidget {
         ),
       ],
       onChanged: (_) => onChanged(),
-      style: TextStyle(color: AppColors.textStrong, fontSize: 15),
+      style: TextStyle(color: AppColors.textStrong, fontSize: 14),
       decoration: InputDecoration(
         labelText: label,
         suffixText: suffix,

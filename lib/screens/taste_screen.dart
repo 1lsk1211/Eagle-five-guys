@@ -52,7 +52,7 @@ class TasteScreen extends StatelessWidget {
           'AI가 배우는 중',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -217,8 +217,8 @@ class _Title extends StatelessWidget {
         text,
         style: TextStyle(
           color: AppColors.textStrong,
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -320,7 +320,7 @@ class _WeightBar extends StatelessWidget {
                       ? AppColors.successDeep
                       : AppColors.primaryDeep,
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

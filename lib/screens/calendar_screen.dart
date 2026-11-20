@@ -128,7 +128,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         semanticsLabel: '$category ${spots.length}가지',
         style: TextStyle(
           color: AppColors.textStrong,
-          fontSize: 15,
+          fontSize: 14,
           fontWeight: FontWeight.w700,
           height: 1.3,
           leadingDistribution: _evenLeading,
@@ -267,7 +267,7 @@ class _MonthCalendar extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: AppColors.textStrong,
-                            fontSize: 18,
+                            fontSize: 17,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.3,
                             height: 1.2,
@@ -376,7 +376,7 @@ class _MonthCalendar extends StatelessWidget {
                           fontWeight: isToday || selected
                               ? FontWeight.w800
                               : FontWeight.w500,
-                          fontSize: 15,
+                          fontSize: 14,
                           height: 1.2,
                           leadingDistribution: _evenLeading,
                           fontFeatures: _tabular,

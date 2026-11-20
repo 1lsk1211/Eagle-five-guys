@@ -122,7 +122,7 @@ class PageTitle extends StatelessWidget {
             semanticsLabel: semanticsLabel,
             style: TextStyle(
               color: AppColors.textStrong,
-              fontSize: 25,
+              fontSize: 20,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
             ),
@@ -408,7 +408,7 @@ class TodayButton extends StatelessWidget {
                         style: TextStyle(
                           color: AppColors.primaryDeep,
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           height: 1.2,
                           leadingDistribution: TextLeadingDistribution.even,
                         ),

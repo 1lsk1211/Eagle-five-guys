@@ -179,7 +179,7 @@ void main() {
     // 주간 캘린더가 AI 도우미보다 위
     expect(
       tester.getTopLeft(find.text('2026년 10월')).dy,
-      lessThan(tester.getTopLeft(find.text('AI 제철 도우미')).dy),
+      lessThan(tester.getTopLeft(find.text('자유롭게 물어보기')).dy),
     );
     await tester.scrollUntilVisible(
       find.text('오늘의 제철'),
@@ -199,6 +199,57 @@ void main() {
     expect(find.text('제철 시기'), findsOneWidget);
     expect(find.text(first.regionalName), findsWidgets);
     expect(find.byTooltip('관심 식재료에 추가'), findsOneWidget);
+  });
+
+  testWidgets('홈: 근처 제철과 곧 끝나는 제철 네모, 누르면 각 화면으로', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-홈')));
+    await tester.pumpAndSettle();
+
+    final nearby = find.byKey(const ValueKey('nearby-card'));
+    final ending = find.byKey(const ValueKey('ending-card'));
+    await tester.scrollUntilVisible(
+      ending,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // 위치를 안 정했으면 "위치 정하기"
+    expect(find.text('위치 정하기'), findsOneWidget);
+    expect(find.text('곧 끝나는 제철'), findsOneWidget);
+    expect(find.text('이번 달 제철'), findsNothing);
+    // 두 네모는 같은 높이 (아래 빈 곳 없음)
+    expect(tester.getSize(nearby).height, tester.getSize(ending).height);
+
+    expect(find.text('제철 캘린더').hitTestable(), findsNothing);
+    await tester.tap(ending);
+    await tester.pumpAndSettle();
+    expect(find.text('제철 캘린더').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('좁은 폰(320)·큰 글씨(1.3배)에서도 홈이 안 깨짐', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 1400);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-홈')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('ending-card')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // 넘침(overflow)이 있으면 여기서 예외로 실패함
+    expect(tester.takeException(), isNull);
+    expect(find.text('곧 끝나는 제철'), findsOneWidget);
   });
 
   testWidgets('MY에서 다크 모드를 고르면 화면 전체가 다크 색으로 바뀜', (WidgetTester tester) async {

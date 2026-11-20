@@ -32,7 +32,7 @@ class SavedScreen extends StatelessWidget {
           '저장한 제철 음식',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),

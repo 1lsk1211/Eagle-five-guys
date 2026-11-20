@@ -81,7 +81,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
           '근처 제철',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -158,8 +158,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
                   place == null ? '기준 위치를 정해 주세요' : '기준 위치: ${place.label}',
                   style: TextStyle(
                     color: AppColors.textStrong,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),

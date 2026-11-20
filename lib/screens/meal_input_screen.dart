@@ -198,7 +198,7 @@ class _MealInputScreenState extends State<MealInputScreen> {
           '제철 식단 짜기',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -219,8 +219,8 @@ class _MealInputScreenState extends State<MealInputScreen> {
                         '${_slot.label} 목표 약 ${kcal}kcal',
                         style: TextStyle(
                           color: AppColors.textStrong,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -532,8 +532,8 @@ class _SectionLabel extends StatelessWidget {
         text,
         style: TextStyle(
           color: AppColors.textStrong,
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -558,7 +558,7 @@ class _PantryRow extends StatelessWidget {
               entry.name,
               style: TextStyle(
                 color: AppColors.textStrong,
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
               ),
             ),

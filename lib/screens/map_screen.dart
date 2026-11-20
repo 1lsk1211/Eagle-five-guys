@@ -506,7 +506,7 @@ class _MapScreenState extends State<MapScreen> {
                   style: TextStyle(
                     color: AppColors.primary,
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -541,7 +541,7 @@ class _MapScreenState extends State<MapScreen> {
                   '${widget.selectedDate.month}월 제철 음식 ${spots.length}곳',
                   style: TextStyle(
                     color: AppColors.textStrong,
-                    fontSize: 18,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -683,8 +683,8 @@ class _MapScreenState extends State<MapScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.textStrong,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -710,7 +710,7 @@ class _MapScreenState extends State<MapScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: AppColors.textMuted,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -741,7 +741,7 @@ class _MapScreenState extends State<MapScreen> {
                 semanticsLabel: '${spot.name} 상세보기',
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -777,7 +777,7 @@ class _MapScreenState extends State<MapScreen> {
           semanticsLabel: '같은 지역 ${region.length}개 중 ${index + 1}번째',
           style: TextStyle(
             color: AppColors.textMuted,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
         ),

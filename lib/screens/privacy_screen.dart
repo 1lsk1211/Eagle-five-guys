@@ -65,8 +65,8 @@ class PrivacyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final heading = TextStyle(
       color: AppColors.textStrong,
-      fontSize: 15,
-      fontWeight: FontWeight.w800,
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
     );
     final body = TextStyle(color: AppColors.text, fontSize: 14, height: 1.55);
     return Scaffold(
@@ -78,7 +78,7 @@ class PrivacyScreen extends StatelessWidget {
           '개인정보 처리방침',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),

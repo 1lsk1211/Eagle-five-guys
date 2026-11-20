@@ -160,7 +160,7 @@ class KoreaMapPainter extends CustomPainter {
 
     final labelStyle = TextStyle(
       color: AppColors.textSubtle,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: FontWeight.w600,
     );
     _paintLabel(

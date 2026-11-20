@@ -122,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
           _signUpMode ? '회원가입' : '로그인',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),

@@ -323,8 +323,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
-  /// 홈 "근처 제철" 카드 한 줄: 기준 위치에서 가장 가까운 제철 음식
-  String? _nearbyHint(List<FoodSpot> seasonal) {
+  /// 홈 "근처 제철" 네모: 기준 위치에서 가장 가까운 제철 음식과 거리
+  ({String name, double km})? _nearest(List<FoodSpot> seasonal) {
     final place = _myPlace.place;
     if (place == null || seasonal.isEmpty) return null;
     final (:spot, :km) = nearestSpots(
@@ -332,7 +332,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       place.latitude,
       place.longitude,
     ).first;
-    return '${spot.regionalName} · ${distanceLabel(km)}';
+    return (name: spot.regionalName, km: km);
   }
 
   /// 식단 짜기. 내 정보가 없으면 처음 한 번만 먼저 물어봄 (건너뛰기 가능).
@@ -492,12 +492,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           onShowDetails: _showDetails,
           onOpenCalendar: () => setState(() => _tabIndex = _calendarTab),
           onAskChef: (question) => _askChef(question, seasonal),
-          lastMonthCount: uniqueByGroup(
-            filterSpots(data.spots, month: (month + 10) % 12 + 1),
-          ).length,
           onOpenMealPlan: () => _openMealPlan(data),
           onOpenNearby: () => _openNearby(seasonal),
-          nearbyHint: _nearbyHint(seasonal),
+          nearest: _nearest(seasonal),
           scrollController: _tabScrolls[0],
           shuffleSeed: _shuffleSeed,
         ),
