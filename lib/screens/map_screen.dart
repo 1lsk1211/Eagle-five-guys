@@ -162,6 +162,27 @@ class _MapScreenState extends State<MapScreen> {
           child: Stack(
             children: [
               Positioned.fill(child: _buildMap()),
+              // 지도 위쪽 잘린 선 대신 배경색에서 서서히 이어지게
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 36,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          AppColors.background,
+                          AppColors.background.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               Positioned(
                 top: 6,
                 left: 0,
