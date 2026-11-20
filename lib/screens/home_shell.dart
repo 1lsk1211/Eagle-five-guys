@@ -373,9 +373,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     MaterialPageRoute(builder: (_) => BodyProfileScreen(store: _bodyProfile)),
   );
 
-  void _openTaste() => Navigator.of(
-    context,
-  ).push<void>(
+  void _openTaste() => Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => TasteScreen(taste: _taste, feedback: _feedback),
     ),

@@ -43,9 +43,7 @@ class TasteScreen extends StatelessWidget {
     if (!cleared) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('인터넷 연결 후 다시 시도해 주세요. 아직 아무것도 안 지웠어요.'),
-          ),
+          const SnackBar(content: Text('인터넷 연결 후 다시 시도해 주세요. 아직 아무것도 안 지웠어요.')),
         );
       }
       return;
