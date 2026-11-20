@@ -175,7 +175,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   void _onAccountChanged() {
     final signedIn = _account.isSignedIn;
-    if (signedIn && !_wasSignedIn) _bodyProfile.refresh();
+    if (signedIn && !_wasSignedIn) {
+      _bodyProfile.refresh();
+      _feedback.flush();
+    }
     _wasSignedIn = signedIn;
   }
 
@@ -187,11 +190,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await _alerts.sync(_savedFoods.savedIn(data.spots), DateTime.now());
   }
 
-  /// 내 취향 불러오고, 아직 피드백이 없으면 서버의 전체 평균으로 시작.
-  /// 못 보낸 피드백이 있으면 다시 보냄
+  /// 내 취향 불러오고, 못 보낸 👍/👎가 있으면 다시 보냄
   Future<void> _loadTaste() async {
     await _taste.load();
-    await _feedback.seedTaste(_taste);
     await _feedback.flush();
   }
 

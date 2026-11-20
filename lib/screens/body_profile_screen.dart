@@ -231,7 +231,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
                   (preview == null
                       ? '입력하면 하루 필요 열량을 바로 보여줘요.'
                       : '하루 약 ${dailyEnergy(preview)}kcal가 필요해요. (점심 약 ${(dailyEnergy(preview) * MealSlot.lunch.share).round()}kcal)'
-                            '${widget.store.syncsToAccount && !BodyProfileStore.fitsAccount(preview) ? '\n키 100cm·몸무게 20kg보다 작으면 계정에는 저장이 안 돼서 이 폰에만 저장해요.' : ''}'),
+                            '${widget.store.syncsToAccount && !BodyProfileStore.fitsAccount(preview) ? '\n이 값은 계정에는 저장이 안 돼서 이 폰에만 저장해요.' : ''}'),
               style: TextStyle(
                 color: _error != null ? AppColors.primaryDeep : AppColors.text,
                 fontSize: 14,
@@ -434,7 +434,7 @@ class _PrivacyNote extends StatelessWidget {
         Expanded(
           child: Text(
             syncsToAccount
-                ? '내 계정에 저장돼서 나만 볼 수 있어요. 활동량은 이 폰에만 저장해요.'
+                ? '내 계정에 저장돼서 나만 볼 수 있어요.'
                 : '로그인하지 않으면 이 폰에만 저장돼요.',
             style: TextStyle(
               color: AppColors.successDeep,

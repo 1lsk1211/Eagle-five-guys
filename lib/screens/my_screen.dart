@@ -201,8 +201,8 @@ class MyScreen extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('회원 탈퇴'),
         content: const Text(
-          '탈퇴하면 계정과 저장한 내 정보(키·몸무게 등)가 바로 지워지고 되돌릴 수 없어요.\n'
-          '이 폰에만 저장한 관심 식재료와 취향 기록은 남아요.',
+          '탈퇴하면 계정, 저장한 내 정보(키·몸무게 등), 식단 평가 기록이 바로 지워지고 되돌릴 수 없어요.\n'
+          '이 폰에만 저장한 관심 식재료와 취향 학습은 남아요.',
         ),
         actions: [
           TextButton(

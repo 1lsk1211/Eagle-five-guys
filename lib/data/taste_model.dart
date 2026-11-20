@@ -113,17 +113,6 @@ class TasteModel extends ChangeNotifier {
     await _save();
   }
 
-  /// 서버에서 받은 전체 평균 가중치로 시작 (아직 내 피드백이 없을 때만)
-  void seedFrom(Map<String, double> weights, {double bias = 0}) {
-    if (_feedbackCount > 0) return;
-    _weights = {
-      for (final MapEntry(:key, :value) in weights.entries)
-        if (featureNames.contains(key)) key: value,
-    };
-    _bias = bias;
-    notifyListeners();
-  }
-
   /// 가중치 큰 순 / 작은 순 (프롬프트·"배우는 중" 화면용)
   List<MapEntry<String, double>> ranked({bool promptOnly = false}) {
     final entries = [

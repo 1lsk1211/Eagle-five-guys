@@ -19,6 +19,7 @@ class UserBody {
     required this.birthYear,
     required this.heightCm,
     required this.weightKg,
+    this.activityLevel,
   });
 
   /// 'M' 또는 'F'
@@ -27,23 +28,20 @@ class UserBody {
   final double heightCm;
   final double weightKg;
 
-  static const minHeight = 100.0, maxHeight = 250.0;
-  static const minWeight = 20.0, maxWeight = 300.0;
+  /// sedentary · low · active · very_active. 아직 안 정했으면 null
+  final String? activityLevel;
 
-  /// 만 나이가 아니라 "올해 - 태어난 해" (섭취기준표 나이 구간 찾는 용도로 충분)
-  int get age => DateTime.now().year - birthYear;
-
-  /// 섭취기준표는 19세 이상만 있어서, 19세 미만이면 19세로 계산
-  int get ageForTargets => age < 19 ? 19 : age;
-
-  /// 19세 미만이라 성인 기준으로 계산하는지 (화면에 안내 문구 띄울 때 사용)
-  bool get usesAdultFallback => age < 19;
+  /// 서버 표의 검사 조건과 같은 값 (`user_body` check constraint)
+  static const minHeight = 60.0, maxHeight = 250.0;
+  static const minWeight = 8.0, maxWeight = 300.0;
+  static const activityLevels = ['sedentary', 'low', 'active', 'very_active'];
 
   factory UserBody.fromJson(Map<String, dynamic> json) => UserBody(
     sex: json['sex'] as String,
     birthYear: json['birth_year'] as int,
     heightCm: (json['height_cm'] as num).toDouble(),
     weightKg: (json['weight_kg'] as num).toDouble(),
+    activityLevel: json['activity_level'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -51,6 +49,7 @@ class UserBody {
     'birth_year': birthYear,
     'height_cm': heightCm,
     'weight_kg': weightKg,
+    'activity_level': ?activityLevel,
   };
 
   /// 저장 전에 화면에서 먼저 검사할 때 사용. 문제가 없으면 null
@@ -59,10 +58,13 @@ class UserBody {
     final thisYear = DateTime.now().year;
     if (birthYear < 1900 || birthYear > thisYear) return '태어난 해를 확인해 주세요.';
     if (heightCm < minHeight || heightCm > maxHeight) {
-      return '키는 100~250cm 사이로 입력해 주세요.';
+      return '키는 ${minHeight.toInt()}~${maxHeight.toInt()}cm 사이로 입력해 주세요.';
     }
     if (weightKg < minWeight || weightKg > maxWeight) {
-      return '몸무게는 20~300kg 사이로 입력해 주세요.';
+      return '몸무게는 ${minWeight.toInt()}~${maxWeight.toInt()}kg 사이로 입력해 주세요.';
+    }
+    if (activityLevel case final level? when !activityLevels.contains(level)) {
+      return '활동량을 다시 골라 주세요.';
     }
     return null;
   }
@@ -102,7 +104,7 @@ class UserBodyRepository {
     try {
       final row = await _client
           .from(table)
-          .select('sex, birth_year, height_cm, weight_kg')
+          .select('sex, birth_year, height_cm, weight_kg, activity_level')
           .eq('user_id', _userId)
           .maybeSingle();
       return row == null ? null : UserBody.fromJson(row);

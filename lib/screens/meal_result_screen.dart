@@ -106,9 +106,8 @@ class _MealResultScreenState extends State<MealResultScreen> {
     await services.taste.learn(item.features, kind, wasFirst: index == 0);
     services.feedback.record(
       menuName: item.candidate.name,
-      features: item.features,
+      ingredients: [for (final i in item.candidate.ingredients) i.name],
       kind: kind,
-      wasFirst: index == 0,
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context)
