@@ -38,10 +38,13 @@ class FeedbackUploader {
       ? SupabaseService.client.auth.currentUser?.id
       : null;
 
+  /// 서버 표는 (user_id, menu_name)마다 한 줄이라, 같은 메뉴를 다시 누르면 덮어씀.
+  /// insert를 쓰면 같은 메뉴가 하나라도 섞인 묶음 전체가 409로 실패하고,
+  /// 그 묶음이 큐에 남아 다음 피드백까지 계속 못 보내게 됨
   static Future<void> _insertToSupabase(List<Map<String, Object>> rows) =>
       SupabaseService.client
           .from(table)
-          .insert(rows)
+          .upsert(rows, onConflict: 'user_id,menu_name')
           .timeout(const Duration(seconds: 10));
 
   /// 피드백 하나 기록하고 보내 보기. 로그인 안 했으면 아무것도 안 함
@@ -92,12 +95,16 @@ class FeedbackUploader {
       if (userId == null) return;
       final queue = prefs.getStringList(_queueKey) ?? const [];
       if (queue.isEmpty) return;
-      final rows = [
-        for (final raw in queue)
-          if (jsonDecode(raw) case final Map<String, dynamic> row
-              when row['user_id'] == userId)
-            row.cast<String, Object>(),
-      ];
+      // 같은 메뉴는 마지막 평가 하나만 보냄 (한 번에 보내는 묶음 안에 같은 메뉴가
+      // 두 번 있으면 서버가 덮어쓰기를 못 해서 묶음 전체가 실패함)
+      final latest = <String, Map<String, Object>>{};
+      for (final raw in queue) {
+        if (jsonDecode(raw) case final Map<String, dynamic> row
+            when row['user_id'] == userId) {
+          latest[row['menu_name'] as String] = row.cast<String, Object>();
+        }
+      }
+      final rows = latest.values.toList();
       if (rows.isNotEmpty) await _insert(rows);
       await prefs.remove(_queueKey);
     } catch (error) {
