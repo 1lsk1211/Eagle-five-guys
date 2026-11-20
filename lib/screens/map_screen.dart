@@ -263,13 +263,18 @@ class _MapScreenState extends State<MapScreen> {
         children: [
           Icon(Icons.event_rounded, size: 14, color: AppColors.primary),
           const SizedBox(width: 5),
-          Text(
-            '${widget.selectedDate.month}월 ${widget.selectedDate.day}일의 '
-            '제철 지도 · ${widget.spots.length}곳',
-            style: TextStyle(
-              color: AppColors.textBody,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+          // 좁은 폰·큰 글씨에서 넘치면 말줄임
+          Flexible(
+            child: Text(
+              '${widget.selectedDate.month}월 ${widget.selectedDate.day}일의 '
+              '제철 지도 · ${widget.spots.length}곳',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.textBody,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
