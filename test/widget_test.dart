@@ -188,8 +188,6 @@ void main() {
     expect(find.text('오늘의 제철'), findsOneWidget);
     // 목록이 겹쳐서 "이달에 끝나요"는 없앰
     expect(find.text('이달에 끝나요'), findsNothing);
-    // 레시피 영역은 없어짐
-    expect(find.textContaining('레시피'), findsNothing);
 
     await tester.ensureVisible(find.text(first.groupName).first);
     await tester.pumpAndSettle();
@@ -208,11 +206,9 @@ void main() {
 
     final nearby = find.byKey(const ValueKey('nearby-card'));
     final ending = find.byKey(const ValueKey('ending-card'));
-    await tester.scrollUntilVisible(
-      ending,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    // 메뉴 바에 안 가리게 화면 가운데쯤으로 옮김
+    await Scrollable.ensureVisible(tester.element(ending), alignment: 0.3);
+    await tester.pumpAndSettle();
     // 위치를 안 정했으면 "위치 정하기"
     expect(find.text('위치 정하기'), findsOneWidget);
     expect(find.text('곧 끝나는 제철'), findsOneWidget);

@@ -136,7 +136,8 @@ class HomeScreen extends StatelessWidget {
                 const _EmptyText('이번 달에 등록된 제철 음식이 없어요.')
               else
                 SizedBox(
-                  height: 154,
+                  // 그림 100 + 글자 두 줄. 글씨를 키우면 같이 늘어남
+                  height: 112 + MediaQuery.textScalerOf(context).scale(42),
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.only(right: 10),
