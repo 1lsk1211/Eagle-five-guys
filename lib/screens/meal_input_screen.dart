@@ -557,12 +557,22 @@ class _PantryRow extends StatelessWidget {
                 decoration: InputDecoration(
                   hintText: '기본량',
                   hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
-                  suffixText: 'g',
-                  suffixStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                  // suffixText는 칸이 비어 있으면 숨겨져서, 늘 보이게 아이콘 자리에 둠
+                  suffixIcon: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Text(
+                      'g',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  suffixIconConstraints: const BoxConstraints(),
                   isDense: true,
                   filled: true,
                   fillColor: AppColors.surfaceSoft,
-                  contentPadding: const EdgeInsets.fromLTRB(10, 11, 12, 11),
+                  contentPadding: const EdgeInsets.fromLTRB(10, 11, 4, 11),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
