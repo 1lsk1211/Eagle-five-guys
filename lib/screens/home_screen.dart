@@ -52,7 +52,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onOpenNearby;
 
   /// 기준 위치에서 가장 가까운 제철 음식. 위치를 안 정했으면 null
-  final ({String name, double km})? nearest;
+  final ({String name, double km, String emoji, String category})? nearest;
 
   /// 화면 스크롤. 홈 탭을 다시 누르면 맨 위로 올리는 데 씀
   final ScrollController? scrollController;
@@ -544,6 +544,8 @@ class _StatCard extends StatelessWidget {
     required this.onTap,
     this.warm = false,
     this.badge,
+    this.emoji,
+    this.emojiTile,
   });
 
   final Key cardKey;
@@ -560,6 +562,10 @@ class _StatCard extends StatelessWidget {
 
   /// 큰 숫자 오른쪽 작은 배지 (D-10)
   final String? badge;
+
+  /// 큰 숫자 오른쪽 음식 이모지 타일 (근처 제철). [badge]와 같은 자리
+  final String? emoji;
+  final Color? emojiTile;
 
   @override
   Widget build(BuildContext context) {
@@ -594,29 +600,31 @@ class _StatCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 제목 › (글씨를 크게 해도 한 줄에 맞게 줄임)
+                  // 제목은 왼쪽, ›는 오른쪽 위 모서리 (글씨를 크게 해도 제목은 한 줄에 맞게 줄임)
                   SizedBox(
                     height: 22,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        children: [
-                          Text(
-                            title,
-                            style: TextStyle(
-                              color: ink,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              title,
+                              style: TextStyle(
+                                color: ink,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            size: 18,
-                            color: warm ? AppColors.warmInk : AppColors.chevron,
-                          ),
-                        ],
-                      ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: warm ? AppColors.warmInk : AppColors.chevron,
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -631,6 +639,20 @@ class _StatCard extends StatelessWidget {
                             child: big,
                           ),
                         ),
+                        if (emoji case final icon?)
+                          Container(
+                            width: 32,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: emojiTile ?? AppColors.accentSoft,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              icon,
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                          ),
                         if (badge case final text?)
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -718,7 +740,7 @@ String nearbyDistanceNumber(double km) =>
 class _NearbyCard extends StatelessWidget {
   const _NearbyCard({required this.nearest, required this.onOpen});
 
-  final ({String name, double km})? nearest;
+  final ({String name, double km, String emoji, String category})? nearest;
   final VoidCallback onOpen;
 
   @override
@@ -753,6 +775,8 @@ class _NearbyCard extends StatelessWidget {
       cardKey: const ValueKey('nearby-card'),
       title: '근처 제철',
       big: _BigNumber(number, 'km', color: AppColors.textStrong),
+      emoji: near.emoji,
+      emojiTile: AppColors.categoryTile(near.category),
       name: near.name,
       semanticLabel: '근처 제철, 가장 가까운 산지 ${near.name}, $number킬로미터',
       onTap: onOpen,
