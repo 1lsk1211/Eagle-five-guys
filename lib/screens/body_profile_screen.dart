@@ -283,7 +283,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
           ],
           const SizedBox(height: 8),
           Text(
-            '일반 성인 기준 참고용이에요. 임신·수유 중이거나 질환이 있으면 전문가와 상담하세요.',
+            '참고용 정보이며 의학적 조언이 아니에요. 임신·수유 중이거나 질환이 있으면 전문가와 상담하세요.',
             style: TextStyle(color: AppColors.textSubtle, fontSize: 12),
           ),
         ],
