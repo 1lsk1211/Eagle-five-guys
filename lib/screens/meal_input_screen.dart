@@ -439,7 +439,8 @@ class _MealInputScreenState extends State<MealInputScreen> {
                       SwitchListTile(
                         key: const ValueKey('exclude-switch'),
                         value: _excludeOn,
-                        onChanged: (value) => setState(() => _excludeOn = value),
+                        onChanged: (value) =>
+                            setState(() => _excludeOn = value),
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           '빼고 싶은 재료',
@@ -556,7 +557,10 @@ class _PantryRow extends StatelessWidget {
                 ),
                 decoration: InputDecoration(
                   hintText: '기본량',
-                  hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                  hintStyle: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 13,
+                  ),
                   // suffixText는 칸이 비어 있으면 숨겨져서, 늘 보이게 아이콘 자리에 둠
                   suffixIcon: Padding(
                     padding: const EdgeInsets.only(right: 12),

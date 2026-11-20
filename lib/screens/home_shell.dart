@@ -427,10 +427,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         body: SafeArea(
           child: Column(
             children: [
-              _Header(
-                onSearch: _openSearch,
-                onAlerts: _openAlerts,
-              ),
+              _Header(onSearch: _openSearch, onAlerts: _openAlerts),
               // 메뉴 바는 화면 위에 떠 있고 뒤로 콘텐츠가 비쳐 보임.
               // 각 화면은 맨 아래에 kFloatingNavSpace만큼 여백을 둠
               Expanded(
@@ -543,10 +540,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
 /// 맨 위 머리글 (오늘 날짜 + 앱 이름 + 검색 + 알림)
 class _Header extends StatelessWidget {
-  const _Header({
-    required this.onSearch,
-    required this.onAlerts,
-  });
+  const _Header({required this.onSearch, required this.onAlerts});
 
   final VoidCallback onSearch;
   final VoidCallback onAlerts;

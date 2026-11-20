@@ -200,9 +200,7 @@ void main() {
     expect(find.byTooltip('관심 식재료에 추가'), findsOneWidget);
   });
 
-  testWidgets('홈: 근처 제철과 곧 끝나는 제철 네모, 누르면 각 화면으로', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('홈: 근처 제철과 곧 끝나는 제철 네모, 누르면 각 화면으로', (WidgetTester tester) async {
     await tester.pumpWidget(SeasonalTableApp(initialDate: fixedDate));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-홈')));
@@ -228,9 +226,7 @@ void main() {
     expect(find.byTooltip('다음 달').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('좁은 폰(320)·큰 글씨(1.3배)에서도 홈이 안 깨짐', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('좁은 폰(320)·큰 글씨(1.3배)에서도 홈이 안 깨짐', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(320, 1400);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
