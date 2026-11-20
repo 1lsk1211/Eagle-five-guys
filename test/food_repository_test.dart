@@ -24,25 +24,133 @@ void main() {
   };
 
   group('FoodRepository', () {
-    test('saves rows and shows them again when offline', () async {
-      final cache = _MemoryCache();
-      final online = await FoodRepository(
-        loadRows: () async => [row],
-        cache: cache,
-      ).load();
-      expect(online.source, FoodDataSource.supabase);
+    test(
+      'first run downloads everything and saves it with the version',
+      () async {
+        final cache = _MemoryCache();
+        var downloads = 0;
+        final data = await FoodRepository(
+          loadRows: () async {
+            downloads++;
+            return [row];
+          },
+          loadVersion: () async => 3,
+          cache: cache,
+        ).load();
+        expect(data.source, FoodDataSource.supabase);
+        expect(data.offline, isFalse);
+        expect(downloads, 1);
+        expect(cache.saved?.version, 3);
+        expect(cache.saved?.rows, [row]);
+      },
+    );
 
-      final offline = await FoodRepository(
-        loadRows: () async => throw Exception('offline'),
+    test(
+      'later runs show the saved copy without waiting for the server',
+      () async {
+        final cache = _MemoryCache()..saved = CachedFoodRows([row], version: 3);
+        var downloads = 0;
+        final data = await FoodRepository(
+          loadRows: () async {
+            downloads++;
+            return [row];
+          },
+          loadVersion: () async => throw StateError('should not be called'),
+          cache: cache,
+        ).load();
+        expect(data.source, FoodDataSource.cached);
+        expect(data.offline, isFalse);
+        expect(data.notice, isNull);
+        expect(data.spots.single.id, 42120);
+        expect(downloads, 0);
+      },
+    );
+
+    test('refresh skips the download when the version is unchanged', () async {
+      final cache = _MemoryCache()..saved = CachedFoodRows([row], version: 3);
+      var downloads = 0;
+      final repository = FoodRepository(
+        loadRows: () async {
+          downloads++;
+          return [row];
+        },
+        loadVersion: () async => 3,
+        cache: cache,
+      );
+      final current = await repository.load();
+      expect(await repository.refresh(current), isNull);
+      expect(downloads, 0);
+    });
+
+    test('refresh downloads again when the version changed', () async {
+      final cache = _MemoryCache()..saved = CachedFoodRows([row], version: 3);
+      final repository = FoodRepository(
+        loadRows: () async => [
+          {...row, 'id': 43},
+        ],
+        loadVersion: () async => 4,
+        cache: cache,
+      );
+      final current = await repository.load();
+      final fresh = await repository.refresh(current);
+      expect(fresh?.source, FoodDataSource.supabase);
+      expect(fresh?.spots.single.id, 43120);
+      expect(cache.saved?.version, 4);
+      // 받은 뒤에는 같은 버전이니 다시 받지 않음
+      expect(await repository.refresh(fresh!), isNull);
+    });
+
+    test('an old saved copy without a version is downloaded once', () async {
+      final cache = _MemoryCache()..saved = CachedFoodRows([row]);
+      final repository = FoodRepository(
+        loadRows: () async => [row],
+        loadVersion: () async => 1,
+        cache: cache,
+      );
+      final fresh = await repository.refresh(await repository.load());
+      expect(fresh?.source, FoodDataSource.supabase);
+      expect(cache.saved?.version, 1);
+    });
+
+    test(
+      'refresh keeps the saved copy and marks offline without internet',
+      () async {
+        final cache = _MemoryCache()..saved = CachedFoodRows([row], version: 3);
+        var online = false;
+        final repository = FoodRepository(
+          loadRows: () async => [row],
+          loadVersion: () async => online ? 3 : throw Exception('offline'),
+          cache: cache,
+        );
+        final current = await repository.load();
+        final offline = await repository.refresh(current);
+        expect(offline?.source, FoodDataSource.cached);
+        expect(offline?.offline, isTrue);
+        expect(offline?.notice, isNotNull);
+        expect(
+          [for (final s in offline!.spots) s.id],
+          [for (final s in current.spots) s.id],
+        );
+        // 계속 끊겨 있으면 화면을 또 바꾸지 않음
+        expect(await repository.refresh(offline), isNull);
+
+        // 인터넷이 돌아오면 버전이 같아도 지도를 다시 켬
+        online = true;
+        final back = await repository.refresh(offline);
+        expect(back?.offline, isFalse);
+        expect(back?.notice, isNull);
+      },
+    );
+
+    test('still downloads when the version table is missing', () async {
+      final cache = _MemoryCache();
+      final data = await FoodRepository(
+        loadRows: () async => [row],
+        loadVersion: () async => throw Exception('relation does not exist'),
         cache: cache,
       ).load();
-      expect(offline.source, FoodDataSource.cached);
-      expect(offline.offline, isTrue);
-      expect(online.offline, isFalse);
-      expect(
-        [for (final s in offline.spots) s.id],
-        [for (final s in online.spots) s.id],
-      );
+      expect(data.source, FoodDataSource.supabase);
+      expect(cache.saved?.version, isNull);
     });
 
     test('falls back to local data when nothing is cached', () async {
@@ -187,11 +295,12 @@ void main() {
 }
 
 class _MemoryCache implements FoodRowsCache {
-  List<Map<String, dynamic>>? rows;
+  CachedFoodRows? saved;
 
   @override
-  Future<List<Map<String, dynamic>>?> read() async => rows;
+  Future<CachedFoodRows?> read() async => saved;
 
   @override
-  Future<void> write(List<Map<String, dynamic>> rows) async => this.rows = rows;
+  Future<void> write(List<Map<String, dynamic>> rows, {int? version}) async =>
+      saved = CachedFoodRows(rows, version: version);
 }
