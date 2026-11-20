@@ -70,7 +70,6 @@ class MyScreen extends StatelessWidget {
         const PageTitle(
           title: 'MY',
           semanticsLabel: '내 정보',
-          subtitle: '제철밥상을 더 편하게 이용해 보세요.',
         ),
         const SizedBox(height: 16),
         ListenableBuilder(
