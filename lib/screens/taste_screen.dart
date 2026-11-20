@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/feedback_uploader.dart';
 import '../data/taste_model.dart';
 import '../theme.dart';
 import '../utils/meal_features.dart';
@@ -7,16 +8,23 @@ import '../widgets/common.dart';
 
 /// "AI가 배우는 중" 화면: 내 취향 가중치와 학습 기록
 class TasteScreen extends StatelessWidget {
-  const TasteScreen({super.key, required this.taste});
+  const TasteScreen({super.key, required this.taste, this.feedback});
 
   final TasteModel taste;
+
+  /// 초기화할 때 서버·폰에 모아 둔 평가 기록도 같이 지우려고 씀
+  final FeedbackUploader? feedback;
 
   Future<void> _confirmReset(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('취향 초기화'),
-        content: const Text('지금까지 배운 취향을 모두 지울까요?'),
+        content: Text(
+          feedback?.signedIn ?? false
+              ? '지금까지 배운 취향을 모두 지울까요?\n이 계정에 저장된 평가 기록도 함께 지워져요.'
+              : '지금까지 배운 취향을 모두 지울까요?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -29,7 +37,20 @@ class TasteScreen extends StatelessWidget {
         ],
       ),
     );
-    if (ok == true) await taste.reset();
+    if (ok != true) return;
+    // 서버 기록을 먼저 지움. 못 지우면 폰 취향도 그대로 둠 (지워도 서버 기록으로 되살아나서)
+    final cleared = await feedback?.clearAll() ?? true;
+    if (!cleared) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('인터넷 연결 후 다시 시도해 주세요. 아직 아무것도 안 지웠어요.'),
+          ),
+        );
+      }
+      return;
+    }
+    await taste.reset();
   }
 
   /// 앞 [n]개, 뒤 [n]개의 👍 비율 (학습되면 뒤가 더 높아야 함)
@@ -185,7 +206,9 @@ class TasteScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               OutlinedButton(
-                onPressed: taste.feedbackCount == 0
+                // 폰엔 기록이 없어도 로그인했으면 서버 기록을 지울 수 있게
+                onPressed:
+                    taste.feedbackCount == 0 && !(feedback?.signedIn ?? false)
                     ? null
                     : () => _confirmReset(context),
                 style: OutlinedButton.styleFrom(

@@ -375,7 +375,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   void _openTaste() => Navigator.of(
     context,
-  ).push<void>(MaterialPageRoute(builder: (_) => TasteScreen(taste: _taste)));
+  ).push<void>(
+    MaterialPageRoute(
+      builder: (_) => TasteScreen(taste: _taste, feedback: _feedback),
+    ),
+  );
 
   Future<void> _openSaved(FoodData data) async {
     final spot = await Navigator.of(context).push<FoodSpot>(
@@ -462,8 +466,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     right: 0,
                     child: _Header(
                       topInset: topInset,
-                      // 지도 위에선 바탕 없이 지도가 비쳐 보이게
-                      transparent: onMap,
+                      // 지도 위에선 아래 모서리를 둥글게 + 그림자 (떠 있는 판처럼)
+                      floating: onMap,
                       onSearch: _openSearch,
                       onAlerts: _openAlerts,
                     ),
@@ -546,6 +550,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           // 서버에 못 닿았으면 카카오 지도도 못 불러오니 앱에 그린 지도 사용
           offline: data.offline,
           topInset: top,
+          active: _tabIndex == _mapTab,
         ),
         Padding(
           padding: EdgeInsets.only(top: top),
@@ -575,7 +580,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 class _Header extends StatelessWidget {
   const _Header({
     required this.topInset,
-    required this.transparent,
+    required this.floating,
     required this.onSearch,
     required this.onAlerts,
   });
@@ -583,15 +588,21 @@ class _Header extends StatelessWidget {
   /// 상태 표시줄 높이
   final double topInset;
 
-  /// 지도 탭이면 바탕 없이
-  final bool transparent;
+  /// 지도 탭이면 아래가 둥근 떠 있는 판
+  final bool floating;
   final VoidCallback onSearch;
   final VoidCallback onAlerts;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: transparent ? Colors.transparent : AppColors.background,
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: floating
+            ? const BorderRadius.vertical(bottom: Radius.circular(22))
+            : null,
+        boxShadow: floating ? cardShadow : null,
+      ),
       padding: EdgeInsets.only(top: topInset),
       child: SizedBox(
         height: kHeaderHeight,

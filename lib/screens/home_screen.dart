@@ -385,10 +385,7 @@ class _AiChefCardState extends State<_AiChefCard> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            'AI 셰프에게 뭐든 물어봐요',
-            style: _cardTitleStyle.copyWith(color: ink),
-          ),
+          Text('AI 셰프에게 뭐든 물어봐요', style: _cardTitleStyle.copyWith(color: ink)),
           const SizedBox(height: 4),
           Text(
             '레시피, 손질법, 보관법까지',
@@ -551,7 +548,6 @@ class _StatCard extends StatelessWidget {
     required this.name,
     required this.semanticLabel,
     required this.onTap,
-    this.warm = false,
     this.badge,
   });
 
@@ -563,9 +559,6 @@ class _StatCard extends StatelessWidget {
   final String name;
   final String semanticLabel;
   final VoidCallback onTap;
-
-  /// 연한 세이지 바탕 + 살구 배지 (곧 끝나는 제철)
-  final bool warm;
 
   /// 큰 숫자 오른쪽 작은 배지 (D-10)
   final String? badge;
@@ -581,7 +574,7 @@ class _StatCard extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: warm ? AppColors.sageSoft : AppColors.card,
+        color: AppColors.card,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: Ink(
@@ -589,7 +582,7 @@ class _StatCard extends StatelessWidget {
             key: cardKey,
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 12, 14),
+              padding: const EdgeInsets.fromLTRB(18, 12, 12, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -615,7 +608,7 @@ class _StatCard extends StatelessWidget {
                         Icon(
                           Icons.chevron_right_rounded,
                           size: 20,
-                          color: warm ? AppColors.textMuted : AppColors.chevron,
+                          color: AppColors.chevron,
                         ),
                       ],
                     ),
@@ -639,13 +632,13 @@ class _StatCard extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.apricotSoft,
+                              color: AppColors.badgeSoft,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               text,
                               style: TextStyle(
-                                color: AppColors.apricotInk,
+                                color: AppColors.badgeInk,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: const [
@@ -786,7 +779,6 @@ class _EndingCard extends StatelessWidget {
     return _StatCard(
       cardKey: const ValueKey('ending-card'),
       title: '곧 끝나는 제철',
-      warm: true,
       big: _BigNumber('${ending.length}', '가지', color: AppColors.textStrong),
       badge: ending.isEmpty ? null : badge,
       name: name,

@@ -63,15 +63,11 @@ abstract final class AppColors {
   static Color get beigeBorder =>
       dark ? const Color(0xFF4A443B) : const Color(0xFFD9CCB8);
 
-  // 곧 끝나는 제철 카드: 연한 세이지 바탕 + 진한 글자
-  static Color get sageSoft =>
-      dark ? const Color(0xFF283024) : const Color(0xFFDDE5D4);
-
-  // 살구 포인트 (D-10 배지)
-  static Color get apricotSoft =>
-      dark ? const Color(0xFF4A2E20) : const Color(0xFFF6D9C8);
-  static Color get apricotInk =>
-      dark ? const Color(0xFFF2B79A) : const Color(0xFF8A3F1C);
+  // D-10 배지: 연한 세이지 바탕 + 진한 초록 글자
+  static Color get badgeSoft =>
+      dark ? const Color(0xFF2A3125) : const Color(0xFFE3EADB);
+  static Color get badgeInk =>
+      dark ? const Color(0xFFB8CFA8) : const Color(0xFF3F5236);
 
   static Color get neutralSoft => _c.neutralSoft; // 회색 배지·꺼진 달 칸
 

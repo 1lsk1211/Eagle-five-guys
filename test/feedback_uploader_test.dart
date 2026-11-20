@@ -162,4 +162,66 @@ void main() {
     expect(rows.map((r) => r['menu_name']), ['두부조림', '가지볶음']);
     expect(rows.first['rating'], -1);
   });
+
+  test('취향 초기화: 서버의 내 기록과 폰에 모아 둔 것을 지움', () async {
+    final deleted = <String>[];
+    var sent = 0;
+    var online = false;
+    final uploader = FeedbackUploader(
+      userId: () => 'user-1',
+      insert: (rows) async {
+        if (!online) throw Exception('offline');
+        sent += rows.length;
+      },
+      deleteAll: (userId) async => deleted.add(userId),
+    );
+    // 인터넷 없을 때 눌러서 폰에 쌓인 것
+    await uploader.record(
+      menuName: '가지볶음',
+      ingredients: ['가지'],
+      kind: FeedbackKind.dislike,
+    );
+
+    expect(await uploader.clearAll(), isTrue);
+    expect(deleted, ['user-1']);
+
+    // 지운 뒤엔 예전 것이 다시 올라가지 않음
+    online = true;
+    await uploader.flush();
+    expect(sent, 0);
+  });
+
+  test('취향 초기화: 서버에서 못 지우면 false, 폰에 모아 둔 것도 그대로', () async {
+    var sent = 0;
+    var online = false;
+    final uploader = FeedbackUploader(
+      userId: () => 'user-1',
+      insert: (rows) async {
+        if (!online) throw Exception('offline');
+        sent += rows.length;
+      },
+      deleteAll: (_) async => throw Exception('offline'),
+    );
+    await uploader.record(
+      menuName: '가지볶음',
+      ingredients: ['가지'],
+      kind: FeedbackKind.dislike,
+    );
+
+    expect(await uploader.clearAll(), isFalse);
+    online = true;
+    await uploader.flush();
+    expect(sent, 1);
+  });
+
+  test('로그인 안 했으면 서버는 안 건드리고 폰만 지움', () async {
+    var calls = 0;
+    final uploader = FeedbackUploader(
+      userId: () => null,
+      deleteAll: (_) async => calls++,
+    );
+    expect(uploader.signedIn, isFalse);
+    expect(await uploader.clearAll(), isTrue);
+    expect(calls, 0);
+  });
 }

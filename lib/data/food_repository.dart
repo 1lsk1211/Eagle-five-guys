@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/food_spot.dart';
@@ -40,10 +41,10 @@ class PrefsFoodRowsCache implements FoodRowsCache {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_rowsKey);
       if (raw == null) return null;
-      return CachedFoodRows([
-        for (final row in jsonDecode(raw) as List)
-          Map<String, dynamic>.from(row as Map),
-      ], version: prefs.getInt(_versionKey));
+      return CachedFoodRows(
+        await _offMainThread(raw.length > _bigJson, _decodeRows, raw),
+        version: prefs.getInt(_versionKey),
+      );
     } catch (_) {
       return null;
     }
@@ -54,7 +55,10 @@ class PrefsFoodRowsCache implements FoodRowsCache {
     try {
       final prefs = await SharedPreferences.getInstance();
       // 행을 먼저 저장. 중간에 실패해도 버전이 옛 값이라 다음에 다시 받음
-      await prefs.setString(_rowsKey, jsonEncode(rows));
+      await prefs.setString(
+        _rowsKey,
+        await _offMainThread(rows.length > _bigRows, jsonEncode, rows),
+      );
       if (version == null) {
         await prefs.remove(_versionKey);
       } else {
@@ -65,6 +69,22 @@ class PrefsFoodRowsCache implements FoodRowsCache {
     }
   }
 }
+
+/// 이보다 크면 다른 스레드(isolate)에서 처리. 음식 2천 개쯤을 화면 그리는 스레드에서
+/// 풀면 화면이 몇 초씩 멈춰서. 작으면(테스트 등) 그냥 바로 처리
+const _bigRows = 300;
+const _bigJson = 100000;
+
+Future<R> _offMainThread<Q, R>(bool big, R Function(Q) work, Q input) async =>
+    big ? compute(work, input) : work(input);
+
+List<Map<String, dynamic>> _decodeRows(String raw) => [
+  for (final row in jsonDecode(raw) as List)
+    Map<String, dynamic>.from(row as Map),
+];
+
+List<FoodSpot> _spotsFromRows(List<Map<String, dynamic>> rows) =>
+    rows.expand(spotsFromFoodRow).toList();
 
 class FoodData {
   const FoodData(this.spots, this.source, {this.notice, this.offline = false});
@@ -214,7 +234,11 @@ class FoodRepository {
         }
       }
       final rows = await loadRows();
-      final spots = rows.expand(spotsFromFoodRow).toList();
+      final spots = await _offMainThread(
+        rows.length > _bigRows,
+        _spotsFromRows,
+        rows,
+      );
       if (spots.isEmpty) {
         return const FoodData(
           localFoodSpots,
@@ -248,7 +272,11 @@ class FoodRepository {
   Future<FoodData?> _loadCached() async {
     final cached = await _cache?.read();
     if (cached == null) return null;
-    final spots = cached.rows.expand(spotsFromFoodRow).toList();
+    final spots = await _offMainThread(
+      cached.rows.length > _bigRows,
+      _spotsFromRows,
+      cached.rows,
+    );
     if (spots.isEmpty) return null;
     _version = cached.version;
     return FoodData(spots, FoodDataSource.cached);
