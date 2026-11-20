@@ -102,7 +102,6 @@ class MyScreen extends StatelessWidget {
           builder: (context, _) {
             final on = alerts.enabled;
             return _AlertPromo(
-              names: savedFoods.savedIn(data.spots),
               enabled: on,
               // 켜져 있으면 알림 화면으로, 꺼져 있으면 바로 켜기
               onPressed: on ? onOpenAlerts : onTurnOnAlerts,
@@ -399,13 +398,7 @@ class _StatBox extends StatelessWidget {
 
 /// 감빛 그라데이션 안내 카드: 관심 식재료 제철 알림 켜기
 class _AlertPromo extends StatelessWidget {
-  const _AlertPromo({
-    required this.names,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final List<FoodSpot> names;
+  const _AlertPromo({required this.enabled, required this.onPressed});
 
   /// 알림이 켜져 있는지
   final bool enabled;
@@ -413,13 +406,8 @@ class _AlertPromo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final picks = {for (final s in names) s.groupName}.take(2).toList();
-    final target = picks.isEmpty ? '관심 식재료의' : picks.join('·');
-    final subtitle = enabled
-        ? '$target 제철이 시작되면 알려 드리고 있어요'
-        : '$target 제철이 시작되면 알려 드려요';
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
+      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         // 홈 강조 카드와 같은 감빛 그라데이션
@@ -430,23 +418,20 @@ class _AlertPromo extends StatelessWidget {
           colors: [AppColors.warm, AppColors.warmStrong],
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      // 제목은 왼쪽, 버튼은 오른쪽에 한 줄로 (한쪽에 안 몰리게)
+      child: Row(
         children: [
-          const Text(
-            '관심 식재료 제철 알림',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+          const Expanded(
+            child: Text(
+              '관심 식재료 제철 알림',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(color: Colors.white, fontSize: 12),
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(width: 12),
           FilledButton(
             onPressed: onPressed,
             style: FilledButton.styleFrom(
@@ -454,6 +439,7 @@ class _AlertPromo extends StatelessWidget {
               foregroundColor: AppColors.warmDeep,
               textStyle: const TextStyle(fontWeight: FontWeight.w800),
               minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               tapTargetSize: MaterialTapTargetSize.padded,
             ),
             child: Row(

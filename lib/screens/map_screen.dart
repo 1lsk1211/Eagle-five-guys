@@ -28,6 +28,7 @@ class MapScreen extends StatefulWidget {
     this.focusRequest = 0,
     this.resetRequest = 0,
     this.offline = false,
+    this.topInset = 0,
   });
 
   final DateTime selectedDate;
@@ -53,6 +54,9 @@ class MapScreen extends StatefulWidget {
   /// 인터넷이 끊겨서 카카오 지도를 못 불러오면 true. 앱에 그린 지도로 대신 보여줌
   final bool offline;
 
+  /// 지도는 화면 맨 위까지 깔리고, 이만큼(상태 표시줄 + 머리글) 아래부터 달력을 띄움
+  final double topInset;
+
   @override
   State<MapScreen> createState() => _MapScreenState();
 }
@@ -72,6 +76,19 @@ class _MapScreenState extends State<MapScreen> {
   bool _refreshing = false;
   bool _refreshPending = false;
   int _zoomLevel = _koreaLevel;
+
+  /// 위에 떠 있는 달력·분류 묶음. 그린 지도를 이 아래에 두려고 높이를 잼
+  final _topOverlayKey = GlobalKey();
+  double _topOverlayBottom = 0;
+
+  void _measureTopOverlay() {
+    final box = _topOverlayKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final bottom = widget.topInset + box.size.height;
+    if ((bottom - _topOverlayBottom).abs() > 1) {
+      setState(() => _topOverlayBottom = bottom);
+    }
+  }
 
   bool get _useLiveMap => KakaoConfig.useLiveMap && !widget.offline;
 
@@ -148,48 +165,69 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _measureTopOverlay();
+    });
+    // 지도는 화면 끝까지 깔고, 달력·분류·날짜는 그 위에 떠 있게 (잘린 선 없음)
+    return Stack(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-          child: WeekStrip(
-            selectedDate: widget.selectedDate,
-            today: widget.today,
-            onChanged: widget.onDateChanged,
-          ),
-        ),
-        Expanded(
-          child: Stack(
+        Positioned.fill(child: _buildMap()),
+        Positioned(
+          top: widget.topInset,
+          left: 0,
+          right: 0,
+          child: Column(
+            key: _topOverlayKey,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Positioned.fill(child: _buildMap()),
-              Positioned(
-                top: 6,
-                left: 0,
-                right: 0,
-                child: _buildCategoryFilter(),
-              ),
-              Positioned(
-                left: 16,
-                right: 16,
-                // 떠 있는 메뉴 바 바로 위
-                bottom: kFloatingNavSpace,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        _buildListButton(),
-                        if (_useLiveMap) ...[
-                          const SizedBox(width: 8),
-                          _buildResetViewButton(),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    _buildSelectedCard(),
-                  ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: .14),
+                        blurRadius: 14,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: WeekStrip(
+                    selectedDate: widget.selectedDate,
+                    today: widget.today,
+                    onChanged: widget.onDateChanged,
+                  ),
                 ),
               ),
+              _buildCategoryFilter(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                child: _buildDatePill(),
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          left: 16,
+          right: 16,
+          // 떠 있는 메뉴 바 바로 위
+          bottom: kFloatingNavSpace,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _buildListButton(),
+                  if (_useLiveMap) ...[
+                    const SizedBox(width: 8),
+                    _buildResetViewButton(),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 10),
+              _buildSelectedCard(),
             ],
           ),
         ),
@@ -199,36 +237,36 @@ class _MapScreenState extends State<MapScreen> {
 
   Widget _buildMap() {
     return ClipRect(
-      child: Stack(
+      child: _useLiveMap
+          ? _buildKakaoMap()
+          // 그린 지도는 위에 뜬 달력에 안 가리게 그 아래부터
+          : Padding(
+              padding: EdgeInsets.only(top: _topOverlayBottom),
+              child: _buildPrototypeMap(),
+            ),
+    );
+  }
+
+  /// 몇 월 며칠 제철 지도인지 알려 주는 작은 알약
+  Widget _buildDatePill() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.card.withValues(alpha: .92),
+        borderRadius: BorderRadius.circular(100),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Positioned.fill(
-            child: _useLiveMap ? _buildKakaoMap() : _buildPrototypeMap(),
-          ),
-          Positioned(
-            top: 60,
-            left: 16,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppColors.card.withValues(alpha: .92),
-                borderRadius: BorderRadius.circular(100),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.event_rounded, size: 14, color: AppColors.primary),
-                  const SizedBox(width: 5),
-                  Text(
-                    '${widget.selectedDate.month}월 ${widget.selectedDate.day}일의 '
-                    '제철 지도 · ${widget.spots.length}곳',
-                    style: TextStyle(
-                      color: AppColors.textBody,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+          Icon(Icons.event_rounded, size: 14, color: AppColors.primary),
+          const SizedBox(width: 5),
+          Text(
+            '${widget.selectedDate.month}월 ${widget.selectedDate.day}일의 '
+            '제철 지도 · ${widget.spots.length}곳',
+            style: TextStyle(
+              color: AppColors.textBody,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

@@ -424,49 +424,72 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
       child: Scaffold(
+        // 지도 탭은 지도가 상태 표시줄·머리글 뒤까지 깔려서 위쪽을 직접 챙김
         body: SafeArea(
-          child: Column(
-            children: [
-              _Header(onSearch: _openSearch, onAlerts: _openAlerts),
-              // 메뉴 바는 화면 위에 떠 있고 뒤로 콘텐츠가 비쳐 보임.
-              // 각 화면은 맨 아래에 kFloatingNavSpace만큼 여백을 둠
-              Expanded(
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: FutureBuilder<FoodData>(
-                        future: _dataFuture,
-                        builder: (context, snapshot) {
-                          final data = snapshot.data;
-                          if (data == null) {
-                            return const Center(
+          top: false,
+          child: Builder(
+            builder: (context) {
+              final topInset = MediaQuery.paddingOf(context).top;
+              final onMap = _tabIndex == _mapTab;
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: FutureBuilder<FoodData>(
+                      future: _dataFuture,
+                      builder: (context, snapshot) {
+                        final data = snapshot.data;
+                        if (data == null) {
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              top: topInset + kHeaderHeight,
+                            ),
+                            child: const Center(
                               child: CircularProgressIndicator(),
-                            );
-                          }
-                          return _buildTabs(data);
-                        },
-                      ),
+                            ),
+                          );
+                        }
+                        return MediaQuery.removePadding(
+                          context: context,
+                          removeTop: true,
+                          child: _buildTabs(data, topInset + kHeaderHeight),
+                        );
+                      },
                     ),
-                    Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: 12,
-                      child: _BottomNavigation(
-                        currentIndex: _tabIndex,
-                        onTap: _onNavTap,
-                      ),
+                  ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: _Header(
+                      topInset: topInset,
+                      // 지도 위에선 바탕 없이 지도가 비쳐 보이게
+                      transparent: onMap,
+                      onSearch: _openSearch,
+                      onAlerts: _openAlerts,
                     ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                  // 메뉴 바는 화면 위에 떠 있고 뒤로 콘텐츠가 비쳐 보임.
+                  // 각 화면은 맨 아래에 kFloatingNavSpace만큼 여백을 둠
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 12,
+                    child: _BottomNavigation(
+                      currentIndex: _tabIndex,
+                      onTap: _onNavTap,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
     );
   }
 
-  Widget _buildTabs(FoodData data) {
+  /// [top] = 머리글 아래 위치. 지도 말고 다른 탭은 그 아래부터 시작
+  Widget _buildTabs(FoodData data, double top) {
     final month = _selectedDate.month;
     final seasonal = filterSpots(data.spots, month: month);
     final visibleOnMap = filterSpots(
@@ -480,27 +503,33 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return IndexedStack(
       index: _tabIndex,
       children: [
-        HomeScreen(
-          selectedDate: _selectedDate,
-          today: _today,
-          onDateChanged: _setDate,
-          seasonalSpots: seasonal,
-          onShowDetails: _showDetails,
-          onOpenCalendar: () => setState(() => _tabIndex = _calendarTab),
-          onAskChef: (question) => _askChef(question, seasonal),
-          onOpenMealPlan: () => _openMealPlan(data),
-          onOpenNearby: () => _openNearby(seasonal),
-          nearest: _nearest(seasonal),
-          scrollController: _tabScrolls[0],
-          shuffleSeed: _shuffleSeed,
+        Padding(
+          padding: EdgeInsets.only(top: top),
+          child: HomeScreen(
+            selectedDate: _selectedDate,
+            today: _today,
+            onDateChanged: _setDate,
+            seasonalSpots: seasonal,
+            onShowDetails: _showDetails,
+            onOpenCalendar: () => setState(() => _tabIndex = _calendarTab),
+            onAskChef: (question) => _askChef(question, seasonal),
+            onOpenMealPlan: () => _openMealPlan(data),
+            onOpenNearby: () => _openNearby(seasonal),
+            nearest: _nearest(seasonal),
+            scrollController: _tabScrolls[0],
+            shuffleSeed: _shuffleSeed,
+          ),
         ),
-        CalendarScreen(
-          selectedDate: _selectedDate,
-          today: _today,
-          onDateChanged: _setDate,
-          seasonalSpots: seasonal,
-          onShowDetails: _showDetails,
-          scrollController: _tabScrolls[_calendarTab],
+        Padding(
+          padding: EdgeInsets.only(top: top),
+          child: CalendarScreen(
+            selectedDate: _selectedDate,
+            today: _today,
+            onDateChanged: _setDate,
+            seasonalSpots: seasonal,
+            onShowDetails: _showDetails,
+            scrollController: _tabScrolls[_calendarTab],
+          ),
         ),
         MapScreen(
           selectedDate: _selectedDate,
@@ -516,22 +545,26 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           resetRequest: _mapResetRequest,
           // 서버에 못 닿았으면 카카오 지도도 못 불러오니 앱에 그린 지도 사용
           offline: data.offline,
+          topInset: top,
         ),
-        MyScreen(
-          data: data,
-          savedFoods: _savedFoods,
-          onOpenSaved: () => _openSaved(data),
-          onShowDetails: _showDetails,
-          month: month,
-          account: _account,
-          themeMode: widget.themeMode,
-          bodyProfile: _bodyProfile,
-          onEditProfile: _openProfile,
-          onOpenTaste: _openTaste,
-          alerts: _alerts,
-          onOpenAlerts: _openAlerts,
-          onTurnOnAlerts: _turnOnAlerts,
-          scrollController: _tabScrolls[3],
+        Padding(
+          padding: EdgeInsets.only(top: top),
+          child: MyScreen(
+            data: data,
+            savedFoods: _savedFoods,
+            onOpenSaved: () => _openSaved(data),
+            onShowDetails: _showDetails,
+            month: month,
+            account: _account,
+            themeMode: widget.themeMode,
+            bodyProfile: _bodyProfile,
+            onEditProfile: _openProfile,
+            onOpenTaste: _openTaste,
+            alerts: _alerts,
+            onOpenAlerts: _openAlerts,
+            onTurnOnAlerts: _turnOnAlerts,
+            scrollController: _tabScrolls[3],
+          ),
         ),
       ],
     );
@@ -540,36 +573,56 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
 /// 맨 위 머리글 (오늘 날짜 + 앱 이름 + 검색 + 알림)
 class _Header extends StatelessWidget {
-  const _Header({required this.onSearch, required this.onAlerts});
+  const _Header({
+    required this.topInset,
+    required this.transparent,
+    required this.onSearch,
+    required this.onAlerts,
+  });
 
+  /// 상태 표시줄 높이
+  final double topInset;
+
+  /// 지도 탭이면 바탕 없이
+  final bool transparent;
   final VoidCallback onSearch;
   final VoidCallback onAlerts;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.background,
-      padding: const EdgeInsets.fromLTRB(20, 10, 12, 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              container: true,
-              header: true,
-              child: Text(
-                '제철밥상',
-                style: TextStyle(
-                  color: AppColors.textStrong,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
+      color: transparent ? Colors.transparent : AppColors.background,
+      padding: EdgeInsets.only(top: topInset),
+      child: SizedBox(
+        height: kHeaderHeight,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  container: true,
+                  header: true,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '제철밥상',
+                      style: TextStyle(
+                        color: AppColors.textStrong,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              _headerButton(Icons.search_rounded, '검색', onSearch),
+              _headerButton(Icons.notifications_none_rounded, '알림', onAlerts),
+            ],
           ),
-          _headerButton(Icons.search_rounded, '검색', onSearch),
-          _headerButton(Icons.notifications_none_rounded, '알림', onAlerts),
-        ],
+        ),
       ),
     );
   }
@@ -718,7 +771,7 @@ class _NavItem extends StatelessWidget {
               boxShadow: selected
                   ? const [
                       BoxShadow(
-                        color: Color(0x59C3410D),
+                        color: Color(0x5958704C),
                         blurRadius: 12,
                         offset: Offset(0, 4),
                       ),
