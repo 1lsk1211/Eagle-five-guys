@@ -84,8 +84,11 @@ class TasteScreen extends StatelessWidget {
             for (final e in ranked.take(5))
               if (e.value > 0) e,
           ];
+          // "양 많은 메뉴"는 취향이라기보다 칼로리 계산 결과라서 덜 좋아하는 것에선 뺌
           final dislikes = [
-            for (final e in ranked.reversed.take(5))
+            for (final e in ranked.reversed.where(
+              (e) => e.key != 'nut:energy',
+            ).take(5))
               if (e.value < 0) e,
           ];
           final maxAbs = ranked.fold<double>(
@@ -172,33 +175,6 @@ class TasteScreen extends StatelessWidget {
                     else
                       for (final e in dislikes)
                         _WeightBar(entry: e, maxAbs: maxAbs),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _Title('최근에 배운 것'),
-                    const SizedBox(height: 6),
-                    if (taste.recentChanges.isEmpty)
-                      const _Empty()
-                    else
-                      for (final c in taste.recentChanges.take(6))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          child: Text(
-                            '${featureLabel(c.feature)} 선호 ${c.delta >= 0 ? '+' : '−'}${c.delta.abs().toStringAsFixed(2)}',
-                            style: TextStyle(
-                              color: c.delta >= 0
-                                  ? AppColors.successDeep
-                                  : AppColors.primaryDeep,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
                   ],
                 ),
               ),
