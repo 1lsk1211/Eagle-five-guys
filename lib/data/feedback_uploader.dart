@@ -9,6 +9,9 @@ import 'taste_model.dart';
 /// 서버에 보내는 방법 (테스트에서 가짜로 바꿔 끼움)
 typedef FeedbackInsert = Future<void> Function(List<Map<String, Object>> rows);
 
+/// 서버에서 내 평가 기록 전부 지우기 (테스트에서 가짜로 바꿔 끼움)
+typedef FeedbackDeleteAll = Future<void> Function(String userId);
+
 /// 👍/👎를 서버 `meal_feedback` 표에 보내기
 ///
 /// 서버 표: user_id, menu_name(1~40자), ingredients(재료 이름 배열, 20개까지), rating(+1/-1).
@@ -16,9 +19,13 @@ typedef FeedbackInsert = Future<void> Function(List<Map<String, Object>> rows);
 /// 좋아하는/싫어하는 재료를 배워서 식단 추천에 씀.
 /// 인터넷이 없으면 폰에 모아 뒀다가 다음에 다시 보냄
 class FeedbackUploader {
-  FeedbackUploader({String? Function()? userId, FeedbackInsert? insert})
-    : _userId = userId ?? _currentUserId,
-      _insert = insert ?? _insertToSupabase;
+  FeedbackUploader({
+    String? Function()? userId,
+    FeedbackInsert? insert,
+    FeedbackDeleteAll? deleteAll,
+  }) : _userId = userId ?? _currentUserId,
+       _insert = insert ?? _insertToSupabase,
+       _deleteAll = deleteAll ?? _deleteAllFromSupabase;
 
   static const table = 'meal_feedback';
   static const _queueKey = 'meal_feedback_queue_v2';
@@ -33,6 +40,10 @@ class FeedbackUploader {
 
   final String? Function() _userId;
   final FeedbackInsert _insert;
+  final FeedbackDeleteAll _deleteAll;
+
+  /// 로그인했는지 (서버에도 기록이 남는지)
+  bool get signedIn => _userId() != null;
 
   static String? _currentUserId() => SupabaseService.isInitialized
       ? SupabaseService.client.auth.currentUser?.id
@@ -46,6 +57,38 @@ class FeedbackUploader {
           .from(table)
           .upsert(rows, onConflict: 'user_id,menu_name')
           .timeout(const Duration(seconds: 10));
+
+  /// 본인 행 삭제 정책(meal_feedback_delete_own)이 있어서 내 것만 지워짐
+  static Future<void> _deleteAllFromSupabase(String userId) => SupabaseService
+      .client
+      .from(table)
+      .delete()
+      .eq('user_id', userId)
+      .timeout(const Duration(seconds: 10));
+
+  /// 취향 초기화할 때: 서버의 내 기록과 폰에 모아 둔 것까지 전부 지움
+  ///
+  /// 서버 기록이 남아 있으면 서버가 그걸로 옛 취향을 다시 계산해서,
+  /// 초기화해도 옛 취향이 되살아남. 서버에서 못 지우면 false (아무것도 안 지움)
+  Future<bool> clearAll() async {
+    final userId = _userId();
+    if (userId != null) {
+      try {
+        await _deleteAll(userId);
+      } catch (error) {
+        debugPrint('Failed to delete feedback: $error');
+        return false;
+      }
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_queueKey);
+      await prefs.remove(_oldQueueKey);
+    } catch (error) {
+      debugPrint('Failed to clear feedback queue: $error');
+    }
+    return true;
+  }
 
   /// 피드백 하나 기록하고 보내 보기. 로그인 안 했으면 아무것도 안 함
   Future<void> record({

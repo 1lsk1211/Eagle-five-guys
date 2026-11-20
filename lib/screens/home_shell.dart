@@ -375,7 +375,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   void _openTaste() => Navigator.of(
     context,
-  ).push<void>(MaterialPageRoute(builder: (_) => TasteScreen(taste: _taste)));
+  ).push<void>(
+    MaterialPageRoute(
+      builder: (_) => TasteScreen(taste: _taste, feedback: _feedback),
+    ),
+  );
 
   Future<void> _openSaved(FoodData data) async {
     final spot = await Navigator.of(context).push<FoodSpot>(
