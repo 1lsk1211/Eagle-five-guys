@@ -635,13 +635,13 @@ class _StatCard extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.apricotSoft,
+                              color: AppColors.badgeSoft,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               text,
                               style: TextStyle(
-                                color: AppColors.apricotInk,
+                                color: AppColors.badgeInk,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: const [
