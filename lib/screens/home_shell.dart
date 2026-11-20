@@ -412,12 +412,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   });
 
   /// 선택한 핀이 지금 필터에 없으면 첫 번째 핀을 대신 보여줌
+  /// 지도에서 고른 음식. 처음엔 아무것도 안 고른 상태 (핀을 눌러야 카드가 뜸)
   FoodSpot? _resolveSelected(List<FoodSpot> visible) {
-    if (visible.isEmpty) return null;
-    return visible.firstWhere(
-      (spot) => spot.id == _selectedSpotId,
-      orElse: () => visible.first,
-    );
+    for (final spot in visible) {
+      if (spot.id == _selectedSpotId) return spot;
+    }
+    return null;
   }
 
   @override

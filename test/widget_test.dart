@@ -24,20 +24,26 @@ void main() {
 
     expect(find.text('제철밥상'), findsOneWidget);
     expect(find.text('2026년 10월'), findsOneWidget);
-    // 10월 제철 중 첫 번째 데이터
-    expect(find.text('평창 송어'), findsOneWidget);
+    // 10월 제철이 지도 핀으로 보임. 처음엔 아무것도 안 골라서 아래 카드가 없음
+    expect(find.text('송어'), findsOneWidget);
     expect(find.text('고랭지 배추'), findsNothing);
+    expect(find.text('평창 송어'), findsNothing);
+
+    // 핀을 누르면 그 음식 카드가 뜸
+    await tester.tap(find.text('송어'));
+    await tester.pumpAndSettle();
+    expect(find.text('평창 송어'), findsOneWidget);
 
     // 9월로 이동하면 9월 제철인 고랭지 배추가 지도에 나타남
     await tester.tap(find.text('28'));
     await tester.pumpAndSettle();
     expect(find.text('2026년 9월'), findsOneWidget);
-    expect(find.text('태백 고랭지 배추'), findsOneWidget);
+    expect(find.text('고랭지 배추'), findsOneWidget);
 
     // 카테고리 필터가 간이 지도에도 적용됨
     await tester.tap(find.text('과일'));
     await tester.pumpAndSettle();
-    expect(find.text('괴산 대추'), findsOneWidget);
+    expect(find.text('대추'), findsOneWidget);
     expect(find.text('고랭지 배추'), findsNothing);
   });
 

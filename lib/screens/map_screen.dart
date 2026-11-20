@@ -248,8 +248,11 @@ class _MapScreenState extends State<MapScreen> {
                   ],
                 ],
               ),
-              const SizedBox(height: 10),
-              _buildSelectedCard(),
+              // 핀을 골랐을 때만 카드. 보여줄 음식이 없으면 안내 카드
+              if (widget.selectedSpot != null || widget.spots.isEmpty) ...[
+                const SizedBox(height: 10),
+                _buildSelectedCard(),
+              ],
             ],
           ),
         ),
