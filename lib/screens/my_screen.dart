@@ -564,10 +564,14 @@ class _FavoriteFoods extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionTitle(
-          title: '관심 식재료 ${spots.length}',
-          action: '편집',
-          onAction: onEdit,
+        // 카드 오른쪽 여백이 0이라(가로 목록용) 편집 › 끝을 아래 상자 끝에 맞춤
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: SectionTitle(
+            title: '관심 식재료 ${spots.length}',
+            action: '편집',
+            onAction: onEdit,
+          ),
         ),
         const SizedBox(height: 6),
         if (spots.isEmpty)
