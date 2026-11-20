@@ -101,13 +101,16 @@ class HomeScreen extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // 내용이 짧은 근처 제철은 좁게, 이름이 긴 곧 끝나는 제철은 넓게 (2:3)
               if (onOpenNearby case final open?) ...[
                 Expanded(
+                  flex: 2,
                   child: _NearbyCard(nearest: nearest, onOpen: open),
                 ),
                 const SizedBox(width: 10),
               ],
               Expanded(
+                flex: 3,
                 child: _EndingCard(
                   ending: ending,
                   daysLeft: daysLeft,
