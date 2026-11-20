@@ -79,12 +79,15 @@ class _MapScreenState extends State<MapScreen> {
 
   /// 위에 떠 있는 달력·분류 묶음. 그린 지도를 이 아래에 두려고 높이를 잼
   final _topOverlayKey = GlobalKey();
+
+  /// 머리글 판과 달력 카드 사이 틈 (사이로 지도가 보임)
+  static const _overlayGap = 10.0;
   double _topOverlayBottom = 0;
 
   void _measureTopOverlay() {
     final box = _topOverlayKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
-    final bottom = widget.topInset + box.size.height;
+    final bottom = widget.topInset + _overlayGap + box.size.height;
     if ((bottom - _topOverlayBottom).abs() > 1) {
       setState(() => _topOverlayBottom = bottom);
     }
@@ -173,7 +176,7 @@ class _MapScreenState extends State<MapScreen> {
       children: [
         Positioned.fill(child: _buildMap()),
         Positioned(
-          top: widget.topInset,
+          top: widget.topInset + _overlayGap,
           left: 0,
           right: 0,
           child: Column(

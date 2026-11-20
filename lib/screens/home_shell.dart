@@ -462,8 +462,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     right: 0,
                     child: _Header(
                       topInset: topInset,
-                      // 지도 위에선 바탕 없이 지도가 비쳐 보이게
-                      transparent: onMap,
+                      // 지도 위에선 아래 모서리를 둥글게 + 그림자 (떠 있는 판처럼)
+                      floating: onMap,
                       onSearch: _openSearch,
                       onAlerts: _openAlerts,
                     ),
@@ -575,7 +575,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 class _Header extends StatelessWidget {
   const _Header({
     required this.topInset,
-    required this.transparent,
+    required this.floating,
     required this.onSearch,
     required this.onAlerts,
   });
@@ -583,15 +583,21 @@ class _Header extends StatelessWidget {
   /// 상태 표시줄 높이
   final double topInset;
 
-  /// 지도 탭이면 바탕 없이
-  final bool transparent;
+  /// 지도 탭이면 아래가 둥근 떠 있는 판
+  final bool floating;
   final VoidCallback onSearch;
   final VoidCallback onAlerts;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: transparent ? Colors.transparent : AppColors.background,
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: floating
+            ? const BorderRadius.vertical(bottom: Radius.circular(22))
+            : null,
+        boxShadow: floating ? cardShadow : null,
+      ),
       padding: EdgeInsets.only(top: topInset),
       child: SizedBox(
         height: kHeaderHeight,
