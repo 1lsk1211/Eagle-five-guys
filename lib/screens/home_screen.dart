@@ -551,7 +551,6 @@ class _StatCard extends StatelessWidget {
     required this.name,
     required this.semanticLabel,
     required this.onTap,
-    this.warm = false,
     this.badge,
   });
 
@@ -563,9 +562,6 @@ class _StatCard extends StatelessWidget {
   final String name;
   final String semanticLabel;
   final VoidCallback onTap;
-
-  /// 연한 세이지 바탕 + 살구 배지 (곧 끝나는 제철)
-  final bool warm;
 
   /// 큰 숫자 오른쪽 작은 배지 (D-10)
   final String? badge;
@@ -581,7 +577,7 @@ class _StatCard extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: warm ? AppColors.sageSoft : AppColors.card,
+        color: AppColors.card,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: Ink(
@@ -615,7 +611,7 @@ class _StatCard extends StatelessWidget {
                         Icon(
                           Icons.chevron_right_rounded,
                           size: 20,
-                          color: warm ? AppColors.textMuted : AppColors.chevron,
+                          color: AppColors.chevron,
                         ),
                       ],
                     ),
@@ -786,7 +782,6 @@ class _EndingCard extends StatelessWidget {
     return _StatCard(
       cardKey: const ValueKey('ending-card'),
       title: '곧 끝나는 제철',
-      warm: true,
       big: _BigNumber('${ending.length}', '가지', color: AppColors.textStrong),
       badge: ending.isEmpty ? null : badge,
       name: name,
