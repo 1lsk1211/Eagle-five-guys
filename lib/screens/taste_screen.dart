@@ -51,15 +51,6 @@ class TasteScreen extends StatelessWidget {
     await taste.reset();
   }
 
-  /// 앞 [n]개, 뒤 [n]개의 👍 비율 (학습되면 뒤가 더 높아야 함)
-  static (double?, double?) _rates(List<int> picks, int n) {
-    double? rate(Iterable<int> xs) =>
-        xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
-    if (picks.length < 2) return (rate(picks), null);
-    final half = picks.length < 2 * n ? picks.length ~/ 2 : n;
-    return (rate(picks.take(half)), rate(picks.skip(picks.length - half)));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -95,16 +86,10 @@ class TasteScreen extends StatelessWidget {
             0.01,
             (m, e) => e.value.abs() > m ? e.value.abs() : m,
           );
-          final (early, recent) = _rates(taste.firstPicks, 10);
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
             children: [
-              Text(
-                '식단 결과에서 👍·👎를 누를 때마다 폰 안에서 바로 학습해요.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-              ),
-              const SizedBox(height: 12),
               IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,36 +105,6 @@ class TasteScreen extends StatelessWidget {
                       child: _Stat(
                         value: '${(taste.alpha * 100).round()}%',
                         label: '취향 반영 정도',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _Title('첫 추천 👍 비율'),
-                    const SizedBox(height: 6),
-                    Text(
-                      early == null
-                          ? '아직 기록이 없어요.'
-                          : recent == null
-                          ? '처음 ${(early * 100).round()}% · 기록이 더 쌓이면 비교해요.'
-                          : '처음 ${(early * 100).round()}% → 최근 ${(recent * 100).round()}%',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '학습될수록 1순위 메뉴에 👍를 더 많이 받아야 해요.',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
                       ),
                     ),
                   ],
