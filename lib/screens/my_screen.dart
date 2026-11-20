@@ -102,7 +102,6 @@ class MyScreen extends StatelessWidget {
           builder: (context, _) {
             final on = alerts.enabled;
             return _AlertPromo(
-              names: savedFoods.savedIn(data.spots),
               enabled: on,
               // 켜져 있으면 알림 화면으로, 꺼져 있으면 바로 켜기
               onPressed: on ? onOpenAlerts : onTurnOnAlerts,
@@ -400,12 +399,9 @@ class _StatBox extends StatelessWidget {
 /// 감빛 그라데이션 안내 카드: 관심 식재료 제철 알림 켜기
 class _AlertPromo extends StatelessWidget {
   const _AlertPromo({
-    required this.names,
     required this.enabled,
     required this.onPressed,
   });
-
-  final List<FoodSpot> names;
 
   /// 알림이 켜져 있는지
   final bool enabled;
@@ -413,11 +409,6 @@ class _AlertPromo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final picks = {for (final s in names) s.groupName}.take(2).toList();
-    final target = picks.isEmpty ? '관심 식재료의' : picks.join('·');
-    final subtitle = enabled
-        ? '$target 제철이 시작되면 알려 드리고 있어요'
-        : '$target 제철이 시작되면 알려 드려요';
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
       decoration: BoxDecoration(
@@ -441,12 +432,7 @@ class _AlertPromo extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(color: Colors.white, fontSize: 12),
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           FilledButton(
             onPressed: onPressed,
             style: FilledButton.styleFrom(
