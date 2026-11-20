@@ -77,9 +77,8 @@ class TasteScreen extends StatelessWidget {
           ];
           // "양 많은 메뉴"는 취향이라기보다 칼로리 계산 결과라서 덜 좋아하는 것에선 뺌
           final dislikes = [
-            for (final e in ranked.reversed.where(
-              (e) => e.key != 'nut:energy',
-            ).take(5))
+            for (final e
+                in ranked.reversed.where((e) => e.key != 'nut:energy').take(5))
               if (e.value < 0) e,
           ];
           final maxAbs = ranked.fold<double>(
