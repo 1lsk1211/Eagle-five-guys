@@ -32,15 +32,12 @@ enum Nutrient {
 /// 영양소별 양 (예: 에너지 700, 단백질 30 …)
 typedef NutrientAmounts = Map<Nutrient, double>;
 
-Map<String, double> nutrientsToJson(NutrientAmounts amounts) => {
-  for (final MapEntry(:key, :value) in amounts.entries) key.key: value,
-};
-
 /// 충족 상태. 색만으로 구분하지 않게 글자도 같이 보여줌
 enum IntakeStatus {
   low('부족'),
   ok('적당'),
-  high('많아요');
+  high('많아요'),
+  unknown('판단 어려움');
 
   const IntakeStatus(this.label);
 
@@ -49,15 +46,27 @@ enum IntakeStatus {
 
 /// 한 영양소의 섭취량과 목표
 class NutrientResult {
-  const NutrientResult({required this.value, required this.target});
+  const NutrientResult({
+    required this.value,
+    required this.target,
+    this.fixedStatus,
+    this.note,
+  });
 
   final double value;
   final double target;
+
+  /// 서버가 정해 준 상태 (있으면 앱 계산 대신 이걸 씀)
+  final IntakeStatus? fixedStatus;
+
+  /// 서버가 붙인 설명 (예: "칼로리의 32% (기준 15~30%)")
+  final String? note;
 
   /// 목표 대비 비율 (목표가 0이면 1)
   double get rate => target <= 0 ? 1 : value / target;
 
   IntakeStatus statusFor(Nutrient nutrient) {
+    if (fixedStatus case final status?) return status;
     if (nutrient.upperLimit) {
       return rate > 1 ? IntakeStatus.high : IntakeStatus.ok;
     }

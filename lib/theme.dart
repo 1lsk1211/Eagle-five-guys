@@ -40,11 +40,16 @@ abstract final class AppColors {
   static Color get accentSoftBorder => _c.accentSoftBorder;
 
   // 홈 강조 카드(AI 도우미·곧 끝나는 제철)와 MY 알림 카드: 감빛 그라데이션 + 흰 글자
+  // 밝은 쪽도 흰 큰 글자가 읽히게 (흰 글자 대비 3.6:1, 큰 글자 기준 3:1 이상)
   static Color get warmStrong =>
-      dark ? const Color(0xFFA35F3C) : const Color(0xFFD98E63);
+      dark ? const Color(0xFFA35F3C) : const Color(0xFFC47248);
   static Color get warm =>
       dark ? const Color(0xFF8A3F1C) : const Color(0xFFB85529);
   static Color get warmInk => const Color(0xFFFFFFFF);
+
+  /// 감빛 카드 속 흰 배지·흰 버튼 위 진한 주황 글자. 바탕이 늘 흰색이라
+  /// 다크 모드에서도 같은 색 (흰색 대비 6.5:1)
+  static Color get warmDeep => const Color(0xFFA8380B);
 
   // 홈 "제철 식단 짜기" 강조 카드: 쑥색 바탕 + 흰 글자, 흰 버튼 위 글자는 sageDeep
   static Color get sage =>

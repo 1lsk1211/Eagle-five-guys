@@ -82,10 +82,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   String _category = allCategory;
   int? _selectedSpotId;
   late Future<FoodData> _dataFuture = widget.repository.load();
+
+  /// DB 버전 확인이 진행 중이면 true (앱으로 빠르게 여러 번 돌아와도 한 번만)
+  bool _checkingData = false;
   final _savedFoods = SavedFoods()..load();
   final _aiChef = AiChef();
   final _account = Account();
-  final _bodyProfile = BodyProfileStore()..load();
+  late final _bodyProfile = BodyProfileStore(
+    remote: SupabaseBodyRemote(_account),
+  );
+
+  /// 마지막으로 본 로그인 상태. 로그인하는 순간 서버의 내 정보를 불러옴
+  bool _wasSignedIn = false;
   final _mealCache = MealPlanCache()..load();
   final _taste = TasteModel();
   final _feedback = FeedbackUploader();
@@ -147,15 +155,31 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadTaste();
+    _bodyProfile.load();
+    _wasSignedIn = _account.isSignedIn;
+    _account.addListener(_onAccountChanged);
     _myPlace.addListener(_rebuild);
     // 관심 식재료나 알림 설정이 바뀌면 폰 알림을 다시 예약
     _savedFoods.addListener(_syncAlerts);
     _alerts.addListener(_syncAlerts);
     _alerts.load();
+    // 저장본으로 띄웠으면 뒤에서 DB가 바뀌었는지 확인 (방금 서버에서 받았으면 생략)
+    _dataFuture.then((data) {
+      if (data.source == FoodDataSource.cached) _checkForDataUpdate();
+    });
   }
 
   void _rebuild() {
     if (mounted) setState(() {});
+  }
+
+  void _onAccountChanged() {
+    final signedIn = _account.isSignedIn;
+    if (signedIn && !_wasSignedIn) {
+      _bodyProfile.refresh();
+      _feedback.flush();
+    }
+    _wasSignedIn = signedIn;
   }
 
   /// 관심 식재료 기준으로 폰 알림 다시 예약 (알림이 꺼져 있으면 아무것도 안 함)
@@ -166,31 +190,36 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await _alerts.sync(_savedFoods.savedIn(data.spots), DateTime.now());
   }
 
-  /// 내 취향 불러오고, 아직 피드백이 없으면 서버의 전체 평균으로 시작.
-  /// 못 보낸 피드백이 있으면 다시 보냄
+  /// 내 취향 불러오고, 못 보낸 👍/👎가 있으면 다시 보냄
   Future<void> _loadTaste() async {
     await _taste.load();
-    await _feedback.seedTaste(_taste);
     await _feedback.flush();
   }
 
-  /// 앱으로 돌아왔을 때 인터넷 없이 보던 중이면 몰래 다시 받아 봄.
-  /// 받는 동안 보던 화면은 그대로, 성공했을 때만 바꿈
+  /// 앱으로 돌아왔을 때 DB가 바뀌었는지(또는 인터넷이 돌아왔는지) 확인.
+  /// 확인하는 동안 보던 화면은 그대로, 바뀐 게 있을 때만 바꿈
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    _retryIfOffline();
+    _checkForDataUpdate();
     _syncAlerts();
   }
 
-  Future<void> _retryIfOffline() async {
-    final current = await _dataFuture;
-    if (!current.offline) return;
-    final fresh = await widget.repository.load();
-    if (!mounted || fresh.offline) return;
-    setState(() {
-      _dataFuture = Future.value(fresh);
-    });
+  Future<void> _checkForDataUpdate() async {
+    if (_checkingData) return;
+    _checkingData = true;
+    try {
+      final current = await _dataFuture;
+      final fresh = await widget.repository.refresh(current);
+      if (!mounted || fresh == null) return;
+      setState(() {
+        _dataFuture = Future.value(fresh);
+      });
+      // 음식 목록이 바뀌었을 수 있으니 알림도 다시 예약
+      _syncAlerts();
+    } finally {
+      _checkingData = false;
+    }
   }
 
   @override
@@ -202,7 +231,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _myPlace.dispose();
     _alerts.dispose();
     _savedFoods.dispose();
-    _account.dispose();
+    _account
+      ..removeListener(_onAccountChanged)
+      ..dispose();
     _bodyProfile.dispose();
     _mealCache.dispose();
     _taste.dispose();
@@ -292,8 +323,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
-  /// 홈 "근처 제철" 카드 한 줄: 기준 위치에서 가장 가까운 제철 음식
-  String? _nearbyHint(List<FoodSpot> seasonal) {
+  /// 홈 "근처 제철" 네모: 기준 위치에서 가장 가까운 제철 음식과 거리
+  ({String name, double km})? _nearest(List<FoodSpot> seasonal) {
     final place = _myPlace.place;
     if (place == null || seasonal.isEmpty) return null;
     final (:spot, :km) = nearestSpots(
@@ -301,12 +332,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       place.latitude,
       place.longitude,
     ).first;
-    return '${spot.regionalName} · ${distanceLabel(km)}';
+    return (name: spot.regionalName, km: km);
   }
 
-  /// 식단 짜기. 내 정보가 없으면 처음 한 번만 먼저 물어봄 (건너뛰기 가능)
+  /// 식단 짜기. 내 정보가 없으면 처음 한 번만 먼저 물어봄 (건너뛰기 가능).
+  /// 로그인했으면 서버의 내 정보를 먼저 확인
   Future<void> _openMealPlan(FoodData data) async {
     final navigator = Navigator.of(context);
+    await _bodyProfile.refresh();
+    if (!mounted) return;
     if (_bodyProfile.profile == null && !_bodyProfile.skipped) {
       final done = await navigator.push<bool>(
         MaterialPageRoute(
@@ -333,8 +367,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       ),
     );
-    // 홈 카드의 "최근 추천" 한 줄 새로 고침
-    if (mounted) setState(() {});
   }
 
   void _openProfile() => Navigator.of(context).push<bool>(
@@ -395,11 +427,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         body: SafeArea(
           child: Column(
             children: [
-              _Header(
-                today: _today,
-                onSearch: _openSearch,
-                onAlerts: _openAlerts,
-              ),
+              _Header(onSearch: _openSearch, onAlerts: _openAlerts),
               // 메뉴 바는 화면 위에 떠 있고 뒤로 콘텐츠가 비쳐 보임.
               // 각 화면은 맨 아래에 kFloatingNavSpace만큼 여백을 둠
               Expanded(
@@ -460,15 +488,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           onShowDetails: _showDetails,
           onOpenCalendar: () => setState(() => _tabIndex = _calendarTab),
           onAskChef: (question) => _askChef(question, seasonal),
-          lastMonthCount: uniqueByGroup(
-            filterSpots(data.spots, month: (month + 10) % 12 + 1),
-          ).length,
           onOpenMealPlan: () => _openMealPlan(data),
-          mealPlanHint: _mealCache.lastMenuName == null
-              ? null
-              : '최근 추천: ${_mealCache.lastMenuName}',
           onOpenNearby: () => _openNearby(seasonal),
-          nearbyHint: _nearbyHint(seasonal),
+          nearest: _nearest(seasonal),
           scrollController: _tabScrolls[0],
           shuffleSeed: _shuffleSeed,
         ),
@@ -518,51 +540,31 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
 /// 맨 위 머리글 (오늘 날짜 + 앱 이름 + 검색 + 알림)
 class _Header extends StatelessWidget {
-  const _Header({
-    required this.today,
-    required this.onSearch,
-    required this.onAlerts,
-  });
+  const _Header({required this.onSearch, required this.onAlerts});
 
-  final DateTime today;
   final VoidCallback onSearch;
   final VoidCallback onAlerts;
 
   @override
   Widget build(BuildContext context) {
-    final weekday = weekdayLabels[today.weekday % 7];
     return Container(
       color: AppColors.background,
       padding: const EdgeInsets.fromLTRB(20, 10, 12, 8),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${today.month}월 ${today.day}일 $weekday요일',
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
+            child: Semantics(
+              container: true,
+              header: true,
+              child: Text(
+                '제철밥상',
+                style: TextStyle(
+                  color: AppColors.textStrong,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
                 ),
-                const SizedBox(height: 2),
-                Semantics(
-                  container: true,
-                  header: true,
-                  child: Text(
-                    '제철밥상',
-                    style: TextStyle(
-                      color: AppColors.textStrong,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           _headerButton(Icons.search_rounded, '검색', onSearch),

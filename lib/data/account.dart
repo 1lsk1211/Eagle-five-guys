@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../supabase_service.dart';
 
-/// 사용자에게 그대로 보여줄 수 있는 문구를 담은 오류.
+/// 화면에 그대로 보여줄 문구를 담은 오류
 class AccountException implements Exception {
   const AccountException(this.message);
 
@@ -15,7 +15,7 @@ class AccountException implements Exception {
   String toString() => message;
 }
 
-/// 아이디 규칙이 맞으면 null, 아니면 안내 문구를 돌려줍니다. (웹 index.html과 같은 규칙)
+/// 아이디 규칙이 맞으면 null, 아니면 안내 문구 (웹 index.html과 같은 규칙)
 String? validateUsername(String username) {
   if (username.length < 4 || username.length > 20) {
     return '아이디는 4~20자여야 해요.';
@@ -31,11 +31,12 @@ String? validateEmail(String email) {
 }
 
 String? validatePassword(String password) {
-  if (password.length < 6) return '비밀번호는 6자 이상이어야 해요.';
+  // Supabase Auth의 Minimum password length와 같은 값 (README 보안 메모)
+  if (password.length < 8) return '비밀번호는 8자 이상이어야 해요.';
   return null;
 }
 
-/// Supabase 인증 오류를 사용자에게 보여줄 문구로 바꿉니다.
+/// Supabase 인증 오류 → 화면에 보여줄 문구
 String describeAuthError(AuthException error) {
   if (error is AuthRetryableFetchException) return '인터넷 연결을 확인해 주세요.';
   return switch (error.code) {
@@ -45,17 +46,16 @@ String describeAuthError(AuthException error) {
     'email_address_invalid' => '이메일 형식이 올바르지 않아요.',
     'over_request_rate_limit' ||
     'over_email_send_rate_limit' => '요청이 많아요. 잠시 후 다시 시도해 주세요.',
-    // 가입 순간 다른 사람이 같은 아이디를 쓰면 profiles 트리거가 실패합니다.
+    // 가입 순간 다른 사람이 같은 아이디를 쓰면 profiles 트리거가 실패함
     'unexpected_failure' => '이미 사용 중인 아이디예요. 다른 아이디로 가입해 주세요.',
     _ => '문제가 생겼어요. 잠시 후 다시 시도해 주세요. (${error.message})',
   };
 }
 
-/// Supabase 로그인 상태. 로그인하지 않아도 앱은 그대로 쓸 수 있습니다.
+/// Supabase 로그인 상태. 로그인 안 해도 앱은 그대로 쓸 수 있음
 ///
-/// 계정은 웹(index.html)과 같은 체계입니다: 이메일로 가입하고,
-/// 아이디는 `profiles` 테이블에 저장합니다. 아이디로 로그인할 때는
-/// `email_for_username` 함수(supabase_setup.sql)로 이메일을 찾습니다.
+/// 계정은 웹(index.html)과 같은 방식: 이메일로 가입, 아이디는 `profiles` 테이블에 저장.
+/// 아이디로 로그인할 땐 서버 `email_for_username` 함수로 이메일을 찾음
 class Account extends ChangeNotifier {
   Account({SupabaseClient? client})
     : _client =
@@ -73,12 +73,12 @@ class Account extends ChangeNotifier {
   StreamSubscription<AuthState>? _subscription;
   String? _username;
 
-  /// Supabase가 설정되지 않았으면 false. 이때 로그인할 수 없습니다.
+  /// Supabase 설정이 없으면 false (로그인 불가)
   bool get isAvailable => _client != null;
 
   bool get isSignedIn => _client?.auth.currentSession != null;
 
-  /// 로그인한 사용자의 아이디. 로그아웃 상태거나 아직 불러오는 중이면 null.
+  /// 로그인한 사용자 아이디. 로그아웃 상태거나 불러오는 중이면 null
   String? get username => _username;
 
   Future<void> _loadUsername(Session? session) async {
@@ -129,7 +129,7 @@ class Account extends ChangeNotifier {
       () => _requireClient().auth.signUp(
         email: email,
         password: password,
-        // 트리거가 이 값으로 profiles 행을 만듭니다.
+        // 트리거가 이 값으로 profiles 행을 만듦
         data: {'username': username},
       ),
     );
@@ -158,7 +158,34 @@ class Account extends ChangeNotifier {
 
   Future<void> signOut() => _run(() => _requireClient().auth.signOut());
 
-  /// Supabase 오류를 [AccountException]으로 바꿔 던집니다.
+  /// 회원 탈퇴. 서버에서 내 계정을 지우고(내 정보·아이디도 같이 지워짐) 로그아웃
+  Future<void> deleteAccount() async {
+    final client = _requireClient();
+    if (client.auth.currentSession == null) {
+      throw const AccountException('로그인이 필요해요.');
+    }
+    try {
+      await client.rpc('delete_my_account');
+    } on PostgrestException catch (error) {
+      debugPrint('Failed to delete account: ${error.message}');
+      throw AccountException(
+        error.code == 'PGRST202'
+            ? '탈퇴 기능이 아직 서버에 준비되지 않았어요.'
+            : '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      );
+    } catch (error) {
+      debugPrint('Failed to delete account: $error');
+      throw const AccountException('인터넷 연결을 확인해 주세요.');
+    }
+    // 계정은 이미 지워졌으니 이 폰의 로그인 정보만 정리 (실패해도 괜찮음)
+    try {
+      await client.auth.signOut();
+    } catch (error) {
+      debugPrint('Sign out after delete failed: $error');
+    }
+  }
+
+  /// Supabase 오류를 [AccountException]으로 바꿔서 던짐
   Future<T> _run<T>(Future<T> Function() action) async {
     try {
       return await action();
@@ -168,13 +195,8 @@ class Account extends ChangeNotifier {
       throw AccountException(describeAuthError(error));
     } on PostgrestException catch (error) {
       debugPrint('Supabase query failed: ${error.message}');
-      // 함수가 아직 없으면(SQL 미실행) 원인을 알 수 있게 알려 줍니다.
-      if (error.code == 'PGRST202') {
-        throw const AccountException(
-          '아이디 로그인 준비가 안 됐어요. supabase_setup.sql의 4번을 실행해 주세요.',
-        );
-      }
-      throw const AccountException('서버에서 오류가 났어요. 잠시 후 다시 시도해 주세요.');
+      // 서버 함수가 없는 경우(PGRST202)도 사용자에겐 같은 문구. 원인은 로그로만
+      throw const AccountException('서버에 잠시 문제가 있어요. 잠시 후 다시 시도해 주세요.');
     } catch (error) {
       debugPrint('Account request failed: $error');
       throw const AccountException('인터넷 연결을 확인해 주세요.');

@@ -70,7 +70,7 @@ class _IngredientPickerScreenState extends State<IngredientPickerScreen> {
           '전체 재료',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -84,7 +84,7 @@ class _IngredientPickerScreenState extends State<IngredientPickerScreen> {
               controller: _search,
               onChanged: (_) => setState(() {}),
               textInputAction: TextInputAction.search,
-              style: TextStyle(color: AppColors.textStrong, fontSize: 15),
+              style: TextStyle(color: AppColors.textStrong, fontSize: 14),
               decoration: InputDecoration(
                 hintText: '재료 검색 (예: 시금치, ㅅㄱㅊ)',
                 hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
@@ -225,7 +225,7 @@ class _OptionRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: AppColors.textStrong,
-                          fontSize: 15,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -244,7 +244,7 @@ class _OptionRow extends StatelessWidget {
                         style: TextStyle(
                           color: badgeInk,
                           fontSize: 12,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),

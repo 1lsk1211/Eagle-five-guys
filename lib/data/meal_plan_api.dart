@@ -7,6 +7,7 @@ import '../supabase_service.dart';
 import '../utils/intake_target.dart';
 import '../utils/meal_nutrition.dart';
 import 'demo_composition.dart';
+import 'meal_recommend_parser.dart';
 
 /// 화면에 그대로 보여줄 문구를 담은 오류
 class MealPlanException implements Exception {
@@ -18,26 +19,68 @@ class MealPlanException implements Exception {
   String toString() => message;
 }
 
+/// 서버를 못 써서 예시 계산기로 바꿔야 할 때 (인터넷 끊김, 설정 없음, 내 정보 없음)
+///
+/// [reason]은 결과 화면 위에 안내로 보여줌
+class MealPlanUnavailable implements Exception {
+  const MealPlanUnavailable(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => reason;
+}
+
 /// 식단 후보 받아오기
 ///
-/// - [ServerMealPlanApi]: Supabase 서버 함수 `meal-plan` (LLM + 성분표 계산)
-/// - [DemoMealPlanApi]: 서버가 준비되기 전 앱 안 예시 계산기
+/// - [ServerMealPlanApi]: Supabase 서버 함수 `meal-recommend` (AI 메뉴 + 실제 성분표 계산)
+/// - [DemoMealPlanApi]: 앱 안 예시 계산기
+/// - [FallbackMealPlanApi]: 서버 먼저, 못 쓰면 예시 계산기 (앱 기본값)
 abstract interface class MealPlanApi {
   Future<MealPlanResult> plan(MealPlanRequest request);
 
-  /// 실행할 때 `--dart-define=MEAL_PLAN_SERVER=true`면 서버, 아니면 예시 계산기
-  static const useServer = bool.fromEnvironment('MEAL_PLAN_SERVER');
-
-  static MealPlanApi create() =>
-      useServer ? ServerMealPlanApi() : const DemoMealPlanApi();
+  static MealPlanApi create() => FallbackMealPlanApi();
 }
 
-/// Supabase 서버 함수 `meal-plan` 호출 (ai-chef와 같은 방식)
+/// 서버를 먼저 부르고, 인터넷이 없거나 설정이 없으면 예시 계산기로 바꿈
+///
+/// 서버가 답은 했는데 실패한 경우(시간 초과, 메뉴 못 만듦 등)는 그대로 오류로 보여줌
+class FallbackMealPlanApi implements MealPlanApi {
+  FallbackMealPlanApi({
+    MealPlanApi? primary,
+    this.fallback = const DemoMealPlanApi(),
+  }) : primary = primary ?? ServerMealPlanApi();
+
+  final MealPlanApi primary;
+  final MealPlanApi fallback;
+
+  @override
+  Future<MealPlanResult> plan(MealPlanRequest request) async {
+    try {
+      return await primary.plan(request);
+    } on MealPlanUnavailable catch (error) {
+      final demo = await fallback.plan(request);
+      return MealPlanResult(
+        candidates: demo.candidates,
+        demo: true,
+        notice: error.reason,
+      );
+    }
+  }
+}
+
+/// Supabase 서버 함수 `meal-recommend` 호출
+///
+/// 서버가 AI로 메뉴를 받고, 성분표로 영양을 계산해서 안 맞으면 AI에게 한 번 고쳐 받음.
+/// 그래서 오래 걸릴 수 있음 (서버 한도 130초)
 class ServerMealPlanApi implements MealPlanApi {
   /// [functions]를 안 주면 앱의 Supabase client 사용 (테스트에서 바꿔 끼움)
   ServerMealPlanApi({this._functions});
 
-  static const functionName = 'meal-plan';
+  static const functionName = 'meal-recommend';
+
+  /// 서버 한도(130초)보다 조금 길게
+  static const timeout = Duration(seconds: 140);
 
   final FunctionsClient? _functions;
 
@@ -49,32 +92,52 @@ class ServerMealPlanApi implements MealPlanApi {
   Future<MealPlanResult> plan(MealPlanRequest request) async {
     final client = _client;
     if (client == null) {
-      throw const MealPlanException('식단을 짜려면 env.json에 Supabase 설정이 필요해요.');
+      throw const MealPlanUnavailable('서버 설정이 없어서 앱 안 예시 성분표로 계산했어요.');
+    }
+    if (request.profile == null) {
+      throw const MealPlanUnavailable(
+        '내 정보가 없어서 성인 평균·예시 성분표로 계산했어요. 내 정보를 넣으면 AI가 실제 성분표로 짜 줘요.',
+      );
     }
     final FunctionResponse response;
     try {
       response = await client
-          .invoke(functionName, body: request.toJson())
-          .timeout(const Duration(seconds: 70));
+          .invoke(functionName, body: request.toRecommendJson())
+          .timeout(timeout);
     } on TimeoutException {
       throw const MealPlanException('응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.');
     } on FunctionsFetchException {
-      throw const MealPlanException('인터넷 연결을 확인해 주세요.');
+      throw const MealPlanUnavailable('인터넷이 연결되지 않아 앱 안 예시 성분표로 계산했어요.');
     } on FunctionException catch (error) {
-      throw MealPlanException(switch (error.status) {
-        429 => '요청이 많아요. 잠시 후 다시 시도해 주세요.',
-        404 => '식단 서버가 아직 준비되지 않았어요. (meal-plan 함수 배포 필요)',
-        _ => '식단을 받지 못했어요. (${error.status})',
-      });
+      throw MealPlanException(describeError(error.status, error.details));
     }
     final data = response.data;
     final result = data is Map<String, dynamic>
-        ? MealPlanResult.fromJson(data)
+        ? parseRecommendResponse(data, request)
         : null;
     if (result == null || result.candidates.isEmpty) {
       throw const MealPlanException('추천할 메뉴를 만들지 못했어요. 재료를 바꿔 다시 시도해 주세요.');
     }
     return result;
+  }
+
+  /// 서버 오류 코드 → 화면 문구
+  static String describeError(int status, Object? details) {
+    final code = details is Map ? details['error'] : null;
+    return switch ((status, code)) {
+      (_, 'profile_required') => '식단을 짜려면 내 정보(성별·태어난 해)가 필요해요.',
+      (_, 'no_targets_for_age') => '만 3세 이상만 추천할 수 있어요. 내 정보를 확인해 주세요.',
+      (_, 'bad_request') => '요청에 문제가 있어요. 잠시 후 다시 시도해 주세요.',
+      (_, 'not_configured') => '식단 서버 설정이 아직 안 됐어요.',
+      (_, 'db_unavailable') => '성분표를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      (_, 'no_menus' || 'invalid_json') => '추천할 메뉴를 만들지 못했어요. 다시 시도해 주세요.',
+      (_, 'upstream_error' || 'upstream_unreachable') =>
+        'AI 추천을 지금 쓸 수 없어요. 잠시 후 다시 시도해 주세요.',
+      (429, _) || (_, 'rate_limited') => '요청이 많아요. 잠시 후 다시 시도해 주세요.',
+      (504, _) || (_, 'timeout') => '응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.',
+      (404, _) => '식단 서버가 아직 준비되지 않았어요. (meal-recommend 함수 배포 필요)',
+      _ => '식단을 받지 못했어요. ($status)',
+    };
   }
 }
 

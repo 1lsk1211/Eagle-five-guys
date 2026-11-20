@@ -11,7 +11,7 @@ class FoodMarkerPin extends StatelessWidget {
     required this.selected,
   });
 
-  /// 핀에 그릴 대표 음식(이모지·색).
+  /// 핀에 그릴 대표 음식 (이모지·색)
   final FoodSpot spot;
   final String label;
   final bool selected;
@@ -22,7 +22,7 @@ class FoodMarkerPin extends StatelessWidget {
       children: [
         AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          // 핀만 눌러도 48 너비가 되도록 합니다.
+          // 핀만 눌러도 48 너비가 되게
           width: selected ? 54 : 48,
           height: selected ? 60 : 52,
           alignment: Alignment.topCenter,
@@ -84,8 +84,8 @@ class FoodMarkerPin extends StatelessWidget {
             label,
             style: TextStyle(
               color: selected ? AppColors.textStrong : AppColors.textMuted,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),

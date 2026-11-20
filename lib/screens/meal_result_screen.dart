@@ -50,6 +50,9 @@ class MealResultScreen extends StatefulWidget {
 class _MealResultScreenState extends State<MealResultScreen> {
   late Future<_Ranked> _future = _load(useCache: true);
 
+  /// 서버 답을 기다리는 중이면 "새로 짜기"를 막음 (요청이 겹치지 않게)
+  bool _busy = false;
+
   /// 지금 보여주는 후보 (0이 1등)
   int _shown = 0;
 
@@ -58,11 +61,35 @@ class _MealResultScreenState extends State<MealResultScreen> {
 
   Future<_Ranked> _load({required bool useCache}) async {
     final services = widget.services;
-    final cached = useCache ? services.cache.lookup(widget.request) : null;
-    final result = cached ?? await services.api.plan(widget.request);
-    if (cached == null) await services.cache.save(widget.request, result);
-    final ranking = rankCandidates(result.candidates, services.taste);
-    return _Ranked(result, ranking.ranked, ranking.explored);
+    // 예시 결과는 다시 열 때 서버를 한 번 더 시도해 봄
+    final cached = switch (useCache
+        ? services.cache.lookup(widget.request)
+        : null) {
+      final r? when !r.demo => r,
+      _ => null,
+    };
+    if (cached == null) _setBusy(true);
+    try {
+      final result = cached ?? await services.api.plan(widget.request);
+      if (cached == null) await services.cache.save(widget.request, result);
+      final ranking = rankCandidates(result.candidates, services.taste);
+      return _Ranked(result, ranking.ranked, ranking.explored);
+    } finally {
+      if (cached == null) _setBusy(false);
+    }
+  }
+
+  /// 마지막으로 바란 값 (프레임 끝에 [_busy]로 옮김)
+  bool _busyWanted = false;
+
+  void _setBusy(bool value) {
+    _busyWanted = value;
+    // build 중에 불릴 수 있어서 프레임이 끝난 뒤 반영
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _busy != _busyWanted) {
+        setState(() => _busy = _busyWanted);
+      }
+    });
   }
 
   void _refresh() => setState(() {
@@ -79,9 +106,8 @@ class _MealResultScreenState extends State<MealResultScreen> {
     await services.taste.learn(item.features, kind, wasFirst: index == 0);
     services.feedback.record(
       menuName: item.candidate.name,
-      features: item.features,
+      ingredients: [for (final i in item.candidate.ingredients) i.name],
       kind: kind,
-      wasFirst: index == 0,
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -111,14 +137,14 @@ class _MealResultScreenState extends State<MealResultScreen> {
           '${widget.request.slot.label} 추천 식단',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
         actions: [
           IconButton(
             tooltip: '새로 짜기',
-            onPressed: _refresh,
+            onPressed: _busy ? null : _refresh,
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
@@ -143,13 +169,10 @@ class _MealResultScreenState extends State<MealResultScreen> {
     );
   }
 
-  /// 지금 보는 식단의 재료를 들고 AI 셰프 화면으로
+  /// 지금 보는 메뉴의 자세한 조리법을 AI 셰프에게 물어봄
   void _askChef(MealCandidate meal) {
     final foods = [for (final item in meal.ingredients) item.name];
-    widget.services.onAskChef?.call(
-      '재료: ${foods.join(', ')}\n이 재료로 만들 수 있는 다른 요리와 간단한 조리법을 알려줘.',
-      foods,
-    );
+    widget.services.onAskChef?.call(recipeQuestion(meal), foods);
   }
 
   Widget _buildResult(_Ranked data) {
@@ -160,9 +183,16 @@ class _MealResultScreenState extends State<MealResultScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       children: [
         if (data.result.demo) ...[
-          const _Notice(
+          _Notice(
             icon: Icons.science_outlined,
-            text: '예시 성분표로 계산했어요. 서버가 연결되면 실제 성분표로 바뀌어요.',
+            text: data.result.notice ?? '예시 성분표로 계산했어요. 서버가 연결되면 실제 성분표로 바뀌어요.',
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (meal.issues.isNotEmpty) ...[
+          _Notice(
+            icon: Icons.info_outline_rounded,
+            text: meal.issues.join('\n'),
           ),
           const SizedBox(height: 10),
         ],
@@ -174,7 +204,10 @@ class _MealResultScreenState extends State<MealResultScreen> {
         const SizedBox(height: 12),
         _IngredientsCard(ingredients: meal.ingredients),
         const SizedBox(height: 12),
-        _NutrientsCard(nutrients: meal.nutrients),
+        _NutrientsCard(
+          nutrients: meal.nutrients,
+          targetNote: data.result.targetNote,
+        ),
         if (meal.suggestions.isNotEmpty) ...[
           const SizedBox(height: 12),
           _SuggestionsCard(suggestions: meal.suggestions),
@@ -189,7 +222,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
             key: const ValueKey('ask-chef'),
             onPressed: () => _askChef(meal),
             icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-            label: const Text('이 재료로 AI 셰프에게 물어보기'),
+            label: const Text('이 메뉴 자세한 조리법 AI 셰프에게 묻기'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(kMinTapSize),
               foregroundColor: AppColors.primaryDeep,
@@ -220,11 +253,6 @@ class _MealResultScreenState extends State<MealResultScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        Text(
-          '일반 성인 기준 참고용 식단이에요. 임신·수유 중이거나 질환이 있으면 전문가와 상담하세요.',
-          style: TextStyle(color: AppColors.textSubtle, fontSize: 12),
-        ),
       ],
     );
   }
@@ -240,25 +268,16 @@ class _Ranked {
   final bool explored;
 }
 
+/// 기다리는 화면: 돌아가는 동그라미만
 class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 14),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              '메뉴 짜는 중 → 영양 계산 중…',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 14),
-            ),
-          ),
-        ],
+      child: Semantics(
+        label: '식단을 짜는 중',
+        child: CircularProgressIndicator(color: AppColors.primary),
       ),
     );
   }
@@ -355,8 +374,8 @@ class _CardTitle extends StatelessWidget {
         text,
         style: TextStyle(
           color: AppColors.textStrong,
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -391,11 +410,15 @@ class _MenuCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            explored ? '$rankLabel · 새로운 메뉴도 추천해 봤어요' : rankLabel,
+            [
+              rankLabel,
+              if (explored) '새로운 메뉴도 추천해 봤어요',
+              if (meal.revised) '영양 맞춰 한 번 고친 메뉴',
+            ].join(' · '),
             style: TextStyle(
               color: AppColors.warmInk,
               fontSize: 12,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),
@@ -406,7 +429,7 @@ class _MenuCard extends StatelessWidget {
               meal.name,
               style: TextStyle(
                 color: AppColors.warmInk,
-                fontSize: 21,
+                fontSize: 20,
                 fontWeight: FontWeight.w800,
                 height: 1.3,
               ),
@@ -414,7 +437,9 @@ class _MenuCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            [meal.cooking, ...meal.dishes].join(' · '),
+            meal.description.isNotEmpty
+                ? meal.description
+                : [meal.cooking, ...meal.dishes].join(' · '),
             style: TextStyle(color: AppColors.warmInk, fontSize: 13),
           ),
         ],
@@ -445,7 +470,12 @@ class _IngredientsCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      i.hasNutrition ? i.name : '${i.name} (영양 정보 없음)',
+                      switch (i) {
+                        MealIngredient(hasNutrition: false) =>
+                          '${i.name} (영양 정보 없음)',
+                        MealIngredient(estimated: true) => '${i.name} (추정)',
+                        _ => i.name,
+                      },
                       style: TextStyle(
                         color: AppColors.text,
                         fontSize: 14,
@@ -458,7 +488,7 @@ class _IngredientsCard extends StatelessWidget {
                     style: TextStyle(
                       color: AppColors.textStrong,
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -499,8 +529,8 @@ class _SourceBadge extends StatelessWidget {
         source.label,
         style: TextStyle(
           color: foreground,
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -508,9 +538,10 @@ class _SourceBadge extends StatelessWidget {
 }
 
 class _NutrientsCard extends StatelessWidget {
-  const _NutrientsCard({required this.nutrients});
+  const _NutrientsCard({required this.nutrients, this.targetNote});
 
   final Map<Nutrient, NutrientResult> nutrients;
+  final String? targetNote;
 
   static String _amount(double value) =>
       value >= 100 ? value.round().toString() : value.toStringAsFixed(1);
@@ -524,7 +555,7 @@ class _NutrientsCard extends StatelessWidget {
           const _CardTitle('한 끼 영양 충족률'),
           const SizedBox(height: 2),
           Text(
-            '나트륨·당류는 목표 이하가 좋아요.',
+            [?targetNote, '나트륨·당류는 목표 이하가 좋아요.'].join('\n'),
             style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
           const SizedBox(height: 8),
@@ -536,12 +567,13 @@ class _NutrientsCard extends StatelessWidget {
                   IntakeStatus.low => AppColors.primary,
                   IntakeStatus.ok => AppColors.success,
                   IntakeStatus.high => AppColors.sunday,
+                  IntakeStatus.unknown => AppColors.textMuted,
                 };
                 final percent = (result.rate * 100).round();
                 return Semantics(
                   container: true,
                   label:
-                      '${n.label} ${_amount(result.value)}${n.unit}, 목표 ${_amount(result.target)}${n.unit}, $percent퍼센트, ${status.label}',
+                      '${n.label} ${_amount(result.value)}${n.unit}, 목표 ${_amount(result.target)}${n.unit}, $percent퍼센트, ${status.label}${result.note == null ? '' : ', ${result.note}'}',
                   excludeSemantics: true,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 5),
@@ -576,7 +608,7 @@ class _NutrientsCard extends StatelessWidget {
                                 style: TextStyle(
                                   color: color,
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -592,6 +624,16 @@ class _NutrientsCard extends StatelessWidget {
                             backgroundColor: AppColors.surfaceSoft,
                           ),
                         ),
+                        if (result.note case final note?) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            note,
+                            style: TextStyle(
+                              color: AppColors.textSubtle,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -630,7 +672,9 @@ class _SuggestionsCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${s.name} ${s.grams.round()}g · ${s.reason}',
+                      s.reason.isEmpty
+                          ? '${s.name} ${s.grams.round()}g'
+                          : '${s.name} ${s.grams.round()}g · ${s.reason}',
                       style: TextStyle(
                         color: AppColors.successDeep,
                         fontSize: 14,
@@ -706,7 +750,6 @@ class _FeedbackCard extends StatelessWidget {
               for (final (kind, icon) in [
                 (FeedbackKind.like, Icons.thumb_up_alt_outlined),
                 (FeedbackKind.dislike, Icons.thumb_down_alt_outlined),
-                (FeedbackKind.cooked, Icons.restaurant_rounded),
               ])
                 _FeedbackButton(
                   key: ValueKey('feedback-${kind.name}'),
@@ -818,4 +861,21 @@ class _OtherMenuRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// AI 셰프에게 보낼 "이 메뉴 하나만 자세히" 질문
+///
+/// 서버(ai-chef)는 기본으로 메뉴 2~3개를 추천하게 돼 있어서, 다른 메뉴는
+/// 빼고 이 메뉴만 단계별로 알려 달라고 분명히 적음 (한 마디 1000자 안쪽)
+String recipeQuestion(MealCandidate meal) {
+  final amounts = [
+    for (final item in meal.ingredients.take(15))
+      '${item.name} ${item.grams.round()}g',
+  ];
+  return [
+    '"${meal.name}" 만드는 법을 자세히 알려줘.',
+    '재료(1인분): ${amounts.join(', ')}',
+    '다른 메뉴 추천은 하지 말고 이 메뉴 하나만, 재료 손질부터 완성까지 '
+        '단계마다 불 세기와 시간을 넣어서 순서대로 알려줘. 맛있게 만드는 팁도 한두 개.',
+  ].join('\n');
 }

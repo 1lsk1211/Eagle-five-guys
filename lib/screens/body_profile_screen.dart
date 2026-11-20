@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/body_profile_store.dart';
+import '../data/user_body_repository.dart';
 import '../models/body_profile.dart';
 import '../theme.dart';
 import '../utils/intake_target.dart';
@@ -28,7 +29,9 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
   late final BodyProfile? _initial = widget.store.profile;
   late Sex _sex = _initial?.sex ?? Sex.female;
   late ActivityLevel _activity = _initial?.activity ?? ActivityLevel.low;
-  late final _age = TextEditingController(text: _initial?.age.toString());
+  late final _birthYear = TextEditingController(
+    text: _initial?.birthYear.toString(),
+  );
   late final _height = TextEditingController(
     text: _initial == null ? null : _format(_initial.heightCm),
   );
@@ -36,49 +39,70 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
     text: _initial == null ? null : _format(_initial.weightKg),
   );
   String? _error;
+  bool _saving = false;
+
+  /// "보호자이며 아이 정보 입력에 동의합니다" 체크. 예전에 저장한 아이 정보면 이미 동의한 것으로 봄
+  late bool _guardianAgreed =
+      _initial != null && BodyProfile.mayNeedGuardian(_initial.birthYear);
+
+  /// 입력한 태어난 해로 보면 만 14세 미만일 수 있는지 (보호자 안내·동의 체크를 띄움)
+  bool get _needsGuardian {
+    final year = int.tryParse(_birthYear.text.trim());
+    return year != null && BodyProfile.mayNeedGuardian(year);
+  }
+
+  /// 저장 버튼을 누를 수 있는지 (만 14세 미만이면 보호자 동의 체크 필요)
+  bool get _canSave => !_saving && (!_needsGuardian || _guardianAgreed);
 
   static String _format(double value) =>
       value == value.roundToDouble() ? value.toInt().toString() : '$value';
 
   @override
   void dispose() {
-    _age.dispose();
+    _birthYear.dispose();
     _height.dispose();
     _weight.dispose();
     super.dispose();
   }
 
+  /// 입력값 검사. 문제 있으면 안내 문구, 없으면 null
+  String? _check() => BodyProfile.validate(
+    birthYear: int.tryParse(_birthYear.text.trim()),
+    heightCm: double.tryParse(_height.text.trim()),
+    weightKg: double.tryParse(_weight.text.trim()),
+  );
+
   BodyProfile? _read() {
-    final age = int.tryParse(_age.text.trim());
-    final height = double.tryParse(_height.text.trim());
-    final weight = double.tryParse(_weight.text.trim());
-    if (BodyProfile.validate(age: age, heightCm: height, weightKg: weight) !=
-        null) {
-      return null;
-    }
+    if (_check() != null) return null;
     return BodyProfile(
       sex: _sex,
-      age: age!,
-      heightCm: height!,
-      weightKg: weight!,
+      birthYear: int.parse(_birthYear.text.trim()),
+      heightCm: double.parse(_height.text.trim()),
+      weightKg: double.parse(_weight.text.trim()),
       activity: _activity,
     );
   }
 
   Future<void> _save() async {
-    final age = int.tryParse(_age.text.trim());
-    final height = double.tryParse(_height.text.trim());
-    final weight = double.tryParse(_weight.text.trim());
-    final error = BodyProfile.validate(
-      age: age,
-      heightCm: height,
-      weightKg: weight,
-    );
+    final error = _check();
     if (error != null) {
       setState(() => _error = error);
       return;
     }
-    await widget.store.save(_read()!);
+    if (!_canSave) return;
+    setState(() => _saving = true);
+    try {
+      await widget.store.save(_read()!);
+    } on UserBodyException catch (error) {
+      // 폰에는 저장됐고 계정(서버) 저장만 실패
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = '${error.message} (이 폰에는 저장했어요)';
+        });
+      }
+      return;
+    }
     if (mounted) Navigator.of(context).pop(true);
   }
 
@@ -88,7 +112,14 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
   }
 
   Future<void> _clear() async {
-    await widget.store.clear();
+    try {
+      await widget.store.clear();
+    } on UserBodyException catch (error) {
+      if (mounted) {
+        setState(() => _error = '${error.message} (이 폰에서는 지웠어요)');
+      }
+      return;
+    }
     if (mounted) Navigator.of(context).pop(false);
   }
 
@@ -104,7 +135,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
           '내 정보',
           style: TextStyle(
             color: AppColors.textStrong,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -114,12 +145,12 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
         children: [
           Text(
             widget.onboarding
-                ? '성별·나이·키·몸무게로 나에게 맞는 한 끼 영양 목표를 계산해요.'
+                ? '성별·태어난 해·키·몸무게로 나에게 맞는 한 끼 영양 목표를 계산해요.'
                 : '식단 추천의 영양 목표를 계산할 때 써요.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 13),
           ),
           const SizedBox(height: 6),
-          _PrivacyNote(),
+          _PrivacyNote(syncsToAccount: widget.store.syncsToAccount),
           const SizedBox(height: 14),
           AppCard(
             child: Column(
@@ -149,10 +180,10 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
                 ),
                 const SizedBox(height: 16),
                 _NumberField(
-                  controller: _age,
-                  label: '나이',
-                  suffix: '세',
-                  helper: '19세 이상 성인 기준으로 계산해요.',
+                  controller: _birthYear,
+                  label: '태어난 해',
+                  suffix: '년',
+                  helper: '예: 2004 (3세 이상)',
                   onChanged: () => setState(() => _error = null),
                 ),
                 const SizedBox(height: 12),
@@ -199,7 +230,8 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
               _error ??
                   (preview == null
                       ? '입력하면 하루 필요 열량을 바로 보여줘요.'
-                      : '하루 약 ${dailyEnergy(preview)}kcal가 필요해요. (점심 약 ${(dailyEnergy(preview) * MealSlot.lunch.share).round()}kcal)'),
+                      : '하루 약 ${dailyEnergy(preview)}kcal가 필요해요. (점심 약 ${(dailyEnergy(preview) * MealSlot.lunch.share).round()}kcal)'
+                            '${widget.store.syncsToAccount && !BodyProfileStore.fitsAccount(preview) ? '\n이 값은 계정에는 저장이 안 돼서 이 폰에만 저장해요.' : ''}'),
               style: TextStyle(
                 color: _error != null ? AppColors.primaryDeep : AppColors.text,
                 fontSize: 14,
@@ -207,15 +239,22 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
               ),
             ),
           ),
+          if (_needsGuardian) ...[
+            const SizedBox(height: 12),
+            _GuardianConsent(
+              agreed: _guardianAgreed,
+              onChanged: (value) => setState(() => _guardianAgreed = value),
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: _save,
+            onPressed: _canSave ? _save : null,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.warm,
               foregroundColor: AppColors.warmInk,
               minimumSize: const Size.fromHeight(52),
             ),
-            child: const Text('저장'),
+            child: Text(_saving ? '저장하는 중…' : '저장'),
           ),
           if (widget.onboarding) ...[
             const SizedBox(height: 8),
@@ -244,7 +283,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
           ],
           const SizedBox(height: 8),
           Text(
-            '일반 성인 기준 참고용이에요. 임신·수유 중이거나 질환이 있으면 전문가와 상담하세요.',
+            '참고용 정보이며 의학적 조언이 아니에요. 임신·수유 중이거나 질환이 있으면 전문가와 상담하세요.',
             style: TextStyle(color: AppColors.textSubtle, fontSize: 12),
           ),
         ],
@@ -323,7 +362,69 @@ class _ChoiceRow extends StatelessWidget {
   }
 }
 
+/// 만 14세 미만일 때: 보호자가 대신 입력하라는 안내 + 동의 체크
+class _GuardianConsent extends StatelessWidget {
+  const _GuardianConsent({required this.agreed, required this.onChanged});
+
+  final bool agreed;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            container: true,
+            header: true,
+            child: Text(
+              '만 ${BodyProfile.guardianAge}세 미만은 보호자가 대신 입력해 주세요.',
+              style: TextStyle(
+                color: AppColors.textStrong,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '아이의 키·몸무게 같은 정보는 보호자가 동의해야 입력할 수 있어요.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+          // 체크 줄의 누름 효과가 카드 색에 안 가려지게 투명한 면을 하나 둠
+          Material(
+            type: MaterialType.transparency,
+            child: CheckboxListTile(
+              key: const ValueKey('guardian-consent'),
+              value: agreed,
+              onChanged: (value) => onChanged(value ?? false),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              activeColor: AppColors.warm,
+              title: Text(
+                '보호자이며 아이 정보 입력에 동의합니다',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PrivacyNote extends StatelessWidget {
+  const _PrivacyNote({required this.syncsToAccount});
+
+  /// 로그인해서 계정에도 저장되는지
+  final bool syncsToAccount;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -332,7 +433,7 @@ class _PrivacyNote extends StatelessWidget {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            '이 정보는 폰에만 저장되고 서버로 보내지 않아요.',
+            syncsToAccount ? '내 계정에 저장돼서 나만 볼 수 있어요.' : '로그인하지 않으면 이 폰에만 저장돼요.',
             style: TextStyle(
               color: AppColors.successDeep,
               fontSize: 12,
@@ -359,8 +460,8 @@ class _Label extends StatelessWidget {
         text,
         style: TextStyle(
           color: AppColors.textStrong,
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -395,7 +496,7 @@ class _NumberField extends StatelessWidget {
         ),
       ],
       onChanged: (_) => onChanged(),
-      style: TextStyle(color: AppColors.textStrong, fontSize: 15),
+      style: TextStyle(color: AppColors.textStrong, fontSize: 14),
       decoration: InputDecoration(
         labelText: label,
         suffixText: suffix,

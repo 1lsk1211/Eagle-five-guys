@@ -12,9 +12,6 @@ class MealPlanCache extends ChangeNotifier {
   String? _requestKey;
   MealPlanResult? _result;
 
-  /// 홈 카드에 보여줄 마지막 추천 메뉴 이름
-  String? get lastMenuName => _result?.candidates.firstOrNull?.name;
-
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();

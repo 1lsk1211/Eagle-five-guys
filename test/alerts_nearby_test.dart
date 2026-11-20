@@ -17,6 +17,7 @@ import 'package:seasonal_table_seasonal_food/main.dart';
 import 'package:seasonal_table_seasonal_food/models/food_spot.dart';
 import 'package:seasonal_table_seasonal_food/models/meal_plan.dart';
 import 'package:seasonal_table_seasonal_food/screens/alerts_screen.dart';
+import 'package:seasonal_table_seasonal_food/screens/home_screen.dart';
 import 'package:seasonal_table_seasonal_food/screens/meal_result_screen.dart';
 import 'package:seasonal_table_seasonal_food/screens/nearby_screen.dart';
 import 'package:seasonal_table_seasonal_food/utils/intake_target.dart';
@@ -232,6 +233,10 @@ void main() {
       expect(sorted.first.spot, near);
       expect(distanceLabel(0.4), '1km 이내');
       expect(distanceLabel(12.4), '약 12km');
+      // 홈 근처 제철 네모의 큰 숫자
+      expect(nearbyDistanceNumber(0.04), '0.1');
+      expect(nearbyDistanceNumber(0.63), '0.6');
+      expect(nearbyDistanceNumber(12.4), '12');
     });
 
     Future<MyPlace> pumpNearby(
@@ -285,7 +290,7 @@ void main() {
     });
   });
 
-  testWidgets('식단 결과에서 재료를 들고 AI 셰프에게 물어봄', (tester) async {
+  testWidgets('식단 결과에서 이 메뉴의 자세한 조리법을 AI 셰프에게 물어봄', (tester) async {
     String? question;
     List<String>? foods;
     final services = MealPlanServices(
@@ -329,7 +334,21 @@ void main() {
     await tester.tap(button);
 
     expect(foods, contains('포도'));
-    expect(question, contains('포도'));
-    expect(question, contains('조리법'));
+    // 메뉴 이름, 재료 그램, "이 메뉴 하나만" 요청이 들어감
+    expect(question, contains('만드는 법을 자세히'));
+    expect(question, matches(RegExp(r'포도 \d+g')));
+    expect(question, contains('다른 메뉴 추천은 하지 말고'));
+    // AI 셰프 서버가 한 마디를 1000자에서 자르므로 그 안쪽
+    expect(question!.length, lessThan(1000));
+
+    // 피드백은 👍/👎 두 개만 ("이걸로 만들었어요" 뺌)
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('feedback-like')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const ValueKey('feedback-like')), findsOneWidget);
+    expect(find.byKey(const ValueKey('feedback-dislike')), findsOneWidget);
+    expect(find.byKey(const ValueKey('feedback-cooked')), findsNothing);
   });
 }
