@@ -398,10 +398,7 @@ class _StatBox extends StatelessWidget {
 
 /// 감빛 그라데이션 안내 카드: 관심 식재료 제철 알림 켜기
 class _AlertPromo extends StatelessWidget {
-  const _AlertPromo({
-    required this.enabled,
-    required this.onPressed,
-  });
+  const _AlertPromo({required this.enabled, required this.onPressed});
 
   /// 알림이 켜져 있는지
   final bool enabled;
