@@ -324,9 +324,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   /// 홈 "근처 제철" 네모: 기준 위치에서 가장 가까운 제철 음식과 거리
-  ({String name, double km, String emoji, String category})? _nearest(
-    List<FoodSpot> seasonal,
-  ) {
+  ({String name, double km})? _nearest(List<FoodSpot> seasonal) {
     final place = _myPlace.place;
     if (place == null || seasonal.isEmpty) return null;
     final (:spot, :km) = nearestSpots(
@@ -334,12 +332,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       place.latitude,
       place.longitude,
     ).first;
-    return (
-      name: spot.regionalName,
-      km: km,
-      emoji: spot.emoji,
-      category: spot.category,
-    );
+    return (name: spot.regionalName, km: km);
   }
 
   /// 식단 짜기. 내 정보가 없으면 처음 한 번만 먼저 물어봄 (건너뛰기 가능).
