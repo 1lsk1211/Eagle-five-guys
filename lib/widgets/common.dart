@@ -8,6 +8,9 @@ const double kMinTapSize = 48;
 /// 화면 아래 떠 있는 메뉴 바 높이
 const double kFloatingNavHeight = 64;
 
+/// 맨 위 머리글(앱 이름 + 검색 + 알림) 높이. 상태 표시줄 아래부터
+const double kHeaderHeight = 66;
+
 /// 떠 있는 메뉴 바에 마지막 항목이 안 가려지게 목록 맨 아래 두는 여백
 /// (바 높이 + 아래 띄움 + 여유)
 const double kFloatingNavSpace = kFloatingNavHeight + 12 + 20;
