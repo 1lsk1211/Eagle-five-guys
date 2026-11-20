@@ -171,13 +171,10 @@ class _MealResultScreenState extends State<MealResultScreen> {
     );
   }
 
-  /// 지금 보는 식단의 재료를 들고 AI 셰프 화면으로
+  /// 지금 보는 메뉴의 자세한 조리법을 AI 셰프에게 물어봄
   void _askChef(MealCandidate meal) {
     final foods = [for (final item in meal.ingredients) item.name];
-    widget.services.onAskChef?.call(
-      '재료: ${foods.join(', ')}\n이 재료로 만들 수 있는 다른 요리와 간단한 조리법을 알려줘.',
-      foods,
-    );
+    widget.services.onAskChef?.call(recipeQuestion(meal), foods);
   }
 
   Widget _buildResult(_Ranked data) {
@@ -227,7 +224,7 @@ class _MealResultScreenState extends State<MealResultScreen> {
             key: const ValueKey('ask-chef'),
             onPressed: () => _askChef(meal),
             icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-            label: const Text('이 재료로 AI 셰프에게 물어보기'),
+            label: const Text('이 메뉴 자세한 조리법 AI 셰프에게 묻기'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(kMinTapSize),
               foregroundColor: AppColors.primaryDeep,
@@ -854,7 +851,6 @@ class _FeedbackCard extends StatelessWidget {
               for (final (kind, icon) in [
                 (FeedbackKind.like, Icons.thumb_up_alt_outlined),
                 (FeedbackKind.dislike, Icons.thumb_down_alt_outlined),
-                (FeedbackKind.cooked, Icons.restaurant_rounded),
               ])
                 _FeedbackButton(
                   key: ValueKey('feedback-${kind.name}'),
@@ -966,4 +962,21 @@ class _OtherMenuRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// AI 셰프에게 보낼 "이 메뉴 하나만 자세히" 질문
+///
+/// 서버(ai-chef)는 기본으로 메뉴 2~3개를 추천하게 돼 있어서, 다른 메뉴는
+/// 빼고 이 메뉴만 단계별로 알려 달라고 분명히 적음 (한 마디 1000자 안쪽)
+String recipeQuestion(MealCandidate meal) {
+  final amounts = [
+    for (final item in meal.ingredients.take(15))
+      '${item.name} ${item.grams.round()}g',
+  ];
+  return [
+    '"${meal.name}" 만드는 법을 자세히 알려줘.',
+    '재료(1인분): ${amounts.join(', ')}',
+    '다른 메뉴 추천은 하지 말고 이 메뉴 하나만, 재료 손질부터 완성까지 '
+        '단계마다 불 세기와 시간을 넣어서 순서대로 알려줘. 맛있게 만드는 팁도 한두 개.',
+  ].join('\n');
 }
