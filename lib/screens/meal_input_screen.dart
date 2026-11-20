@@ -540,25 +540,35 @@ class _PantryRow extends StatelessWidget {
           ),
           SizedBox(
             width: 96,
-            // 칸 이름은 모두 "양(g)"이라, 화면 읽기용으로 어떤 재료인지 붙임
+            // 숫자는 오른쪽, 끝에 g 고정. 비우면 "기본량"
+            // 화면 읽기용으로 어떤 재료의 양인지 붙임
             child: Semantics(
-              label: '${entry.name} 양',
+              label: '${entry.name} 양, 그램',
               child: TextField(
-              controller: entry.grams,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: TextStyle(color: AppColors.textStrong, fontSize: 14),
-              decoration: InputDecoration(
-                labelText: '양(g)',
-                isDense: true,
-                filled: true,
-                fillColor: AppColors.surfaceSoft,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+                controller: entry.grams,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: AppColors.textStrong,
+                  fontSize: 14,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                decoration: InputDecoration(
+                  hintText: '기본량',
+                  hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                  suffixText: 'g',
+                  suffixStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                  isDense: true,
+                  filled: true,
+                  fillColor: AppColors.surfaceSoft,
+                  contentPadding: const EdgeInsets.fromLTRB(10, 11, 12, 11),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
               ),
-            ),
             ),
           ),
           IconButton(
