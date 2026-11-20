@@ -410,7 +410,7 @@ class _AlertPromo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
+      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         // 홈 강조 카드와 같은 감빛 그라데이션
@@ -421,18 +421,20 @@ class _AlertPromo extends StatelessWidget {
           colors: [AppColors.warm, AppColors.warmStrong],
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      // 제목은 왼쪽, 버튼은 오른쪽에 한 줄로 (한쪽에 안 몰리게)
+      child: Row(
         children: [
-          const Text(
-            '관심 식재료 제철 알림',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+          const Expanded(
+            child: Text(
+              '관심 식재료 제철 알림',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(width: 12),
           FilledButton(
             onPressed: onPressed,
             style: FilledButton.styleFrom(
@@ -440,6 +442,7 @@ class _AlertPromo extends StatelessWidget {
               foregroundColor: AppColors.warmDeep,
               textStyle: const TextStyle(fontWeight: FontWeight.w800),
               minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               tapTargetSize: MaterialTapTargetSize.padded,
             ),
             child: Row(
