@@ -62,8 +62,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
       controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(18, 8, 18, kFloatingNavSpace),
       children: [
-        const PageTitle(title: '제철 캘린더'),
-        const SizedBox(height: 18),
         _MonthCalendar(
           selectedDate: widget.selectedDate,
           today: widget.today,

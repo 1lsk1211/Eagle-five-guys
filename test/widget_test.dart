@@ -88,7 +88,6 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('nav-캘린더')));
     await tester.pumpAndSettle();
-    expect(find.text('제철 캘린더'), findsOneWidget);
     expect(find.text('2026년 10월'), findsOneWidget);
 
     await tester.tap(find.byTooltip('다음 달'));
@@ -223,10 +222,10 @@ void main() {
     // 두 네모는 같은 높이 (아래 빈 곳 없음)
     expect(tester.getSize(nearby).height, tester.getSize(ending).height);
 
-    expect(find.text('제철 캘린더').hitTestable(), findsNothing);
+    expect(find.byTooltip('다음 달').hitTestable(), findsNothing);
     await tester.tap(ending);
     await tester.pumpAndSettle();
-    expect(find.text('제철 캘린더').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('다음 달').hitTestable(), findsOneWidget);
   });
 
   testWidgets('좁은 폰(320)·큰 글씨(1.3배)에서도 홈이 안 깨짐', (

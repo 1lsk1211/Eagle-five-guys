@@ -67,11 +67,6 @@ class MyScreen extends StatelessWidget {
       controller: scrollController,
       padding: const EdgeInsets.fromLTRB(18, 8, 18, kFloatingNavSpace),
       children: [
-        const PageTitle(
-          title: 'MY',
-          semanticsLabel: '내 정보',
-        ),
-        const SizedBox(height: 16),
         ListenableBuilder(
           listenable: savedFoods,
           builder: (context, _) {
@@ -312,26 +307,32 @@ class _ProfileCard extends StatelessWidget {
           child: Icon(Icons.person_rounded, color: AppColors.primary, size: 28),
         ),
         const SizedBox(width: 12),
+        // 로그인 전엔 글자 없이 버튼만
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                signedIn ? '${account.username ?? ''}님, 반가워요!' : '반가워요!',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textStrong,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                signedIn ? '나만의 제철 식재료를 찾아보세요.' : '로그인하고 제철밥상을 더 편하게 이용해 보세요.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-              ),
-            ],
-          ),
+          child: signedIn
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${account.username ?? ''}님, 반가워요!',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.textStrong,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '나만의 제철 식재료를 찾아보세요.',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                )
+              : const SizedBox.shrink(),
         ),
         const SizedBox(width: 8),
         if (signedIn)
