@@ -582,7 +582,7 @@ class _StatCard extends StatelessWidget {
             key: cardKey,
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 12, 14),
+              padding: const EdgeInsets.fromLTRB(18, 12, 12, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
