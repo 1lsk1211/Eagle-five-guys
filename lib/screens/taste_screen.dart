@@ -43,23 +43,12 @@ class TasteScreen extends StatelessWidget {
     if (!cleared) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('인터넷 연결 후 다시 시도해 주세요. 아직 아무것도 안 지웠어요.'),
-          ),
+          const SnackBar(content: Text('인터넷 연결 후 다시 시도해 주세요. 아직 아무것도 안 지웠어요.')),
         );
       }
       return;
     }
     await taste.reset();
-  }
-
-  /// 앞 [n]개, 뒤 [n]개의 👍 비율 (학습되면 뒤가 더 높아야 함)
-  static (double?, double?) _rates(List<int> picks, int n) {
-    double? rate(Iterable<int> xs) =>
-        xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
-    if (picks.length < 2) return (rate(picks), null);
-    final half = picks.length < 2 * n ? picks.length ~/ 2 : n;
-    return (rate(picks.take(half)), rate(picks.skip(picks.length - half)));
   }
 
   @override
@@ -86,24 +75,20 @@ class TasteScreen extends StatelessWidget {
             for (final e in ranked.take(5))
               if (e.value > 0) e,
           ];
+          // "양 많은 메뉴"는 취향이라기보다 칼로리 계산 결과라서 덜 좋아하는 것에선 뺌
           final dislikes = [
-            for (final e in ranked.reversed.take(5))
+            for (final e
+                in ranked.reversed.where((e) => e.key != 'nut:energy').take(5))
               if (e.value < 0) e,
           ];
           final maxAbs = ranked.fold<double>(
             0.01,
             (m, e) => e.value.abs() > m ? e.value.abs() : m,
           );
-          final (early, recent) = _rates(taste.firstPicks, 10);
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
             children: [
-              Text(
-                '식단 결과에서 👍·👎를 누를 때마다 폰 안에서 바로 학습해요.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-              ),
-              const SizedBox(height: 12),
               IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,36 +114,6 @@ class TasteScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _Title('첫 추천 👍 비율'),
-                    const SizedBox(height: 6),
-                    Text(
-                      early == null
-                          ? '아직 기록이 없어요.'
-                          : recent == null
-                          ? '처음 ${(early * 100).round()}% · 기록이 더 쌓이면 비교해요.'
-                          : '처음 ${(early * 100).round()}% → 최근 ${(recent * 100).round()}%',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '학습될수록 1순위 메뉴에 👍를 더 많이 받아야 해요.',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
                     const _Title('좋아하는 것'),
                     const SizedBox(height: 6),
                     if (likes.isEmpty)
@@ -174,33 +129,6 @@ class TasteScreen extends StatelessWidget {
                     else
                       for (final e in dislikes)
                         _WeightBar(entry: e, maxAbs: maxAbs),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _Title('최근에 배운 것'),
-                    const SizedBox(height: 6),
-                    if (taste.recentChanges.isEmpty)
-                      const _Empty()
-                    else
-                      for (final c in taste.recentChanges.take(6))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          child: Text(
-                            '${featureLabel(c.feature)} 선호 ${c.delta >= 0 ? '+' : '−'}${c.delta.abs().toStringAsFixed(2)}',
-                            style: TextStyle(
-                              color: c.delta >= 0
-                                  ? AppColors.successDeep
-                                  : AppColors.primaryDeep,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
                   ],
                 ),
               ),
