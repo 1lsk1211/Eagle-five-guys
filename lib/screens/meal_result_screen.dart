@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../data/body_profile_store.dart';
@@ -255,11 +253,6 @@ class _MealResultScreenState extends State<MealResultScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        Text(
-          '참고용 정보이며 의학적 조언이 아니에요. 임신·수유 중이거나 질환이 있으면 전문가와 상담하세요.',
-          style: TextStyle(color: AppColors.textSubtle, fontSize: 12),
-        ),
       ],
     );
   }
@@ -275,110 +268,16 @@ class _Ranked {
   final bool explored;
 }
 
-/// 기다리는 화면: 3단계를 시간 따라 넘김
-///
-/// 서버가 중간 단계를 알려주지 않아서 보통 걸리는 시간 기준으로 넘어감
-/// (메뉴는 몇 초, 영양 계산은 바로, 다듬기는 AI에게 한 번 더 물어서 오래 걸림)
-class _Loading extends StatefulWidget {
+/// 기다리는 화면: 돌아가는 동그라미만
+class _Loading extends StatelessWidget {
   const _Loading();
-
-  static const steps = ['AI가 메뉴 고르는 중', '성분표로 영양 계산 중', '모자란 영양 맞춰 다듬는 중'];
-
-  /// 각 단계로 넘어가는 시점
-  static const _at = [Duration(seconds: 6), Duration(seconds: 15)];
-
-  @override
-  State<_Loading> createState() => _LoadingState();
-}
-
-class _LoadingState extends State<_Loading> {
-  int _step = 0;
-  final _timers = <Timer>[];
-
-  @override
-  void initState() {
-    super.initState();
-    for (final (index, delay) in _Loading._at.indexed) {
-      _timers.add(
-        Timer(delay, () {
-          if (mounted) setState(() => _step = index + 1);
-        }),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final timer in _timers) {
-      timer.cancel();
-    }
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (index, label) in _Loading.steps.indexed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  children: [
-                    SizedBox.square(
-                      dimension: 20,
-                      child: switch (index.compareTo(_step)) {
-                        < 0 => Icon(
-                          Icons.check_circle_rounded,
-                          size: 20,
-                          color: AppColors.success,
-                        ),
-                        0 => Padding(
-                          padding: const EdgeInsets.all(2),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        _ => Icon(
-                          Icons.radio_button_unchecked_rounded,
-                          size: 20,
-                          color: AppColors.textSubtle,
-                        ),
-                      },
-                    ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          color: index == _step
-                              ? AppColors.textStrong
-                              : AppColors.textMuted,
-                          fontSize: 14,
-                          fontWeight: index == _step
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 4),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                '${_Loading.steps[_step]}… 길게는 2분쯤 걸려요.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
+      child: Semantics(
+        label: '식단을 짜는 중',
+        child: CircularProgressIndicator(color: AppColors.primary),
       ),
     );
   }
