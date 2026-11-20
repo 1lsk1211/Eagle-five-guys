@@ -129,4 +129,37 @@ void main() {
     expect((sent.single['menu_name'] as String).length, 40);
     expect(sent.single['ingredients'] as List, hasLength(20));
   });
+
+  test('같은 메뉴를 여러 번 누르면 마지막 평가 하나만 보냄 (묶음 전체 실패 방지)', () async {
+    var fail = true;
+    final batches = <List<Map<String, Object>>>[];
+    final uploader = FeedbackUploader(
+      userId: () => 'user-1',
+      insert: (rows) async {
+        if (fail) throw Exception('offline');
+        batches.add(rows);
+      },
+    );
+    await uploader.record(
+      menuName: '두부조림',
+      ingredients: ['두부'],
+      kind: FeedbackKind.like,
+    );
+    await uploader.record(
+      menuName: '가지볶음',
+      ingredients: ['가지'],
+      kind: FeedbackKind.like,
+    );
+    await uploader.record(
+      menuName: '두부조림',
+      ingredients: ['두부'],
+      kind: FeedbackKind.dislike,
+    );
+
+    fail = false;
+    await uploader.flush();
+    final rows = batches.single;
+    expect(rows.map((r) => r['menu_name']), ['두부조림', '가지볶음']);
+    expect(rows.first['rating'], -1);
+  });
 }
