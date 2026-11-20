@@ -162,4 +162,35 @@ void main() {
     expect(rows.map((r) => r['menu_name']), ['두부조림', '가지볶음']);
     expect(rows.first['rating'], -1);
   });
+
+  test('보내는 동안 새로 누른 피드백은 지우지 않고 다음에 보냄', () async {
+    final batches = <List<Map<String, Object>>>[];
+    var first = true;
+    final uploader = FeedbackUploader(
+      userId: () => 'user-1',
+      insert: (rows) async {
+        batches.add(rows);
+        if (first) {
+          first = false;
+          // 첫 묶음을 보내는 도중에 다른 메뉴를 누름 (큐에만 쌓이게 직접 넣음)
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setStringList('meal_feedback_queue_v2', [
+            ...?prefs.getStringList('meal_feedback_queue_v2'),
+            '{"user_id":"user-1","menu_name":"가지볶음","ingredients":["가지"],'
+                '"rating":1,"created_at":"2026-11-20T00:00:00Z"}',
+          ]);
+        }
+      },
+    );
+    await uploader.record(
+      menuName: '두부조림',
+      ingredients: ['두부'],
+      kind: FeedbackKind.like,
+    );
+    await uploader.flush();
+
+    expect(batches.map((b) => b.single['menu_name']), ['두부조림', '가지볶음']);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('meal_feedback_queue_v2'), isNull);
+  });
 }

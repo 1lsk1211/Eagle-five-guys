@@ -106,7 +106,17 @@ class FeedbackUploader {
       }
       final rows = latest.values.toList();
       if (rows.isNotEmpty) await _insert(rows);
-      await prefs.remove(_queueKey);
+      // 보내는 동안 새로 누른 피드백은 남겨 둠 (큐 전체를 지우면 같이 사라짐)
+      final sent = queue.toSet();
+      final rest = [
+        for (final raw in prefs.getStringList(_queueKey) ?? const <String>[])
+          if (!sent.contains(raw)) raw,
+      ];
+      if (rest.isEmpty) {
+        await prefs.remove(_queueKey);
+      } else {
+        await prefs.setStringList(_queueKey, rest);
+      }
     } catch (error) {
       debugPrint('Feedback upload later: $error');
     }
