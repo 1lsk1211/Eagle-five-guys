@@ -385,10 +385,7 @@ class _AiChefCardState extends State<_AiChefCard> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            'AI 셰프에게 뭐든 물어봐요',
-            style: _cardTitleStyle.copyWith(color: ink),
-          ),
+          Text('AI 셰프에게 뭐든 물어봐요', style: _cardTitleStyle.copyWith(color: ink)),
           const SizedBox(height: 4),
           Text(
             '레시피, 손질법, 보관법까지',
