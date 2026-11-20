@@ -363,32 +363,37 @@ class _AiChefCardState extends State<_AiChefCard> {
 
   @override
   Widget build(BuildContext context) {
-    // MY 알림 카드처럼 감빛 그라데이션 + 흰 글자 강조 카드
+    // 베이지 바탕 + 진한 글자 (식단 카드의 세이지와 짝)
+    final ink = AppColors.textStrong;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          // 글자 있는 왼쪽은 진하게, 오른쪽 위만 밝게 (흰 글자 잘 보이게)
-          begin: Alignment.centerLeft,
-          end: Alignment.topRight,
-          colors: [AppColors.warm, AppColors.warmStrong],
-        ),
+        color: AppColors.beige,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, color: AppColors.warmInk, size: 14),
+              Icon(Icons.auto_awesome, color: AppColors.primaryDeep, size: 14),
               const SizedBox(width: 4),
-              Text('자유롭게 물어보기', style: _cardLabelStyle),
+              Text(
+                '자유롭게 물어보기',
+                style: _cardLabelStyle.copyWith(color: AppColors.primaryDeep),
+              ),
             ],
           ),
           const SizedBox(height: 8),
-          Text('AI 셰프에게 뭐든 물어봐요', style: _cardTitleStyle),
+          Text(
+            'AI 셰프에게 뭐든 물어봐요',
+            style: _cardTitleStyle.copyWith(color: ink),
+          ),
           const SizedBox(height: 4),
-          Text('레시피, 손질법, 보관법까지', style: _cardDescStyle),
+          Text(
+            '레시피, 손질법, 보관법까지',
+            style: _cardDescStyle.copyWith(color: AppColors.textBody),
+          ),
           const SizedBox(height: 12),
           _buildInput(),
         ],
@@ -402,7 +407,7 @@ class _AiChefCardState extends State<_AiChefCard> {
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.accentSoftBorder),
+        border: Border.all(color: AppColors.beigeBorder),
       ),
       child: Row(
         children: [
@@ -559,7 +564,7 @@ class _StatCard extends StatelessWidget {
   final String semanticLabel;
   final VoidCallback onTap;
 
-  /// 감빛 그라데이션 + 흰 글자
+  /// 연한 세이지 바탕 + 살구 배지 (곧 끝나는 제철)
   final bool warm;
 
   /// 큰 숫자 오른쪽 작은 배지 (D-10)
@@ -567,7 +572,7 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = warm ? AppColors.warmInk : AppColors.textStrong;
+    final ink = AppColors.textStrong;
     final radius = BorderRadius.circular(22);
     return Semantics(
       container: true,
@@ -576,20 +581,10 @@ class _StatCard extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: warm ? Colors.transparent : AppColors.card,
+        color: warm ? AppColors.sageSoft : AppColors.card,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: Ink(
-          decoration: warm
-              ? BoxDecoration(
-                  borderRadius: radius,
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.topRight,
-                    colors: [AppColors.warm, AppColors.warmStrong],
-                  ),
-                )
-              : null,
           child: InkWell(
             key: cardKey,
             onTap: onTap,
@@ -620,7 +615,7 @@ class _StatCard extends StatelessWidget {
                         Icon(
                           Icons.chevron_right_rounded,
                           size: 20,
-                          color: warm ? AppColors.warmInk : AppColors.chevron,
+                          color: warm ? AppColors.textMuted : AppColors.chevron,
                         ),
                       ],
                     ),
@@ -644,13 +639,13 @@ class _StatCard extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppColors.apricotSoft,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               text,
                               style: TextStyle(
-                                color: AppColors.warmDeep,
+                                color: AppColors.apricotInk,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: const [
@@ -792,7 +787,7 @@ class _EndingCard extends StatelessWidget {
       cardKey: const ValueKey('ending-card'),
       title: '곧 끝나는 제철',
       warm: true,
-      big: _BigNumber('${ending.length}', '가지', color: AppColors.warmInk),
+      big: _BigNumber('${ending.length}', '가지', color: AppColors.textStrong),
       badge: ending.isEmpty ? null : badge,
       name: name,
       semanticLabel: ending.isEmpty

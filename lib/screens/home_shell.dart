@@ -771,7 +771,7 @@ class _NavItem extends StatelessWidget {
               boxShadow: selected
                   ? const [
                       BoxShadow(
-                        color: Color(0x59C3410D),
+                        color: Color(0x5958704C),
                         blurRadius: 12,
                         offset: Offset(0, 4),
                       ),

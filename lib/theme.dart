@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 /// 제철밥상 색 팔레트 (라이트·다크)
 ///
-/// 콘셉트: 연회색 바탕 + 둥근 카드 + 잘 익은 감빛 주황(주색).
-/// 농산물은 연살구, 수산물은 연하늘 타일로 구분.
-/// 다크 모드는 거의 검정 바탕 + 짙은 회갈색 카드 + 조금 밝은 감빛
+/// 콘셉트: 따뜻한 베이지 바탕 + 둥근 크림 카드 + 차분한 세이지(주색).
+/// 포인트는 살구색 조금. 농산물은 베이지, 수산물은 연하늘 타일로 구분.
+/// 다크 모드는 거의 검정 바탕 + 짙은 회갈색 카드 + 밝은 세이지
 ///
 /// 글자 색은 두 모드 모두 바탕 대비 WCAG AA(4.5:1) 이상,
 /// 테두리·아이콘 같은 글자 아닌 요소는 3:1 이상으로 맞춤
@@ -22,7 +22,7 @@ abstract final class AppColors {
   static Palette paletteFor({required bool dark}) =>
       dark ? Palette.dark : Palette.light;
 
-  // 주색: 감빛 주황
+  // 주색: 세이지 초록
   static Color get primary => _c.primary; // 버튼·선택·강조
   static Color get onPrimary => _c.onPrimary; // 주색 위 글자·아이콘
   static Color get primaryDeep => _c.primaryDeep; // 연살구 위 글자
@@ -39,22 +39,39 @@ abstract final class AppColors {
   static Color get accentSoft => _c.accentSoft; // 연살구(농산물 타일·배지)
   static Color get accentSoftBorder => _c.accentSoftBorder;
 
-  // 홈 강조 카드(AI 도우미·곧 끝나는 제철)와 MY 알림 카드: 감빛 그라데이션 + 흰 글자
-  // 밝은 쪽도 흰 큰 글자가 읽히게 (흰 글자 대비 3.6:1, 큰 글자 기준 3:1 이상)
+  // 채운 버튼·MY 알림 카드·식단 결과 카드: 세이지 그라데이션 + 흰 글자
+  // (이름은 예전 감빛 시절 그대로 warm)
+  // 밝은 쪽도 흰 큰 글자가 읽히게 (흰 글자 대비 3.7:1, 큰 글자 기준 3:1 이상)
   static Color get warmStrong =>
-      dark ? const Color(0xFFA35F3C) : const Color(0xFFC47248);
+      dark ? const Color(0xFF5F7553) : const Color(0xFF748B6A);
   static Color get warm =>
-      dark ? const Color(0xFF8A3F1C) : const Color(0xFFB85529);
+      dark ? const Color(0xFF4A5E40) : const Color(0xFF58704C);
   static Color get warmInk => const Color(0xFFFFFFFF);
 
-  /// 감빛 카드 속 흰 배지·흰 버튼 위 진한 주황 글자. 바탕이 늘 흰색이라
-  /// 다크 모드에서도 같은 색 (흰색 대비 6.5:1)
-  static Color get warmDeep => const Color(0xFFA8380B);
+  /// 세이지 카드 속 흰 배지·흰 버튼 위 진한 초록 글자. 바탕이 늘 흰색이라
+  /// 다크 모드에서도 같은 색 (흰색 대비 8:1)
+  static Color get warmDeep => const Color(0xFF3F5236);
 
-  // 홈 "제철 식단 짜기" 강조 카드: 쑥색 바탕 + 흰 글자, 흰 버튼 위 글자는 sageDeep
+  // 홈 "제철 식단 짜기" 강조 카드: 세이지 바탕 + 흰 글자, 흰 버튼 위 글자는 sageDeep
   static Color get sage =>
-      dark ? const Color(0xFF4F5B2C) : const Color(0xFF66753A);
-  static Color get sageDeep => const Color(0xFF3F4A1F);
+      dark ? const Color(0xFF4A5E40) : const Color(0xFF58704C);
+  static Color get sageDeep => const Color(0xFF3F5236);
+
+  // 홈 AI 셰프 카드: 베이지 바탕 + 진한 글자
+  static Color get beige =>
+      dark ? const Color(0xFF2E2A24) : const Color(0xFFE8DECF);
+  static Color get beigeBorder =>
+      dark ? const Color(0xFF4A443B) : const Color(0xFFD9CCB8);
+
+  // 곧 끝나는 제철 카드: 연한 세이지 바탕 + 진한 글자
+  static Color get sageSoft =>
+      dark ? const Color(0xFF283024) : const Color(0xFFDDE5D4);
+
+  // 살구 포인트 (D-10 배지)
+  static Color get apricotSoft =>
+      dark ? const Color(0xFF4A2E20) : const Color(0xFFF6D9C8);
+  static Color get apricotInk =>
+      dark ? const Color(0xFFF2B79A) : const Color(0xFF8A3F1C);
 
   static Color get neutralSoft => _c.neutralSoft; // 회색 배지·꺼진 달 칸
 
@@ -188,18 +205,18 @@ class Palette {
   final Color mapLand;
   final Color mapLandEdge;
 
-  /// 라이트: 연회색 바탕 + 흰 카드 + 감빛
+  /// 라이트: 베이지 바탕 + 크림 카드 + 세이지
   static const light = Palette(
-    primary: Color(0xFFC3410D), // 흰 바탕 5.1:1
+    primary: Color(0xFF58704C), // 카드 5.4:1, 바탕 4.7:1
     onPrimary: Color(0xFFFFFFFF),
-    primaryDeep: Color(0xFFA8380B),
-    secondary: Color(0xFFE8A27C),
-    background: Color(0xFFF2F1ED),
-    card: Color(0xFFFFFFFF),
-    surfaceSoft: Color(0xFFF4F3EE),
-    accentSoft: Color(0xFFFBE9DF),
-    accentSoftBorder: Color(0xFFF3D3C2),
-    neutralSoft: Color(0xFFEEEBE4),
+    primaryDeep: Color(0xFF3F5236),
+    secondary: Color(0xFFA8B89A),
+    background: Color(0xFFF3EEE6),
+    card: Color(0xFFFFFDF9),
+    surfaceSoft: Color(0xFFF8F4EE),
+    accentSoft: Color(0xFFECE3D5),
+    accentSoftBorder: Color(0xFFDDD0BD),
+    neutralSoft: Color(0xFFECE6DC),
     sea: Color(0xFF1F57A8),
     seaSoft: Color(0xFFE3EDF9),
     sunday: Color(0xFFB8321A),
@@ -212,12 +229,12 @@ class Palette {
     text: Color(0xFF2A2926),
     textBody: Color(0xFF3D3C38),
     textMuted: Color(0xFF5A5954),
-    textSubtle: Color(0xFF6E6D69),
+    textSubtle: Color(0xFF6B6A63),
     icon: Color(0xFF4A4945),
     inactive: Color(0xFF8E8C86),
     chevron: Color(0xFFB5B3AD),
-    border: Color(0xFFE3E1DA),
-    divider: Color(0xFFEDEBE6),
+    border: Color(0xFFE5DDD0),
+    divider: Color(0xFFEEE8DE),
     borderStrong: Color(0xFF8E8C86),
     shadow: Color(0x141C1B19),
     mapWater: Color(0xFFE6EFF6),
@@ -225,17 +242,17 @@ class Palette {
     mapLandEdge: Color(0xFFC4CAD1),
   );
 
-  /// 다크: 거의 검정 바탕 + 짙은 회갈색 카드 + 조금 밝은 감빛
+  /// 다크: 거의 검정 바탕 + 짙은 회갈색 카드 + 밝은 세이지
   static const dark = Palette(
-    primary: Color(0xFFEA7A44), // 카드 위 5.8:1, 위 글자는 검정
+    primary: Color(0xFFA9C29A), // 카드 위 8.5:1, 위 글자는 검정
     onPrimary: Color(0xFF141312),
-    primaryDeep: Color(0xFFF09A6E),
-    secondary: Color(0xFF9C5A38),
+    primaryDeep: Color(0xFFB8CFA8),
+    secondary: Color(0xFF5F7553),
     background: Color(0xFF141312),
     card: Color(0xFF211F1D),
     surfaceSoft: Color(0xFF2A2826),
-    accentSoft: Color(0xFF3B2418),
-    accentSoftBorder: Color(0xFF553324),
+    accentSoft: Color(0xFF2A3125),
+    accentSoftBorder: Color(0xFF3E4936),
     neutralSoft: Color(0xFF2C2A27),
     sea: Color(0xFF7FB0EE),
     seaSoft: Color(0xFF172538),
