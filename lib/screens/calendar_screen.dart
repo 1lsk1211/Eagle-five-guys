@@ -62,7 +62,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(18, 8, 18, kFloatingNavSpace),
       children: [
-        const PageTitle(title: '제철 캘린더', subtitle: '달력에서 계절의 맛을 한눈에 확인해 보세요.'),
+        const PageTitle(title: '제철 캘린더'),
         const SizedBox(height: 18),
         _MonthCalendar(
           selectedDate: widget.selectedDate,

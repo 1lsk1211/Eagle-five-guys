@@ -428,7 +428,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           child: Column(
             children: [
               _Header(
-                today: _today,
                 onSearch: _openSearch,
                 onAlerts: _openAlerts,
               ),
@@ -545,50 +544,33 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 /// 맨 위 머리글 (오늘 날짜 + 앱 이름 + 검색 + 알림)
 class _Header extends StatelessWidget {
   const _Header({
-    required this.today,
     required this.onSearch,
     required this.onAlerts,
   });
 
-  final DateTime today;
   final VoidCallback onSearch;
   final VoidCallback onAlerts;
 
   @override
   Widget build(BuildContext context) {
-    final weekday = weekdayLabels[today.weekday % 7];
     return Container(
       color: AppColors.background,
       padding: const EdgeInsets.fromLTRB(20, 10, 12, 8),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${today.month}월 ${today.day}일 $weekday요일',
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
+            child: Semantics(
+              container: true,
+              header: true,
+              child: Text(
+                '제철밥상',
+                style: TextStyle(
+                  color: AppColors.textStrong,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
                 ),
-                const SizedBox(height: 2),
-                Semantics(
-                  container: true,
-                  header: true,
-                  child: Text(
-                    '제철밥상',
-                    style: TextStyle(
-                      color: AppColors.textStrong,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           _headerButton(Icons.search_rounded, '검색', onSearch),
