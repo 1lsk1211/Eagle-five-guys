@@ -546,6 +546,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           // 서버에 못 닿았으면 카카오 지도도 못 불러오니 앱에 그린 지도 사용
           offline: data.offline,
           topInset: top,
+          active: _tabIndex == _mapTab,
         ),
         Padding(
           padding: EdgeInsets.only(top: top),

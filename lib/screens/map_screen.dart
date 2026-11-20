@@ -29,6 +29,7 @@ class MapScreen extends StatefulWidget {
     this.resetRequest = 0,
     this.offline = false,
     this.topInset = 0,
+    this.active = true,
   });
 
   final DateTime selectedDate;
@@ -57,6 +58,9 @@ class MapScreen extends StatefulWidget {
   /// 지도는 화면 맨 위까지 깔리고, 이만큼(상태 표시줄 + 머리글) 아래부터 달력을 띄움
   final double topInset;
 
+  /// 지금 지도 탭을 보고 있는지. 안 볼 때는 카카오 지도 핀을 안 다시 그림 (앱이 버벅이지 않게)
+  final bool active;
+
   @override
   State<MapScreen> createState() => _MapScreenState();
 }
@@ -78,6 +82,9 @@ class _MapScreenState extends State<MapScreen> {
   int _zoomLevel = _koreaLevel;
 
   /// 위에 떠 있는 달력·분류 묶음. 그린 지도를 이 아래에 두려고 높이를 잼
+  /// 숨어 있는 동안 핀이 바뀌었는지
+  bool _pinsStale = false;
+
   final _topOverlayKey = GlobalKey();
 
   /// 머리글 판과 달력 카드 사이 틈 (사이로 지도가 보임)
@@ -150,6 +157,16 @@ class _MapScreenState extends State<MapScreen> {
     final oldIds = oldWidget.spots.map((s) => s.id).toList();
     final newIds = widget.spots.map((s) => s.id).toList();
     if (oldIds.join(',') != newIds.join(',')) {
+      // 다른 탭에서 날짜만 바꿀 때마다 지도(WebView)를 다시 그리면 무거워서
+      // 지도 탭을 다시 열 때 한 번에 그림
+      if (widget.active) {
+        _refreshKakaoPins();
+      } else {
+        _pinsStale = true;
+      }
+    }
+    if (widget.active && !oldWidget.active && _pinsStale) {
+      _pinsStale = false;
       _refreshKakaoPins();
     }
     final spot = widget.selectedSpot;
@@ -168,9 +185,11 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _measureTopOverlay();
-    });
+    if (widget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _measureTopOverlay();
+      });
+    }
     // 지도는 화면 끝까지 깔고, 달력·분류·날짜는 그 위에 떠 있게 (잘린 선 없음)
     return Stack(
       children: [
